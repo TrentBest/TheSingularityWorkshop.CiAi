@@ -94,6 +94,33 @@
 #ci-lab .diff-note{margin-top:10px;color:#9eb3c1;font:11px/1.55 system-ui,sans-serif}
 #ci-lab .diff-toggle{margin-top:10px}
 
+
+/* Exact-SHA live comparison */
+.live-compare{margin-top:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#102235,#081521);padding:18px}
+.live-compare h3{margin:.2em 0}.compare-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:16px 0}
+.compare-field label{display:block;color:var(--muted);font-size:.72rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.compare-field input{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px;background:#06111c;color:var(--text);font: .82rem ui-monospace,SFMono-Regular,Consolas,monospace}
+.compare-form button{border:1px solid var(--mint);border-radius:999px;padding:11px 16px;background:var(--mint);color:#062019;font:inherit;font-weight:850;cursor:pointer}
+.compare-form button:disabled{opacity:.55;cursor:wait}
+.compare-status{border:1px solid #ffffff20;border-radius:10px;padding:12px;color:var(--muted);font-size:.88rem;white-space:pre-wrap}
+.compare-status[data-kind="error"]{border-color:#fb718577;color:#ffb5c3}
+.compare-status[data-kind="success"]{border-color:#66e0be66;color:#a4f1d8}
+.compare-results{display:grid;gap:12px;margin-top:14px}
+.compare-file{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#06111c}
+.compare-file-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 13px;background:#102235;border-bottom:1px solid var(--line);font-size:.82rem}
+.compare-file-head strong{overflow-wrap:anywhere}
+.compare-file-head span{color:var(--muted)}
+.compare-code{overflow-x:auto;padding:7px 0;font: .78rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.compare-line{display:grid;grid-template-columns:100px minmax(max-content,1fr);gap:12px;padding:0 12px;white-space:pre}
+.compare-line.same{color:#d9e3ec;background:#080e16}
+.compare-line.was{color:#a4f1d8;background:#123d36}
+.compare-line.now{color:#ffb5c3;background:#4a2030}
+.compare-line.hunk,.compare-line.meta{color:#a9bfd0;background:#142d42}
+.compare-line .ln{color:#8298a9;user-select:none;text-align:right}
+.compare-empty{padding:12px;color:var(--muted);font-size:.84rem}
+.compare-foot{margin:12px 0 0;color:var(--muted);font-size:.8rem}
+@media(max-width:760px){.compare-form{grid-template-columns:1fr}.compare-form button{width:100%}}
+
 </style>
 </head>
 <body>
@@ -154,6 +181,20 @@
    <div class="diff-line same"><span class="ln">CTX</span><span><b class="mark"> </b>&lt;p class="lab-foot"&gt;The final human stage presents a recommendation only…</span></div>
   </div>
   <p class="diff-note">Verified against GitHub's patch for the exact commit shown above. This is a compact excerpt, not the complete patch; open “full source patch” for every changed line. The viewer preserves the distinction between a source-backed comparison and the synthetic teaching example above.</p>
+ </section>
+
+ <section class="live-compare" id="ci-live-compare" aria-labelledby="ci-live-compare-title">
+  <div class="lab-label">Live source comparison · GitHub REST API</div>
+  <h3 id="ci-live-compare-title">Compare any two exact commits</h3>
+  <p class="diff-note">Choose a base SHA and a head SHA from this repository. CiAi retrieves GitHub's comparison response and renders each returned textual patch as one ordered artifact: unchanged context in black, removed lines in green, additions in red. This is read-only; it does not create a branch, commit, pull request, or workflow run.</p>
+  <form class="compare-form" id="ci-compare-form">
+   <div class="compare-field"><label for="ci-compare-base">Base · 40-character SHA</label><input id="ci-compare-base" name="base" value="a04f9c5b7bde7844ccee56cec59a545e2aa0e396" spellcheck="false" autocomplete="off" required pattern="[a-fA-F0-9]{40}" aria-describedby="ci-compare-status"></div>
+   <div class="compare-field"><label for="ci-compare-head">Head · 40-character SHA</label><input id="ci-compare-head" name="head" value="ff13bb84b3089b8dc21064ff915a02806514a25e" spellcheck="false" autocomplete="off" required pattern="[a-fA-F0-9]{40}" aria-describedby="ci-compare-status"></div>
+   <button id="ci-compare-submit" type="submit">Compare commits</button>
+  </form>
+  <div class="compare-status" id="ci-compare-status" role="status" aria-live="polite">Ready. The initial values compare the parent and first commit used in the verified viewer example. Select another exact pair and compare.</div>
+  <div class="compare-results" id="ci-compare-results" aria-live="polite"></div>
+  <p class="compare-foot">Source and completeness boundary: GitHub's unauthenticated API is rate-limited. Binary files, oversized patches, and files without a textual patch are identified rather than guessed. Large comparisons may be subject to GitHub's response limits; this viewer never labels an incomplete response as a complete diff.</p>
  </section>
  <p class="lab-foot">The final human stage presents a recommendation only. No branch is merged, no release is created, and no deployment is authorized by this simulation.</p></div>
 </div>
@@ -341,5 +382,96 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lab.classList.contains('open'))labClose.click();});
 })();
 </script>
+
+<script>
+(()=> {
+ const form=document.getElementById('ci-compare-form');
+ if(!form)return;
+ const baseInput=document.getElementById('ci-compare-base');
+ const headInput=document.getElementById('ci-compare-head');
+ const submit=document.getElementById('ci-compare-submit');
+ const status=document.getElementById('ci-compare-status');
+ const results=document.getElementById('ci-compare-results');
+ const owner='TrentBest',repo='TheSingularityWorkshop.CiAi';
+ function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
+ function setStatus(message,kind){status.textContent=message;status.dataset.kind=kind||'info';}
+ function renderPatch(file){
+  const card=element('section','compare-file');
+  const head=element('div','compare-file-head');
+  head.append(element('strong','',file.filename||'(unnamed file)'));
+  head.append(element('span','',(file.status||'changed')+' · +'+(file.additions??0)+' / −'+(file.deletions??0)));
+  card.append(head);
+  if(!file.patch){
+   card.append(element('div','compare-empty','GitHub did not return a textual patch for this file. It may be binary, too large, or otherwise unavailable. The file is counted in the comparison metadata but is not fabricated here.'));
+   return card;
+  }
+  const code=element('div','compare-code');
+  let oldLine=0,newLine=0;
+  for(const raw of file.patch.split('\n')){
+   if(raw.startsWith('@@')){
+    const match=raw.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if(match){oldLine=Number(match[1]);newLine=Number(match[2]);}
+    code.append(line('hunk','HUNK',raw));continue;
+   }
+   if(raw.startsWith('\\')){code.append(line('meta','INFO',raw));continue;}
+   if(raw.startsWith('+')){code.append(line('now','— / '+newLine++,raw.slice(1)));continue;}
+   if(raw.startsWith('-')){code.append(line('was',oldLine+++' / —',raw.slice(1)));continue;}
+   if(raw.startsWith(' ')){code.append(line('same',oldLine+' / '+newLine,raw.slice(1)));oldLine++;newLine++;continue;}
+   code.append(line('meta','INFO',raw));
+  }
+  card.append(code);
+  return card;
+ }
+ function line(kind,label,content){
+  const row=element('div','compare-line '+kind);
+  row.append(element('span','ln',label));
+  row.append(element('span','',content));
+  return row;
+ }
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const base=baseInput.value.trim().toLowerCase(),head=headInput.value.trim().toLowerCase();
+  results.replaceChildren();
+  if(!/^[a-f0-9]{40}$/.test(base)||!/^[a-f0-9]{40}$/.test(head)){setStatus('Both values must be full 40-character hexadecimal commit SHAs.','error');return;}
+  if(base===head){setStatus('Base and head are identical. Choose two different commits.','error');return;}
+  submit.disabled=true;submit.textContent='Retrieving…';
+  setStatus('Requesting exact comparison from GitHub…','info');
+  try{
+   const url='https://api.github.com/repos/'+owner+'/'+repo+'/compare/'+base+'...'+head+'?per_page=100';
+   const response=await fetch(url,{headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+   if(!response.ok){
+    let detail='GitHub returned HTTP '+response.status+'.';
+    try{const body=await response.json();if(body.message)detail+=' '+body.message;}catch{}
+    if(response.status===403||response.status===429)detail+=' The public API may be rate-limited; wait and retry.';
+    throw new Error(detail);
+   }
+   const data=await response.json();
+   if(!data.base_commit||!data.merge_base_commit||!data.head_commit)throw new Error('GitHub response did not include the expected commit identities. No diff was rendered.');
+   const actualBase=data.base_commit.sha,actualHead=data.head_commit.sha;
+   if(actualBase.toLowerCase()!==base||actualHead.toLowerCase()!==head)throw new Error('Returned commit identities do not match the requested base and head. The response was rejected.');
+   const files=Array.isArray(data.files)?data.files:[];
+   const missing=files.filter(file=>!file.patch).length;
+   const tooManyCommits=Number(data.total_commits||0)>100;
+   const atFileLimit=files.length>=300;
+   const fragment=document.createDocumentFragment();
+   if(files.length===0)fragment.append(element('div','compare-empty','GitHub returned no changed files for this comparison.'));
+   files.forEach(file=>fragment.append(renderPatch(file)));
+   results.append(fragment);
+   const summary=(data.status||'comparison')+' · '+(data.ahead_by??'?')+' ahead / '+(data.behind_by??'?')+' behind · '+files.length+' returned file(s) · '+(data.total_commits??'?')+' commit(s)';
+   const caveats=[];
+   if(missing)caveats.push(missing+' file(s) have no textual patch');
+   if(tooManyCommits)caveats.push('comparison exceeds the 100-commit request page');
+   if(atFileLimit)caveats.push('returned file count reached the 300-file ceiling');
+   const kind=caveats.length?'warning':'success';
+   setStatus('Verified base '+actualBase+' → head '+actualHead+'. '+summary+(caveats.length?'\nINCOMPLETE / LIMITED: '+caveats.join('; ')+'.':'\nGitHub returned patches for every listed file. No claim is made about files omitted by provider response limits.'),kind);
+  }catch(error){
+   setStatus('Comparison unavailable. '+(error&&error.message?error.message:'Unexpected request failure')+' No substitute diff was shown.','error');
+  }finally{
+   submit.disabled=false;submit.textContent='Compare commits';
+  }
+ });
+})();
+</script>
+
 </body>
 </html>
