@@ -68,6 +68,32 @@
 #ci-lab{position:fixed;inset:0;z-index:10001;display:none;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#163b50,#030912 65%);color:#eaf7ff;padding:clamp(18px,4vw,54px);font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
 #ci-lab.open{display:block}#ci-lab .lab-shell{max-width:1050px;margin:0 auto}#ci-lab .lab-top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #345367;padding-bottom:15px}#ci-lab .lab-label{color:#70e5d0;font-size:10px;letter-spacing:.18em;text-transform:uppercase}#ci-lab h2{font:500 clamp(30px,5vw,54px)/1 system-ui,sans-serif;letter-spacing:-.05em;margin:25px 0 8px}#ci-lab .lab-intro{color:#a7bdc9;max-width:70ch;font:15px/1.65 system-ui,sans-serif}#ci-lab .lab-warning{border-left:3px solid #ffd58a;background:#ffd58a12;color:#f2ddb5;padding:12px 15px;margin:20px 0;font:13px/1.55 system-ui,sans-serif}
 #ci-lab .lab-branches{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}#ci-lab button{border:1px solid #345367;background:#0b1c2a;color:#d8edf6;padding:10px 13px;font:inherit;font-size:11px;cursor:pointer}#ci-lab button[aria-pressed=true],#ci-lab button.primary{border-color:#70e5d0;background:#103b3b;color:#cafff1}#ci-lab .lab-stages{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:24px 0}#ci-lab .lab-stage{padding:12px 8px;min-height:72px;border:1px solid #345367;background:#091724;color:#8faaba;text-align:center;font-size:10px}#ci-lab .lab-stage b{display:block;color:#d8edf6;font-size:11px;margin-bottom:5px}#ci-lab .lab-stage.active{border-color:#70e5d0;box-shadow:0 0 20px #70e5d022}#ci-lab .lab-stage.blocked{border-color:#fb7185;background:#351a27}#ci-lab .lab-stage.done{border-color:#70e5d0}#ci-lab .lab-report{min-height:150px;border:1px solid #345367;background:#071522;padding:20px;margin:18px 0}#ci-lab .lab-report h3{font:500 23px system-ui,sans-serif;margin:0 0 9px}#ci-lab .lab-report p{color:#a7bdc9;font:14px/1.7 system-ui,sans-serif;margin:0}#ci-lab .lab-report .lab-verdict{margin-top:15px;color:#ffd58a;font-size:11px;letter-spacing:.1em}#ci-lab .lab-actions{display:flex;gap:9px;flex-wrap:wrap}#ci-lab .lab-foot{color:#8199a8;font-size:10px;margin-top:24px}@media(max-width:700px){#ci-lab .lab-stages{grid-template-columns:repeat(2,1fr)}}
+
+/* Unified change viewer: one ordered artifact, not paired panes. */
+#ci-lab .unified-diff{margin:26px 0 18px;border:1px solid #345367;background:#0a1723;padding:18px}
+#ci-lab .unified-diff-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+#ci-lab .unified-diff h3{font:500 21px system-ui,sans-serif;margin:0 0 5px}
+#ci-lab .unified-diff p{color:#9eb3c1;font:12px/1.5 system-ui,sans-serif;margin:0}
+#ci-lab .diff-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#c4d4df}
+#ci-lab .diff-legend span{display:inline-flex;align-items:center;gap:6px}
+#ci-lab .diff-swatch{width:9px;height:9px;border-radius:2px;display:inline-block}
+#ci-lab .diff-swatch.same{background:#111827}
+#ci-lab .diff-swatch.was{background:#16834a}
+#ci-lab .diff-swatch.now{background:#c92e36}
+#ci-lab .diff-file{margin-top:14px;color:#91a9b8;font-size:10px;letter-spacing:.08em}
+#ci-lab .diff-code{margin-top:7px;padding:10px 0;background:#f2f4f6;color:#111827;overflow-x:auto;font:12px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace}
+#ci-lab .diff-line{display:grid;grid-template-columns:34px 1fr;gap:9px;padding:0 13px;white-space:pre}
+#ci-lab .diff-line .ln{color:#77818c;text-align:right;user-select:none}
+#ci-lab .diff-line.same{color:#111827}
+#ci-lab .diff-line.was{color:#08743b;background:#e0f4e8}
+#ci-lab .diff-line.now{color:#b4232b;background:#fde7e7}
+#ci-lab .diff-line .mark{display:inline-block;width:13px;font-weight:900}
+#ci-lab .diff-line.same .mark{color:#111827}
+#ci-lab .diff-line.was .mark{color:#08743b}
+#ci-lab .diff-line.now .mark{color:#b4232b}
+#ci-lab .diff-note{margin-top:10px;color:#9eb3c1;font:11px/1.55 system-ui,sans-serif}
+#ci-lab .diff-toggle{margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -91,7 +117,30 @@
  <div class="lab-label">Choose the evidence path</div><div class="lab-branches"><button data-lab-branch="complete" aria-pressed="true">Complete, matching evidence</button><button data-lab-branch="missing" aria-pressed="false">Required evidence missing</button><button data-lab-branch="mismatch" aria-pressed="false">Commit SHA mismatch</button><button data-lab-branch="failure" aria-pressed="false">Provider check failed</button></div>
  <div class="lab-stages" id="ci-lab-stages"><div class="lab-stage active"><b>01 · INTENT</b>Change request</div><div class="lab-stage"><b>02 · PLAN</b>Declared work</div><div class="lab-stage"><b>03 · RUN</b>Provider activity</div><div class="lab-stage"><b>04 · PROOF</b>Evidence check</div><div class="lab-stage"><b>05 · POLICY</b>Fail-closed gate</div><div class="lab-stage"><b>06 · HUMAN</b>Decision boundary</div></div>
  <div class="lab-report" aria-live="polite"><div class="lab-label" id="ci-lab-counter">STAGE 1 OF 6</div><h3 id="ci-lab-heading">A change is requested.</h3><p id="ci-lab-copy">A repository and exact full commit SHA are named. The request describes what should be evaluated; it is not permission to execute protected actions.</p><div class="lab-verdict" id="ci-lab-verdict">STATE · REQUEST RECORDED</div></div>
- <div class="lab-actions"><button class="primary" id="ci-lab-next">Advance one stage →</button><button id="ci-lab-reset">Restart this path</button></div><p class="lab-foot">The final human stage presents a recommendation only. No branch is merged, no release is created, and no deployment is authorized by this simulation.</p></div>
+ <div class="lab-actions"><button class="primary" id="ci-lab-next">Advance one stage →</button><button id="ci-lab-reset">Restart this path</button></div>
+ <section class="unified-diff" aria-labelledby="ci-unified-diff-title">
+  <div class="unified-diff-head"><div><div class="lab-label">One artifact · ordered transformation</div><h3 id="ci-unified-diff-title">Unified change viewer</h3><p>Context stays in place. The old and incoming lines occupy their actual positions in one continuous view.</p></div>
+   <div class="diff-legend" aria-label="Change legend"><span><i class="diff-swatch same"></i> Black · unchanged</span><span><i class="diff-swatch was"></i> Green · was there</span><span><i class="diff-swatch now"></i> Red · newly introduced</span></div>
+  </div>
+  <div class="diff-file">EXAMPLE · .github/workflows/build.yml · SYNTHETIC CHANGE</div>
+  <div class="diff-code" role="group" aria-label="Unified diff example. Unchanged lines are black, removed previous lines are green, and new lines are red.">
+   <div class="diff-line same"><span class="ln">01</span><span><b class="mark"> </b>name: Build</span></div>
+   <div class="diff-line same"><span class="ln">02</span><span><b class="mark"> </b>on: [push, pull_request]</span></div>
+   <div class="diff-line same"><span class="ln">03</span><span><b class="mark"> </b>jobs:</span></div>
+   <div class="diff-line same"><span class="ln">04</span><span><b class="mark"> </b>  build:</span></div>
+   <div class="diff-line same"><span class="ln">05</span><span><b class="mark"> </b>    runs-on: ubuntu-latest</span></div>
+   <div class="diff-line was"><span class="ln">06</span><span><b class="mark">−</b>    timeout-minutes: 30</span></div>
+   <div class="diff-line now"><span class="ln">06</span><span><b class="mark">+</b>    timeout-minutes: 15</span></div>
+   <div class="diff-line same"><span class="ln">07</span><span><b class="mark"> </b>    steps:</span></div>
+   <div class="diff-line same"><span class="ln">08</span><span><b class="mark"> </b>      - uses: actions/checkout@v4</span></div>
+   <div class="diff-line was"><span class="ln">09</span><span><b class="mark">−</b>      - run: dotnet test --no-restore</span></div>
+   <div class="diff-line now"><span class="ln">09</span><span><b class="mark">+</b>      - run: dotnet test --configuration Release</span></div>
+   <div class="diff-line same"><span class="ln">10</span><span><b class="mark"> </b>      - name: Upload test results</span></div>
+   <div class="diff-line same"><span class="ln">11</span><span><b class="mark"> </b>        if: always()</span></div>
+  </div>
+  <p class="diff-note">This is a synthetic teaching example, not a change to CiAi's workflow. Green means “present before, removed from the result”; red means “introduced in the result.” No second pane, no mental line-by-line matching.</p>
+ </section>
+ <p class="lab-foot">The final human stage presents a recommendation only. No branch is merged, no release is created, and no deployment is authorized by this simulation.</p></div>
 </div>
 <button class="ci-reenter" id="ci-reenter">↗ Re-enter CiAi system</button>
 
