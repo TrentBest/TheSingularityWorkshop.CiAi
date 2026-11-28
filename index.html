@@ -121,6 +121,32 @@
 .compare-foot{margin:12px 0 0;color:var(--muted);font-size:.8rem}
 @media(max-width:760px){.compare-form{grid-template-columns:1fr}.compare-form button{width:100%}}
 
+
+/* Human Control Room: reviewer-first interaction prototype; all fixture data is synthetic. */
+#ci-control-room{position:fixed;inset:0;z-index:10002;display:none;overflow:auto;background:radial-gradient(ellipse at 70% 0%,#163b50,#030912 68%);color:#eaf7ff;padding:clamp(14px,3vw,38px);font:14px/1.5 system-ui,sans-serif}
+#ci-control-room.open{display:block}#ci-control-room *{box-sizing:border-box}
+.cr-shell{max-width:1240px;margin:0 auto}.cr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:16px;border-bottom:1px solid #345367}
+.cr-brand{display:flex;align-items:center;gap:10px;font:700 12px ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase}.cr-brand-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #70e5d0;border-radius:50%;color:#70e5d0}
+.cr-demo{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffd27d66;background:#ffd27d12;color:#ffe1a6;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:900;letter-spacing:.1em}
+.cr-close{border:1px solid #45677f;background:#0b1c2a;color:#eaf7ff;padding:9px 13px;cursor:pointer;font:inherit;font-size:12px}
+.cr-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:27px 0 18px}.cr-heading h2{font:500 clamp(29px,4vw,46px)/1 system-ui,sans-serif;letter-spacing:-.05em;margin:5px 0}.cr-heading p{max-width:58ch;color:#a7bdc9;margin:8px 0 0}
+.cr-eyebrow{color:#70e5d0;font:800 10px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+.cr-grid{display:grid;grid-template-columns:minmax(250px,.78fr) minmax(0,1.65fr);gap:16px;align-items:start}
+.cr-panel{border:1px solid #345367;background:linear-gradient(145deg,#102638,#071522);padding:18px;min-width:0}
+.cr-panel h3{font:600 17px system-ui,sans-serif;margin:0 0 10px}.cr-muted{color:#9eb3c1}.cr-queue-item{margin-top:13px;border:1px solid #70e5d0;background:#0c2931;padding:15px}.cr-queue-item strong{display:block;font-size:15px}.cr-queue-item p{margin:6px 0;color:#b4c8d4;font-size:12px}
+.cr-meta{display:grid;gap:9px;margin-top:15px}.cr-meta div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff15;padding-bottom:7px;font-size:12px}.cr-meta span:first-child{color:#8faaba}.cr-meta span:last-child{text-align:right;color:#e5f3fa}
+.cr-summary{font-size:14px;color:#d8e9f2;line-height:1.65}.cr-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}.cr-scope div{border:1px solid #29475e;background:#091a28;padding:11px;min-width:0}.cr-scope small{display:block;color:#8faaba;font-size:10px;text-transform:uppercase;letter-spacing:.08em}.cr-scope b{display:block;margin-top:4px;font:600 11px ui-monospace,monospace;overflow-wrap:anywhere}
+.cr-evidence{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px}.cr-evidence article{border:1px solid #345367;background:#0a1c2b;padding:12px;min-width:0}.cr-evidence b{display:block;font-size:12px}.cr-evidence span{display:block;margin-top:5px;color:#70e5d0;font-size:10px;font-weight:800}.cr-evidence p{font-size:11px;color:#9eb3c1;margin:7px 0 0}
+.cr-diff{margin-top:15px;border:1px solid #345367;background:#081521;padding:15px}.cr-diff-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.cr-diff-head h3{margin:0;font-size:15px}.cr-legend{font:10px ui-monospace,monospace;color:#a9bdc9}.cr-diff-file{margin-top:12px;color:#91a9b8;font:10px ui-monospace,monospace}.cr-code{margin-top:6px;background:#f2f4f6;color:#111827;overflow-x:auto;font:12px/1.8 ui-monospace,monospace;padding:9px 0}.cr-line{white-space:pre;padding:0 12px}.cr-line.same{background:#111827;color:#f1f5f9}.cr-line.was{background:#16834a;color:#fff}.cr-line.now{background:#c92e36;color:#fff}
+.cr-boundary{margin-top:14px;padding:12px;border-left:3px solid #ffd27d;background:#ffd27d10;color:#ead8b7;font-size:12px}
+.cr-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.cr-actions button{border:1px solid #45677f;background:#0b1c2a;color:#eaf7ff;padding:11px 14px;cursor:pointer;font:700 12px system-ui,sans-serif}.cr-actions .approve{background:#123a35;border-color:#70e5d0;color:#cafff1}.cr-actions .reject{border-color:#a34c60;color:#ffc2ce}
+.cr-confirm{display:none;margin-top:14px;border:1px solid #70e5d0;background:#0b252e;padding:14px}.cr-confirm.open{display:block}.cr-confirm label{display:flex;gap:9px;align-items:flex-start;color:#d7e8ef;font-size:12px}.cr-confirm button{margin-top:12px}.cr-result{min-height:25px;margin-top:12px;color:#ffd27d;font-size:12px}.cr-foot{margin-top:18px;color:#8099a9;font:10px ui-monospace,monospace;letter-spacing:.04em}
+#cr-open{display:inline-flex;margin-top:17px;border:1px solid #70e5d0;background:#0c2a32;color:#bfffee;padding:11px 15px;font:700 11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+#ci-control-room button:focus-visible,#ci-control-room input:focus-visible,#cr-open:focus-visible{outline:3px solid #ffd27d;outline-offset:3px}
+@media(max-width:850px){.cr-grid{grid-template-columns:1fr}.cr-evidence{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cr-heading{display:block}.cr-scope{grid-template-columns:1fr}.cr-evidence{grid-template-columns:1fr 1fr}.cr-top{align-items:flex-start;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){#ci-control-room *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -128,13 +154,49 @@
 <div id="ciai-immersion" role="application" aria-label="CiAi interactive system environment">
  <header class="ci-top"><div class="ci-brand"><span class="ci-sigil">C</span><span>CiAi <span style="color:#64889a">/</span> System space</span></div><div class="ci-live">● FIELD INTERFACE · EXPLORATION MODE</div><button class="ci-exit" id="ci-exit">Exit immersion ↗</button></header>
  <main class="ci-main">
-  <section class="ci-intro"><div class="ci-kicker">Autonomous development pipeline · human authority retained</div><h1>Enter the<br><span>system.</span></h1><p>CiAi is not a dashboard that tells you everything is green. It is a set of boundaries, evidence paths, and decisions. Move through the system. Pull on a thread.</p><div class="ci-axiom">UNKNOWN IS NOT SUCCESS.<br>EVIDENCE IS NOT AUTHORITY.</div></section>
+  <section class="ci-intro"><div class="ci-kicker">Autonomous development pipeline · human authority retained</div><h1>Enter the<br><span>system.</span></h1><p>CiAi is not a dashboard that tells you everything is green. It is a set of boundaries, evidence paths, and decisions. Move through the system. Pull on a thread.</p><div class="ci-axiom">UNKNOWN IS NOT SUCCESS.<br>EVIDENCE IS NOT AUTHORITY.</div><button id="cr-open" type="button">Open human control room ↗</button></section>
   <section class="ci-orbit" aria-label="Select a system subsystem"><canvas id="ci-stars" aria-hidden="true"></canvas><div class="ci-ring"></div><div class="ci-ring r2"></div><div class="ci-core">CiAi<br><small style="font-size:8px;color:#70e5d0">HUMAN IN THE LOOP</small></div>
    <button class="ci-node" data-node="observe" aria-pressed="true"><b>OBSERVE</b><small>exact commit</small></button><button class="ci-node" data-node="compose" aria-pressed="false"><b>COMPOSE</b><small>workflow intent</small></button><button class="ci-node" data-node="correlate" aria-pressed="false"><b>CORRELATE</b><small>evidence graph</small></button><button class="ci-node" data-node="govern" aria-pressed="false"><b>GOVERN</b><small>policy boundary</small></button><button class="ci-node" data-node="evolve" aria-pressed="false"><b>EVOLVE</b><small>CODE RED</small></button>
   </section>
   <aside class="ci-detail" aria-live="polite"><div class="ci-kicker" id="ci-detail-kicker">01 / READ-ONLY FOUNDATION</div><h2 id="ci-detail-title">Observe what actually happened.</h2><p id="ci-detail-copy">Start with a repository and an exact commit SHA. CiAi follows provider workflow identities and evidence records without substituting a nearby run or silently upgrading missing data into success.</p><div class="ci-boundary" id="ci-detail-boundary">BOUNDARY · Observation reports facts. It does not start, stop, repair, merge, or release anything.</div><div class="ci-links" id="ci-detail-links"><a href="https://github.com/TrentBest/TheSingularityWorkshop.CiAi/blob/development/README.md">READ OBSERVER EXAMPLE ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/46093220583">INSPECT VERIFIED RUN ↗</a></div><button class="ci-lab-launch" id="ci-lab-launch">Enter the change lab ↗</button></aside>
  </main>
  <footer class="ci-bottom"><span>THE SINGULARITY WORKSHOP · CiAi</span><span>SELECT A NODE · EXPLORE THE BOUNDARIES</span><span>EXPERIMENTAL INTERFACE / NOT LIVE TELEMETRY</span></footer>
+</div>
+
+<div id="ci-control-room" role="dialog" aria-modal="true" aria-labelledby="cr-title" aria-hidden="true">
+ <div class="cr-shell">
+  <header class="cr-top"><div class="cr-brand"><span class="cr-brand-mark">C</span> CiAi / Human control room</div><span class="cr-demo">● SIMULATION · SYNTHETIC DATA</span><button class="cr-close" id="cr-close" type="button">Return to system ↗</button></header>
+  <div class="cr-heading"><div><div class="cr-eyebrow">Human in the loop / decision queue</div><h2 id="cr-title">One decision. All the context.</h2><p>Review what changed, what CiAi verified, what remains unknown, and exactly what the agent is asking permission to do.</p></div></div>
+  <div class="cr-grid">
+   <aside class="cr-panel"><div class="cr-eyebrow">Your queue</div><h3>1 item needs review</h3><p class="cr-muted" style="font-size:12px">Illustrative fixture · no live requests are connected.</p>
+    <div class="cr-queue-item"><span class="cr-eyebrow">Awaiting human decision</span><strong>Proposed repository change</strong><p>Example repository · development</p><p>Agent asks to apply a bounded candidate update.</p></div>
+    <div class="cr-meta"><div><span>Requested action</span><span>Apply candidate change</span></div><div><span>Impact</span><span>3 files · 1 task</span></div><div><span>Waiting on</span><span>Human review</span></div><div><span>Expires</span><span>Not specified in fixture</span></div></div>
+    <div class="cr-boundary">A pending request is not a failure. It is a deliberate handoff to the person who owns the decision.</div>
+   </aside>
+   <section>
+    <div class="cr-panel"><div class="cr-eyebrow">Review workspace</div><h3>What is being proposed?</h3><p class="cr-summary">The agent proposes a narrowly scoped change to the candidate branch. Review the continuous diff below before deciding. This fixture does not represent a real repository change.</p>
+     <div class="cr-scope"><div><small>Repository</small><b>example / workshop-project</b></div><div><small>Target ref</small><b>development</b></div><div><small>Base SHA · demo</small><b>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</b></div><div><small>Candidate SHA · demo</small><b>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</b></div><div><small>Operation</small><b>Apply candidate update</b></div><div><small>Allowed scope</small><b>3 named files · no release/deploy</b></div></div>
+    </div>
+    <div class="cr-evidence" aria-label="Evidence summary">
+     <article><b>Source identity</b><span>✓ MATCHED · DEMO</span><p>Repository and exact SHA pair are bound.</p></article>
+     <article><b>Change review</b><span>✓ COMPLETE · DEMO</span><p>All fixture files have textual patches.</p></article>
+     <article><b>Required checks</b><span>✓ PASSED · DEMO</span><p>Illustrative required checks are terminal.</p></article>
+     <article><b>Policy</b><span>✓ ELIGIBLE · DEMO</span><p>No privileged operation is included.</p></article>
+    </div>
+    <div class="cr-diff"><div class="cr-diff-head"><div><h3>Review the exact change</h3><p class="cr-muted" style="font-size:11px;margin:4px 0 0">One ordered view · context / removed / added</p></div><div class="cr-legend">BLACK = SAME &nbsp; GREEN = WAS &nbsp; RED = NOW</div></div>
+     <div class="cr-diff-file">src / WorkerPolicy.cs · modified · +2 / −1</div>
+     <div class="cr-code" role="region" aria-label="Synthetic unified diff" tabindex="0"><div class="cr-line same">@@ -18,7 +18,8 @@ worker allocation policy</div><div class="cr-line same">public int AssignWorkers(int available)</div><div class="cr-line was">-    return available;</div><div class="cr-line now">+    return Math.Min(available, MaxWorkersPerCycle);</div><div class="cr-line now">+    // Keep each assignment within the declared cycle budget.</div><div class="cr-line same">}</div></div>
+     <div class="cr-boundary">Completeness is a separate fact from success. In a real review, any omitted, binary, oversized, stale, or unavailable patch must be called out here—not silently treated as reviewed.</div>
+    </div>
+    <div class="cr-panel" style="margin-top:15px"><div class="cr-eyebrow">Your decision</div><h3>Authorize only what you reviewed.</h3><p class="cr-muted" style="font-size:12px">A real approval must be bound to this repository, base SHA, candidate SHA, operation, target, path scope, and expiry. It cannot authorize a later or broader action.</p>
+     <div class="cr-actions"><button class="approve" id="cr-approve" type="button">Approve this exact operation</button><button id="cr-request" type="button">Request changes</button><button class="reject" id="cr-reject" type="button">Reject proposal</button></div>
+     <div class="cr-confirm" id="cr-confirm"><label><input type="checkbox" id="cr-scope-check"> I have reviewed the exact target, candidate, operation, and scope shown above.</label><button id="cr-confirm-demo" class="approve" type="button" disabled>Confirm demo decision</button></div>
+     <div class="cr-result" id="cr-result" role="status" aria-live="polite">No decision has been made. This is a local visual prototype.</div>
+    </div>
+   </section>
+  </div>
+  <div class="cr-foot">SIMULATION ONLY · BUTTONS CHANGE THIS PAGE'S LOCAL DEMO STATE · NO GITHUB REQUESTS · NO AUTHORIZATION RECEIPT</div>
+ </div>
 </div>
 
 <div id="ci-lab" role="dialog" aria-modal="true" aria-labelledby="ci-lab-title" aria-hidden="true">
@@ -470,6 +532,32 @@
    submit.disabled=false;submit.textContent='Compare commits';
   }
  });
+})();
+</script>
+
+
+<script>
+(()=> {
+ const room=document.getElementById('ci-control-room');
+ const open=document.getElementById('cr-open');
+ const close=document.getElementById('cr-close');
+ const approve=document.getElementById('cr-approve');
+ const request=document.getElementById('cr-request');
+ const reject=document.getElementById('cr-reject');
+ const confirm=document.getElementById('cr-confirm');
+ const check=document.getElementById('cr-scope-check');
+ const confirmButton=document.getElementById('cr-confirm-demo');
+ const result=document.getElementById('cr-result');
+ if(!room||!open||!close)return;
+ const show=()=>{room.classList.add('open');room.setAttribute('aria-hidden','false');close.focus();};
+ const hide=()=>{room.classList.remove('open');room.setAttribute('aria-hidden','true');open.focus();};
+ open.addEventListener('click',show);close.addEventListener('click',hide);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&room.classList.contains('open'))hide();});
+ approve.addEventListener('click',()=>{confirm.classList.add('open');check.checked=false;confirmButton.disabled=true;result.textContent='Review the exact scope, then confirm this local demonstration only.';check.focus();});
+ check.addEventListener('change',()=>{confirmButton.disabled=!check.checked;});
+ confirmButton.addEventListener('click',()=>{if(!check.checked)return;confirm.classList.remove('open');result.textContent='Demo decision displayed locally. No authorization was issued and no repository action occurred.';});
+ request.addEventListener('click',()=>{confirm.classList.remove('open');result.textContent='Demo state: changes requested. No message was sent to an agent.';});
+ reject.addEventListener('click',()=>{confirm.classList.remove('open');result.textContent='Demo state: proposal rejected. No real request was changed.';});
 })();
 </script>
 
