@@ -522,5 +522,5 @@ public static class CiAiDevelopmentCapabilityEvidenceParser
     }
 
     private static CiAiDevelopmentCapabilityEvidenceValidation Invalid(string errorCode) =>
-        new(false, false, errorCode, null);
+        new(false, false, false, errorCode, null);
 }
