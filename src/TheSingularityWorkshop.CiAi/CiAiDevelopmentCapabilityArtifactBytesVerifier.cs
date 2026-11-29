@@ -207,7 +207,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
         Ensure(!string.IsNullOrWhiteSpace(path), "devcap.bytes-archive-entry-path-empty");
         Ensure(!path.StartsWith("/", StringComparison.Ordinal) &&
             !path.StartsWith("\\", StringComparison.Ordinal) &&
-            !path.Contains(':', StringComparison.Ordinal) &&
+            !path.Contains(':') &&
             !path.Contains('\\', StringComparison.Ordinal),
             "devcap.bytes-archive-entry-path-rooted");
         var segments = path.Split('/');
