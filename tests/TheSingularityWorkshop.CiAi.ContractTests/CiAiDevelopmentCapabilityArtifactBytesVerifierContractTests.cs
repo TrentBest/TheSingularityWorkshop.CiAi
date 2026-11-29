@@ -42,6 +42,37 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         Check(valid.IsValid && valid.MicroBundleBytes.Span.SequenceEqual(artifactBytes["microbundle"]),
             "exact-archive-and-source-blobs-are-verified");
 
+        var trxVerified = new CiAiDevelopmentCapabilityEvidenceValidation(
+            true, true, false, null, exactEnvelope.Evidence);
+        var admitted = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyArtifactBytes(
+            payload, exactBinding, trxVerified, archive, source);
+        Check(admitted.IsValid && admitted.ArtifactBytesVerified,
+            "full-evidence-validation-is-admitted-only-after-archive-and-source-byte-verification");
+
+        var waiting = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyArtifactBytes(
+            payload, exactBinding, exactEnvelope, archive, source);
+        Check(!waiting.IsValid && !waiting.TestResultsVerified && !waiting.ArtifactBytesVerified,
+            "byte-verification-cannot-bypass-unverified-test-results");
+
+        var substitutedArtifacts = artifactBytes.ToDictionary(
+            pair => pair.Key, pair => pair.Value.ToArray(), StringComparer.Ordinal);
+        substitutedArtifacts["microbundle"][0] ^= 0x01;
+        var substitutedInnerArchive = CreateArchive(binding, substitutedArtifacts);
+        var substitutedInnerBinding = exactBinding with
+        {
+            ArtifactDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(substitutedInnerArchive)).ToLowerInvariant(),
+            ArtifactSizeBytes = substitutedInnerArchive.Length
+        };
+        var substitutedInnerEnvelope =
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(substitutedInnerBinding);
+        var substitutedInnerValidation = new CiAiDevelopmentCapabilityEvidenceValidation(
+            true, true, false, null, substitutedInnerEnvelope.Evidence);
+        var innerMismatch = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyArtifactBytes(
+            payload, substitutedInnerBinding, substitutedInnerValidation, substitutedInnerArchive, source);
+        Check(!innerMismatch.IsValid &&
+            innerMismatch.ErrorCode == "devcap.bytes-artifact-digest-mismatch:microbundle",
+            "recomputed-outer-zip-digest-does-not-hide-inner-artifact-substitution");
+
         var substitutedArchive = archive.ToArray();
         substitutedArchive[^1] ^= 0x01;
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
