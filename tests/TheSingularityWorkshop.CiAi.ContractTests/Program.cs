@@ -666,6 +666,7 @@ RunSuite("CiExactWorkflowRunBindingEvaluatorTests", () => CiExactWorkflowRunBind
 RunSuite("CiRequiredWorkflowEvidenceEvaluatorTests", () => CiRequiredWorkflowEvidenceEvaluatorTests.Run());
 await RunSuiteAsync("GitHubActionsWorkflowJobCollectorTests", () => GitHubActionsWorkflowJobCollectorTests.RunAsync());
 await RunSuiteAsync("GitHubActionsArtifactCollectorTests", () => GitHubActionsArtifactCollectorTests.RunAsync());
+await RunSuiteAsync("GitHubActionsSourceFileCollectorTests", () => GitHubActionsSourceFileCollectorTests.RunAsync());
 trx.Write("artifacts/source-evidence/results.trx");
 Console.WriteLine($"CiAi harness summary: {passed} individual checks; {trx.ResultCount} suite/check records; {trx.FailedCount} failed records.");
 if (trx.FailedCount > 0) Environment.ExitCode = 1;
