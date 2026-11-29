@@ -42,9 +42,10 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         Check(valid.IsValid && valid.MicroBundleBytes.Span.SequenceEqual(artifactBytes["microbundle"]),
             "exact-archive-and-source-blobs-are-verified");
 
-        var wrongArchiveBinding = exactBinding with { ArtifactDigest = "sha256:" + new string('0', 64) };
+        var substitutedArchive = archive.ToArray();
+        substitutedArchive[^1] ^= 0x01;
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, wrongArchiveBinding, exactEnvelope, archive, source).ErrorCode ==
+            payload, exactBinding, exactEnvelope, substitutedArchive, source).ErrorCode ==
             "devcap.bytes-provider-digest-mismatch", "provider-api-digest-mismatch-blocks");
 
         var wrongSource = source.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
