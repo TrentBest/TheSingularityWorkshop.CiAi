@@ -147,9 +147,9 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
         {
             var path = RequiredString(item, "path");
             Ensure(found.Add(path), "devcap.bytes-source-file-duplicate");
-            Ensure(trustedSourceFiles.TryGetValue(path, out var trusted),
-                "devcap.bytes-source-file-not-independently-observed:" + path);
-            Ensure(string.Equals(trusted!.Path, path, StringComparison.Ordinal),
+            if (!trustedSourceFiles.TryGetValue(path, out var trusted))
+                throw new InvalidDataException("devcap.bytes-source-file-not-independently-observed:" + path);
+            Ensure(string.Equals(trusted.Path, path, StringComparison.Ordinal),
                 "devcap.bytes-source-file-path-mismatch:" + path);
             var declaredSize = RequiredInt64(item, "sizeBytes");
             var declaredDigest = RequiredString(item, "sha256");
