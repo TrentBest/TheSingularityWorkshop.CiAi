@@ -1,0 +1,48 @@
+name: CiAi ADP — First Live Loop
+
+on:
+  push:
+    branches:
+      - "adp/**"
+    paths:
+      - ".github/workflows/**"
+      - ".ciai/**"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "CiAi.slnx"
+      - "Directory.Build.*"
+      - "global.json"
+      - "NuGet.config"
+  pull_request:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/**"
+      - ".ciai/**"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "CiAi.slnx"
+      - "Directory.Build.*"
+      - "global.json"
+      - "NuGet.config"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ciai-adp-self-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  self-development:
+    name: Build, test, and emit exact-source evidence
+    uses: ./.github/workflows/ciai-repository.yml
+    with:
+      ciai-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      solution-path: CiAi.slnx
+      test-project: tests/TheSingularityWorkshop.CiAi.ContractTests/TheSingularityWorkshop.CiAi.ContractTests.csproj
+      test-mode: dotnet-run
+      dotnet-version: 10.0.x
+      build-configuration: Release
