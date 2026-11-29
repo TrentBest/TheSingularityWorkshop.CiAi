@@ -23,7 +23,20 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             StringComparer.Ordinal);
         var artifactBytes = binding.RequiredArtifactKinds.ToDictionary(
             kind => kind,
-            kind => System.Text.Encoding.UTF8.GetBytes("artifact:" + kind),
+            kind => kind == "microbundle"
+                ? JsonSerializer.SerializeToUtf8Bytes(new
+                {
+                    schemaVersion = "1.0",
+                    bundle = new
+                    {
+                        id = (ulong)binding.BundleId,
+                        version = binding.BundleVersion,
+                        name = "Contract Test Bundle",
+                        providerIds = new[] { binding.CapabilityId }
+                    },
+                    capability = new { id = binding.CapabilityId }
+                })
+                : System.Text.Encoding.UTF8.GetBytes("artifact:" + kind),
             StringComparer.Ordinal);
         var bundlePath = binding.BundleFile;
         var archive = CreateArchive(binding, artifactBytes);
@@ -41,6 +54,34 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             payload, exactBinding, exactEnvelope, archive, source);
         Check(valid.IsValid && valid.MicroBundleBytes.Span.SequenceEqual(artifactBytes["microbundle"]),
             "exact-archive-and-source-blobs-are-verified");
+
+        var wrongIdentityArtifacts = artifactBytes.ToDictionary(
+            pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        wrongIdentityArtifacts["microbundle"] = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schemaVersion = "1.0",
+            bundle = new
+            {
+                id = (ulong)binding.BundleId + 1,
+                version = binding.BundleVersion,
+                name = "Wrong Bundle",
+                providerIds = new[] { binding.CapabilityId }
+            },
+            capability = new { id = binding.CapabilityId }
+        });
+        var wrongIdentityPayload = CreatePayload(binding, wrongIdentityArtifacts, source);
+        var wrongIdentityArchive = CreateArchive(binding, wrongIdentityArtifacts);
+        var wrongIdentityBinding = exactBinding with
+        {
+            ArtifactDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(wrongIdentityArchive)).ToLowerInvariant(),
+            ArtifactSizeBytes = wrongIdentityArchive.Length
+        };
+        var wrongIdentityEnvelope =
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(wrongIdentityBinding);
+        Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
+            wrongIdentityPayload, wrongIdentityBinding, wrongIdentityEnvelope,
+            wrongIdentityArchive, source).ErrorCode == "devcap.bytes-microbundle-id-mismatch",
+            "microbundle-identity-is-parsed-from-the-artifact-not-trusted-from-the-envelope");
 
         var trxVerified = new CiAiDevelopmentCapabilityEvidenceValidation(
             true, true, false, null, exactEnvelope.Evidence);
