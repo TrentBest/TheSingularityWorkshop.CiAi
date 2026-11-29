@@ -231,3 +231,36 @@ public static class CiAiDevelopmentCapabilityEvidenceVerifier
         if (!condition) throw new InvalidDataException(errorCode);
     }
 }
+
+
+/// <summary>
+/// Host-facing orchestration for one development-capability gate observation.
+/// It validates the envelope, verifies the declared TRX/provenance artifacts,
+/// retrieves the provider ZIP and exact-commit source blobs, then produces the
+/// normalized leaf evaluation consumed by the composite pipeline gate engine.
+/// </summary>
+public static class CiAiDevelopmentCapabilityGateObserver
+{
+    public static async Task<CiAiRepositoryGateEvaluation> ObserveAsync(
+        HttpClient httpClient,
+        string? githubToken,
+        ReadOnlyMemory<byte> envelopePayload,
+        CiAiDevelopmentCapabilityArtifactBinding binding,
+        IReadOnlyDictionary<string, CiAiDevelopmentCapabilityVerifiedTestArtifact> verifiedTestArtifacts,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(verifiedTestArtifacts);
+
+        var envelopeValidation = CiAiDevelopmentCapabilityEvidenceParser.ParseAndValidate(
+            envelopePayload, binding);
+        var testValidation = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyTestResults(
+            binding, envelopeValidation, verifiedTestArtifacts);
+        var completeValidation = await CiAiDevelopmentCapabilityEvidenceVerifier.VerifyArtifactBytesFromGitHubAsync(
+            httpClient, githubToken, envelopePayload, binding, testValidation, cancellationToken)
+            .ConfigureAwait(false);
+
+        return CiAiRepositoryGateEvaluation.FromDevelopmentCapability(binding, completeValidation);
+    }
+}
