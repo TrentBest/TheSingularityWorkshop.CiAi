@@ -74,7 +74,9 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             ArtifactSizeBytes = traversalArchive.Length
         };
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, traversalBinding, exactEnvelope, traversalArchive, source).ErrorCode ==
+            payload, traversalBinding,
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(traversalBinding),
+            traversalArchive, source).ErrorCode ==
             "devcap.bytes-archive-entry-path-traversal", "archive-path-traversal-blocks");
 
         var duplicateArchive = CreateRawArchive(new[]
@@ -88,7 +90,9 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             ArtifactSizeBytes = duplicateArchive.Length
         };
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, duplicateBinding, exactEnvelope, duplicateArchive, source).ErrorCode ==
+            payload, duplicateBinding,
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(duplicateBinding),
+            duplicateArchive, source).ErrorCode ==
             "devcap.bytes-archive-entry-duplicate", "duplicate-archive-path-blocks");
 
         Check(!string.IsNullOrWhiteSpace(bundlePath), "bundle-path-is-explicitly-bound");
