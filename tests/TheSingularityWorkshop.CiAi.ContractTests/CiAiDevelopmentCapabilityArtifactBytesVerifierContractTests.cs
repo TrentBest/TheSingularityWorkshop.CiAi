@@ -17,7 +17,6 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         }
 
         var binding = CiAiDevelopmentCapabilityEvidenceContractTests.CreateBindingForGateTests();
-        var envelope = CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForGateTests();
         var source = binding.ExpectedSourcePaths.ToDictionary(
             path => path,
             path => new CiAiTrustedSourceFile(path, System.Text.Encoding.UTF8.GetBytes("trusted:" + path)),
