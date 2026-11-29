@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -123,7 +124,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
             }
 
             Ensure(microBundleBytes is not null, "devcap.bytes-bundle-artifact-missing");
-            VerifyMicroBundleIdentity(microBundleBytes, binding);
+            VerifyMicroBundleIdentity(microBundleBytes, binding, trustedSourceFiles);
             VerifyTrustedSourceFiles(root, binding, trustedSourceFiles);
             return new CiAiDevelopmentCapabilityArtifactBytesValidation(
                 true, null, microBundleBytes, microBundleDigest);
@@ -155,60 +156,83 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
     }
 
     /// <summary>
-    /// Parses the actual JSON MicroBundle manifest and binds its runtime descriptor identity
-    /// and declared provider to the requested capability. A matching filename or ZIP digest
-    /// alone is not sufficient.
+    /// Validates the real FSMB binary container header, then validates the separate JSON
+    /// manifest retrieved from the same immutable source commit. The packer stores ID in
+    /// the binary header; version and provider identity are declared by the source manifest.
     /// </summary>
     private static void VerifyMicroBundleIdentity(
         ReadOnlyMemory<byte> microBundleBytes,
-        CiAiDevelopmentCapabilityArtifactBinding binding)
+        CiAiDevelopmentCapabilityArtifactBinding binding,
+        IReadOnlyDictionary<string, CiAiTrustedSourceFile> trustedSourceFiles)
     {
-        using var document = JsonDocument.Parse(microBundleBytes, new JsonDocumentOptions
+        const int headerSize = 20;
+        Ensure(microBundleBytes.Length >= headerSize,
+            "devcap.bytes-microbundle-header-truncated");
+        var header = microBundleBytes.Span;
+        Ensure(header[..4].SequenceEqual("FSMB"u8),
+            "devcap.bytes-microbundle-magic-mismatch");
+        Ensure(BinaryPrimitives.ReadUInt32LittleEndian(header.Slice(4, 4)) == 1,
+            "devcap.bytes-microbundle-schema-version-mismatch");
+        Ensure(BinaryPrimitives.ReadUInt64LittleEndian(header.Slice(8, 8)) == (ulong)binding.BundleId,
+            "devcap.bytes-microbundle-id-mismatch");
+        var assemblySize = BinaryPrimitives.ReadUInt32LittleEndian(header.Slice(16, 4));
+        Ensure(assemblySize > 0 && assemblySize == microBundleBytes.Length - headerSize,
+            "devcap.bytes-microbundle-assembly-size-mismatch");
+
+        var manifestPath = binding.ExpectedSourcePaths.SingleOrDefault(path =>
+            string.Equals(path, "microbundle.json", StringComparison.Ordinal) ||
+            path.EndsWith("/microbundle.json", StringComparison.Ordinal));
+        Ensure(manifestPath is not null,
+            "devcap.bytes-bundle-manifest-source-missing");
+        Ensure(trustedSourceFiles.TryGetValue(manifestPath!, out var manifestSource),
+            "devcap.bytes-bundle-manifest-source-unobserved");
+
+        using var document = JsonDocument.Parse(manifestSource!.Content, new JsonDocumentOptions
         {
             AllowTrailingCommas = false,
             CommentHandling = JsonCommentHandling.Disallow,
             MaxDepth = 32
         });
         var root = document.RootElement;
-        Ensure(root.ValueKind == JsonValueKind.Object, "devcap.bytes-microbundle-manifest-invalid");
+        Ensure(root.ValueKind == JsonValueKind.Object,
+            "devcap.bytes-microbundle-manifest-invalid");
         EnsureUniqueProperties(root, "devcap.bytes-microbundle-manifest-duplicate-property");
         Ensure(RequiredString(root, "schemaVersion") == "1.0",
-            "devcap.bytes-microbundle-schema-version-mismatch");
+            "devcap.bytes-microbundle-manifest-schema-mismatch");
 
         var bundle = root.GetProperty("bundle");
         Ensure(bundle.ValueKind == JsonValueKind.Object,
-            "devcap.bytes-microbundle-bundle-invalid");
-        EnsureUniqueProperties(bundle, "devcap.bytes-microbundle-bundle-duplicate-property");
+            "devcap.bytes-microbundle-manifest-bundle-invalid");
+        EnsureUniqueProperties(bundle, "devcap.bytes-microbundle-manifest-bundle-duplicate-property");
         Ensure(bundle.TryGetProperty("id", out var id) &&
             id.ValueKind == JsonValueKind.Number && id.TryGetUInt64(out var bundleId) &&
             bundleId == (ulong)binding.BundleId,
-            "devcap.bytes-microbundle-id-mismatch");
+            "devcap.bytes-microbundle-manifest-id-mismatch");
         Ensure(RequiredString(bundle, "version") == binding.BundleVersion,
-            "devcap.bytes-microbundle-version-mismatch");
-        Ensure(!string.IsNullOrWhiteSpace(RequiredString(bundle, "name")),
-            "devcap.bytes-microbundle-name-missing");
+            "devcap.bytes-microbundle-manifest-version-mismatch");
+        _ = RequiredString(bundle, "name");
 
         var providers = bundle.GetProperty("providerIds");
         Ensure(providers.ValueKind == JsonValueKind.Array,
-            "devcap.bytes-microbundle-providers-invalid");
+            "devcap.bytes-microbundle-manifest-providers-invalid");
         var providerIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var provider in providers.EnumerateArray())
         {
             Ensure(provider.ValueKind == JsonValueKind.String &&
                 !string.IsNullOrWhiteSpace(provider.GetString()),
-                "devcap.bytes-microbundle-provider-invalid");
+                "devcap.bytes-microbundle-manifest-provider-invalid");
             Ensure(providerIds.Add(provider.GetString()!),
-                "devcap.bytes-microbundle-provider-duplicate");
+                "devcap.bytes-microbundle-manifest-provider-duplicate");
         }
         Ensure(providerIds.Contains(binding.CapabilityId),
-            "devcap.bytes-microbundle-provider-mismatch");
+            "devcap.bytes-microbundle-manifest-provider-mismatch");
 
         var capability = root.GetProperty("capability");
         Ensure(capability.ValueKind == JsonValueKind.Object,
-            "devcap.bytes-microbundle-capability-invalid");
-        EnsureUniqueProperties(capability, "devcap.bytes-microbundle-capability-duplicate-property");
+            "devcap.bytes-microbundle-manifest-capability-invalid");
+        EnsureUniqueProperties(capability, "devcap.bytes-microbundle-manifest-capability-duplicate-property");
         Ensure(RequiredString(capability, "id") == binding.CapabilityId,
-            "devcap.bytes-microbundle-capability-id-mismatch");
+            "devcap.bytes-microbundle-manifest-capability-id-mismatch");
     }
 
     private static void EnsureUniqueProperties(JsonElement element, string errorCode)
