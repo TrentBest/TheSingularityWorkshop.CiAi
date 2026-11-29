@@ -39,6 +39,16 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
         Check(valid.Evidence is { IsProtectedPushEvidence: false }, "pull-request-evidence-is-candidate-only");
         Check(valid.Evidence?.ArtifactDigest == "sha256:" + new string('c', 64), "provider-api-artifact-digest-is-retained");
 
+        var missingTestArchives = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyTestResults(
+            Binding(), valid,
+            new Dictionary<string, CiAiDevelopmentCapabilityVerifiedTestArtifact>(StringComparer.Ordinal));
+        Check(missingTestArchives.IsEnvelopeValid && !missingTestArchives.TestResultsVerified &&
+            !missingTestArchives.ArtifactBytesVerified && missingTestArchives.ErrorCode is null,
+            "not-yet-observed-test-archives-remain-waiting");
+        Check(CiAiRepositoryGateEvaluation.FromDevelopmentCapability(Binding(), missingTestArchives).State ==
+            CiAiPipelineGateState.Waiting,
+            "missing-test-archives-do-not-terminally-block-the-capability-gate");
+
         var envelopeOnlyGate = CiAiRepositoryGateEvaluation.FromDevelopmentCapability(Binding(), valid);
         Check(envelopeOnlyGate.State == CiAiPipelineGateState.Waiting,
             "valid-envelope-alone-remains-dormant-until-test-archives-are-verified");
