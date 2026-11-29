@@ -161,6 +161,71 @@ public static class CiAiDevelopmentCapabilityEvidenceVerifier
             : new CiAiDevelopmentCapabilityEvidenceValidation(true, true, false, bytes.ErrorCode, testValidation.Evidence);
     }
 
+    /// <summary>
+    /// Performs the complete host-side retrieval chain: observe the exact provider artifact,
+    /// download and hash its ZIP, fetch source blobs from the exact commit, then verify bytes.
+    /// Transport unavailability leaves the capability waiting; contradictory provider metadata
+    /// or invalid content blocks it.
+    /// </summary>
+    public static async Task<CiAiDevelopmentCapabilityEvidenceValidation> VerifyArtifactBytesFromGitHubAsync(
+        HttpClient httpClient,
+        string? githubToken,
+        ReadOnlyMemory<byte> envelopePayload,
+        CiAiDevelopmentCapabilityArtifactBinding binding,
+        CiAiDevelopmentCapabilityEvidenceValidation testValidation,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(testValidation);
+        if (!testValidation.IsEnvelopeValid || !testValidation.TestResultsVerified ||
+            testValidation.Evidence is null)
+            return testValidation;
+
+        try
+        {
+            var artifactCollector = new GitHubActionsArtifactCollector(httpClient, githubToken);
+            var artifact = await artifactCollector.GetArtifactAsync(
+                binding.ProviderRepository,
+                binding.ProviderArtifactId,
+                binding.WorkflowRunId,
+                binding.SourceSha,
+                cancellationToken).ConfigureAwait(false);
+
+            Ensure(string.Equals(artifact.ArtifactName, binding.ArtifactName, StringComparison.Ordinal),
+                "devcap.bytes-provider-artifact-name-mismatch");
+            Ensure(string.Equals(artifact.ProviderArchiveDigest, binding.ArtifactDigest, StringComparison.OrdinalIgnoreCase),
+                "devcap.bytes-provider-artifact-digest-binding-mismatch");
+            Ensure(artifact.ArchiveSizeBytes == binding.ArtifactSizeBytes,
+                "devcap.bytes-provider-artifact-size-binding-mismatch");
+            Ensure(!artifact.IsExpired && artifact.ExpiresAt > DateTimeOffset.UtcNow,
+                "devcap.bytes-provider-artifact-expired");
+
+            var archiveBytes = await artifactCollector.DownloadArchiveAsync(
+                artifact, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var sourceCollector = new GitHubActionsSourceFileCollector(httpClient, githubToken);
+            var sourceFiles = await sourceCollector.GetFilesAsync(
+                binding.ProviderRepository,
+                binding.SourceSha,
+                binding.ExpectedSourcePaths,
+                cancellationToken).ConfigureAwait(false);
+
+            return VerifyArtifactBytes(
+                envelopePayload, binding, testValidation, archiveBytes, sourceFiles);
+        }
+        catch (InvalidDataException exception)
+        {
+            return new CiAiDevelopmentCapabilityEvidenceValidation(
+                true, true, false, exception.Message, testValidation.Evidence);
+        }
+        catch (HttpRequestException)
+        {
+            // Missing/temporarily unavailable provider data is not negative proof and cannot admit work.
+            return new CiAiDevelopmentCapabilityEvidenceValidation(
+                true, true, false, null, testValidation.Evidence);
+        }
+    }
+
     private static void Ensure(bool condition, string errorCode)
     {
         if (!condition) throw new InvalidDataException(errorCode);
