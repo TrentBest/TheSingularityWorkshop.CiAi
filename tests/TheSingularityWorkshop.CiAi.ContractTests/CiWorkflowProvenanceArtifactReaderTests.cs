@@ -227,7 +227,7 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             "workflow_dispatch", dispatchEventRef));
 
         Console.WriteLine("PASS: 9 provider-bound workflow provenance artifact checks.");
-        return 6;
+        return 9;
     }
 
     private static byte[] CreateArchive(byte[] payload)
