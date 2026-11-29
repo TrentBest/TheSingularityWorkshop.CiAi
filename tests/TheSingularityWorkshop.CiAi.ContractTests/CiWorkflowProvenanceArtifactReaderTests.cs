@@ -134,8 +134,74 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             raWWarEvidence.ProviderArtifact.ArtifactId == 14701779950,
             "real raWWar PR provenance fixture did not preserve source, merge, and provider head/base identities");
 
-        Console.WriteLine("PASS: 5 provider-bound workflow provenance artifact checks.");
-        return 5;
+        const string dispatchWorkflowSha = "dddddddddddddddddddddddddddddddddddddddd";
+        const string dispatchCandidateSha = "cccccccccccccccccccccccccccccccccccccccc";
+        const string dispatchCandidateRef = "refs/heads/feature/adp-candidate";
+        const string dispatchEventRef = "refs/heads/development";
+        const long dispatchRunId = 43;
+        var dispatchPayload = Encoding.UTF8.GetBytes($"""
+        {
+          "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
+          "repository": "TrentBest/raWWar",
+          "runId": {{dispatchRunId}},
+          "runAttempt": 1,
+          "workflow": {
+            "ref": "TrentBest/raWWar/.github/workflows/build.yml@refs/heads/development",
+            "sha": "{{dispatchWorkflowSha}}"
+          },
+          "event": {
+            "name": "workflow_dispatch",
+            "ref": "{{dispatchEventRef}}",
+            "sha": "{{dispatchWorkflowSha}}",
+            "pullRequest": null
+          },
+          "checkout": {
+            "ref": "{{dispatchCandidateRef}}",
+            "sha": "{{dispatchCandidateSha}}"
+          }
+        }
+        """);
+        var dispatchArchive = CreateArchive(dispatchPayload);
+        var dispatchArchiveDigest = "sha256:" +
+            Convert.ToHexString(SHA256.HashData(dispatchArchive)).ToLowerInvariant();
+        var dispatchArtifactName = CiWorkflowObserverProfile.RaWWar.ProvenanceArtifactName(dispatchRunId, 1);
+        using var dispatchClient = new HttpClient(new StubHandler(request =>
+        {
+            var requestPath = request.RequestUri!.AbsolutePath;
+            if (requestPath.EndsWith("/actions/runs/43/artifacts", StringComparison.Ordinal))
+                return Json("{\"total_count\":1,\"artifacts\":[{\"id\":8,\"name\":\"" + dispatchArtifactName + "\"}]}");
+            if (requestPath.EndsWith("/actions/artifacts/8", StringComparison.Ordinal))
+                return Json($"""
+                {
+                  "id": 8,
+                  "name": "{{dispatchArtifactName}}",
+                  "size_in_bytes": {{dispatchArchive.Length}},
+                  "digest": "{{dispatchArchiveDigest}}",
+                  "expired": false,
+                  "created_at": "{{now.AddMinutes(-1):O}}",
+                  "expires_at": "{{now.AddHours(1):O}}",
+                  "workflow_run": { "id": {{dispatchRunId}}, "head_sha": "{{dispatchWorkflowSha}}" },
+                  "archive_download_url": "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/8/zip"
+                }
+                """);
+            throw new InvalidOperationException("Unexpected workflow_dispatch artifact API request: " + request.RequestUri);
+        }));
+        var dispatchProviderArtifact = await new GitHubActionsArtifactCollector(dispatchClient)
+            .GetRequiredArtifactAsync("TrentBest/raWWar", dispatchRunId, dispatchWorkflowSha, dispatchArtifactName);
+        var dispatchEvidence = CiWorkflowProvenanceArtifactReader.Read(
+            dispatchArchive, dispatchProviderArtifact, CiWorkflowObserverProfile.RaWWar,
+            "TrentBest/raWWar", dispatchRunId, 1,
+            dispatchWorkflowSha, dispatchWorkflowSha,
+            dispatchCandidateRef, dispatchCandidateSha,
+            "refs/heads/development", dispatchWorkflowSha,
+            "workflow_dispatch", dispatchEventRef);
+        Assert(dispatchEvidence.Provenance.EventRef == dispatchEventRef &&
+            dispatchEvidence.Provenance.CheckoutRef == dispatchCandidateRef &&
+            dispatchEvidence.Provenance.CheckoutSha == dispatchCandidateSha,
+            "workflow_dispatch provenance did not keep the trusted workflow ref separate from the exact candidate checkout ref/SHA");
+
+        Console.WriteLine("PASS: 6 provider-bound workflow provenance artifact checks.");
+        return 6;
     }
 
     private static byte[] CreateArchive(byte[] payload)
