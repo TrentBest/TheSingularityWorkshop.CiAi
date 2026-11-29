@@ -24,6 +24,7 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TheSingularityWorkshop.CiAi.ContractTests" />
     <ProjectReference Include="../../external/CommandAi/TheSingularityWorkshop.CommandAi.csproj" />
     <ProjectReference Include="../../external/GrammarAi/TheSingularityWorkshop.GrammarAi.csproj" />
     <ProjectReference Include="../../external/ProtocolAi/TheSingularityWorkshop.ProtocolAi.csproj" />
