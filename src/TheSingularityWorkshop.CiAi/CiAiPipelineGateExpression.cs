@@ -314,7 +314,7 @@ public sealed record CiAiRepositoryGateEvaluation
             binding.CapabilityVersion,
             state,
             valid && evidence is not null && evidence.IsProtectedPushEvidence,
-            valid || waitingForTestArtifacts ? null : validation.ErrorCode ?? "devcap.validation-binding-mismatch");
+            valid || waitingForVerification ? null : validation.ErrorCode ?? "devcap.validation-binding-mismatch");
     }
 
     private static bool DictionaryEquals(
