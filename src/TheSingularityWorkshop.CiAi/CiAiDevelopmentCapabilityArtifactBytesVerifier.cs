@@ -100,7 +100,13 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
             var root = document.RootElement;
             var declaredArtifacts = ReadDeclaredArtifacts(root);
             Ensure(declaredArtifacts.Count > 0, "devcap.bytes-artifacts-missing");
-            Ensure(entries.Count == declaredArtifacts.Count, "devcap.bytes-archive-entry-set-mismatch");
+            Ensure(entries.Count == declaredArtifacts.Count + 1,
+                "devcap.bytes-archive-entry-set-mismatch");
+            Ensure(entries.TryGetValue("evidence.json", out var envelopeEntry),
+                "devcap.bytes-envelope-entry-missing");
+            var archivedEnvelope = ReadBoundedEntry(envelopeEntry!, maximumEntryBytes);
+            Ensure(archivedEnvelope.AsSpan().SequenceEqual(envelopePayload.Span),
+                "devcap.bytes-envelope-entry-mismatch");
 
             byte[]? microBundleBytes = null;
             string? microBundleDigest = null;
