@@ -81,6 +81,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
             var root = document.RootElement;
             var declaredArtifacts = ReadDeclaredArtifacts(root);
             Ensure(declaredArtifacts.Count > 0, "devcap.bytes-artifacts-missing");
+            Ensure(entries.Count == declaredArtifacts.Count, "devcap.bytes-archive-entry-set-mismatch");
 
             byte[]? microBundleBytes = null;
             string? microBundleDigest = null;
@@ -119,6 +120,10 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
         catch (InvalidOperationException)
         {
             return Invalid("devcap.bytes-envelope-shape-invalid");
+        }
+        catch (KeyNotFoundException)
+        {
+            return Invalid("devcap.bytes-envelope-field-missing");
         }
         catch (OverflowException)
         {
@@ -218,20 +223,20 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
 
     private static string RequiredString(JsonElement element, string name)
     {
-        Ensure(element.ValueKind == JsonValueKind.Object &&
-            element.TryGetProperty(name, out var value) &&
-            value.ValueKind == JsonValueKind.String &&
-            !string.IsNullOrWhiteSpace(value.GetString()),
-            "devcap.bytes-field-invalid:" + name);
+        if (element.ValueKind != JsonValueKind.Object ||
+            !element.TryGetProperty(name, out var value) ||
+            value.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(value.GetString()))
+            throw new InvalidDataException("devcap.bytes-field-invalid:" + name);
         return value.GetString()!;
     }
 
     private static long RequiredInt64(JsonElement element, string name)
     {
-        Ensure(element.ValueKind == JsonValueKind.Object &&
-            element.TryGetProperty(name, out var value) &&
-            value.TryGetInt64(out var number),
-            "devcap.bytes-field-invalid:" + name);
+        if (element.ValueKind != JsonValueKind.Object ||
+            !element.TryGetProperty(name, out var value) ||
+            !value.TryGetInt64(out var number))
+            throw new InvalidDataException("devcap.bytes-field-invalid:" + name);
         return number;
     }
 
