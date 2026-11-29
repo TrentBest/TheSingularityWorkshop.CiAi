@@ -264,7 +264,7 @@ public static class CiAiDevelopmentCapabilityEvidenceParser
                 dependencyCheckouts,
                 testArtifacts,
                 protectedPush);
-            return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, null, evidence);
+            return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, false, null, evidence);
         }
         catch (InvalidDataException exception)
         {
