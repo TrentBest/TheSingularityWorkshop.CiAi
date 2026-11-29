@@ -257,7 +257,7 @@ jobs:
                 }' > artifacts/ciai-report-envelope.json
               set +e
               http_status="$(curl --silent --show-error --max-time 20 \
-                --output artifacts/report-response.txt \
+                --output /dev/null \
                 --write-out "%{http_code}" \
                 --request POST \
                 --header "Content-Type: application/json" \
@@ -301,7 +301,6 @@ jobs:
             artifacts/ciai-repository-build-evidence.json
             artifacts/ciai-report-envelope.json
             artifacts/ciai-report-delivery.json
-            artifacts/report-response.txt
             artifacts/logs/
             artifacts/source-evidence/
             TestResults/
