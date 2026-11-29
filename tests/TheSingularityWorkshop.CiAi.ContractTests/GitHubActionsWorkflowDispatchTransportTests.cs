@@ -100,6 +100,113 @@ internal static class GitHubActionsWorkflowDispatchTransportTests
                 "ambiguous transport failure was incorrectly classified as retryable");
         });
 
+        await Check("coordinator consumes one authorization immediately before dispatch and rejects replay", async () =>
+        {
+            var now = new DateTimeOffset(2026, 11, 29, 18, 0, 0, TimeSpan.Zero);
+            var subject = new CiWorkflowDispatchAuthorizationSubject(
+                "request-17",
+                new string('a', 64),
+                "TrentBest/raWWar",
+                ".github/workflows/ci.yml",
+                "refs/heads/development",
+                new string('b', 40),
+                "refs/heads/integration/autonomous-development-pipeline",
+                new string('c', 40),
+                12345,
+                1,
+                2,
+                now.AddMinutes(-3),
+                now.AddMinutes(10));
+            var observation = new CiWorkflowDispatchHostObservation(
+                subject.Repository, subject.WorkflowPath, subject.WorkflowDefinitionRef,
+                subject.WorkflowDefinitionSha, subject.CandidateRef, subject.CandidateSha,
+                subject.SourceRunId, subject.SourceRunAttempt, true, now.AddSeconds(-3));
+            var authorization = new CiWorkflowDispatchAuthorization(
+                CiWorkflowDispatchAuthorizationEvaluator.ExpectedAuthorizationSchema,
+                "authorization-17", "trusted-human:trent", subject.RequestId, subject.RequestDigest,
+                subject.Repository, subject.WorkflowPath, subject.WorkflowDefinitionRef,
+                subject.WorkflowDefinitionSha, subject.CandidateRef, subject.CandidateSha,
+                subject.SourceRunId, subject.SourceRunAttempt, 1,
+                now.AddSeconds(-2), now.AddMinutes(5), observation.ComputeDigest());
+            var ledgerPath = Path.Combine(Path.GetTempPath(), $"ciai-dispatch-{Guid.NewGuid():N}.jsonl");
+            var ledger = new FileCiWorkflowDispatchAuthorizationReplayLedger(ledgerPath);
+            var sendCount = 0;
+            var handler = new StubHandler((_, _) =>
+            {
+                sendCount++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+            });
+            using var client = new HttpClient(handler);
+            var transport = new GitHubActionsWorkflowDispatchTransport(client, new StubTokenProvider("token"));
+            var trustedAuthorities = new HashSet<string>(StringComparer.Ordinal) { "trusted-human:trent" };
+
+            try
+            {
+                var first = await CiWorkflowDispatchCoordinator.AuthorizeAndDispatchAsync(
+                    subject, authorization, observation, "trusted-human:trent", trustedAuthorities,
+                    ledger, transport, now);
+                var second = await CiWorkflowDispatchCoordinator.AuthorizeAndDispatchAsync(
+                    subject, authorization, observation, "trusted-human:trent", trustedAuthorities,
+                    ledger, transport, now);
+
+                Assert(first.Disposition == CiWorkflowDispatchCoordinatorDisposition.DispatchQueued,
+                    "first authorized dispatch was not queued");
+                Assert(second.Disposition == CiWorkflowDispatchCoordinatorDisposition.AuthorizationDenied &&
+                    second.OutcomeCode == "dispatch.authorization-replayed",
+                    "replayed authorization was not denied");
+                Assert(sendCount == 1, "replayed authorization caused a second GitHub request");
+                Assert(ledger.ReadConsumedAuthorizationIds().Contains(authorization.AuthorizationId),
+                    "authorization was not durably consumed");
+            }
+            finally
+            {
+                if (File.Exists(ledgerPath)) File.Delete(ledgerPath);
+                if (File.Exists(ledgerPath + ".lock")) File.Delete(ledgerPath + ".lock");
+            }
+        });
+
+        await Check("coordinator retains consumed authorization after ambiguous dispatch outcome", async () =>
+        {
+            var now = new DateTimeOffset(2026, 11, 29, 18, 0, 0, TimeSpan.Zero);
+            var subject = new CiWorkflowDispatchAuthorizationSubject(
+                "request-18", new string('a', 64), "TrentBest/raWWar",
+                ".github/workflows/ci.yml", "refs/heads/development", new string('b', 40),
+                "refs/heads/integration/autonomous-development-pipeline", new string('c', 40),
+                12346, 1, 2, now.AddMinutes(-3), now.AddMinutes(10));
+            var observation = new CiWorkflowDispatchHostObservation(
+                subject.Repository, subject.WorkflowPath, subject.WorkflowDefinitionRef,
+                subject.WorkflowDefinitionSha, subject.CandidateRef, subject.CandidateSha,
+                subject.SourceRunId, subject.SourceRunAttempt, true, now.AddSeconds(-3));
+            var authorization = new CiWorkflowDispatchAuthorization(
+                CiWorkflowDispatchAuthorizationEvaluator.ExpectedAuthorizationSchema,
+                "authorization-18", "trusted-human:trent", subject.RequestId, subject.RequestDigest,
+                subject.Repository, subject.WorkflowPath, subject.WorkflowDefinitionRef,
+                subject.WorkflowDefinitionSha, subject.CandidateRef, subject.CandidateSha,
+                subject.SourceRunId, subject.SourceRunAttempt, 1,
+                now.AddSeconds(-2), now.AddMinutes(5), observation.ComputeDigest());
+            var ledgerPath = Path.Combine(Path.GetTempPath(), $"ciai-dispatch-{Guid.NewGuid():N}.jsonl");
+            var ledger = new FileCiWorkflowDispatchAuthorizationReplayLedger(ledgerPath);
+            var handler = new StubHandler((_, _) => throw new HttpRequestException("response lost"));
+            using var client = new HttpClient(handler);
+            var transport = new GitHubActionsWorkflowDispatchTransport(client, new StubTokenProvider("token"));
+            try
+            {
+                var result = await CiWorkflowDispatchCoordinator.AuthorizeAndDispatchAsync(
+                    subject, authorization, observation, "trusted-human:trent",
+                    new HashSet<string>(StringComparer.Ordinal) { "trusted-human:trent" },
+                    ledger, transport, now);
+                Assert(result.Disposition == CiWorkflowDispatchCoordinatorDisposition.DispatchOutcomeUnknown,
+                    "ambiguous dispatch was not surfaced as unknown");
+                Assert(ledger.ReadConsumedAuthorizationIds().Contains(authorization.AuthorizationId),
+                    "ambiguous dispatch authorization was incorrectly released for replay");
+            }
+            finally
+            {
+                if (File.Exists(ledgerPath)) File.Delete(ledgerPath);
+                if (File.Exists(ledgerPath + ".lock")) File.Delete(ledgerPath + ".lock");
+            }
+        });
+
         return passed;
 
         async Task Check(string name, Func<Task> action)
