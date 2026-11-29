@@ -140,28 +140,30 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
         const string dispatchCandidateRef = "refs/heads/feature/adp-candidate";
         const string dispatchEventRef = "refs/heads/development";
         const long dispatchRunId = 43;
-        var dispatchPayload = Encoding.UTF8.GetBytes($"""
+        var dispatchPayload = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {
-          "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
-          "repository": "TrentBest/raWWar",
-          "runId": {{dispatchRunId}},
-          "runAttempt": 1,
-          "workflow": {
-            "ref": "TrentBest/raWWar/.github/workflows/build.yml@refs/heads/development",
-            "sha": "{{dispatchWorkflowSha}}"
-          },
-          "event": {
-            "name": "workflow_dispatch",
-            "ref": "{{dispatchEventRef}}",
-            "sha": "{{dispatchWorkflowSha}}",
-            "pullRequest": null
-          },
-          "checkout": {
-            "ref": "{{dispatchCandidateRef}}",
-            "sha": "{{dispatchCandidateSha}}"
-          }
-        }
-        """);
+            schema = CiWorkflowProvenanceRecord.CurrentSchema,
+            repository = "TrentBest/raWWar",
+            runId = dispatchRunId,
+            runAttempt = 1,
+            workflow = new
+            {
+                @ref = "TrentBest/raWWar/.github/workflows/build.yml@refs/heads/development",
+                sha = dispatchWorkflowSha
+            },
+            @event = new
+            {
+                name = "workflow_dispatch",
+                @ref = dispatchEventRef,
+                sha = dispatchWorkflowSha,
+                pullRequest = (object?)null
+            },
+            checkout = new
+            {
+                @ref = dispatchCandidateRef,
+                sha = dispatchCandidateSha
+            }
+        }));
         var dispatchArchive = CreateArchive(dispatchPayload);
         var dispatchArchiveDigest = "sha256:" +
             Convert.ToHexString(SHA256.HashData(dispatchArchive)).ToLowerInvariant();
@@ -172,19 +174,18 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             if (requestPath.EndsWith("/actions/runs/43/artifacts", StringComparison.Ordinal))
                 return Json("{\"total_count\":1,\"artifacts\":[{\"id\":8,\"name\":\"" + dispatchArtifactName + "\"}]}");
             if (requestPath.EndsWith("/actions/artifacts/8", StringComparison.Ordinal))
-                return Json($"""
+                return Json(JsonSerializer.Serialize(new
                 {
-                  "id": 8,
-                  "name": "{{dispatchArtifactName}}",
-                  "size_in_bytes": {{dispatchArchive.Length}},
-                  "digest": "{{dispatchArchiveDigest}}",
-                  "expired": false,
-                  "created_at": "{{now.AddMinutes(-1):O}}",
-                  "expires_at": "{{now.AddHours(1):O}}",
-                  "workflow_run": { "id": {{dispatchRunId}}, "head_sha": "{{dispatchWorkflowSha}}" },
-                  "archive_download_url": "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/8/zip"
-                }
-                """);
+                    id = 8,
+                    name = dispatchArtifactName,
+                    size_in_bytes = dispatchArchive.Length,
+                    digest = dispatchArchiveDigest,
+                    expired = false,
+                    created_at = now.AddMinutes(-1),
+                    expires_at = now.AddHours(1),
+                    workflow_run = new { id = dispatchRunId, head_sha = dispatchWorkflowSha },
+                    archive_download_url = "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/8/zip"
+                }));
             throw new InvalidOperationException("Unexpected workflow_dispatch artifact API request: " + request.RequestUri);
         }));
         var dispatchProviderArtifact = await new GitHubActionsArtifactCollector(dispatchClient)
