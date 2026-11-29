@@ -87,18 +87,21 @@ public sealed record CiAiDevelopmentCapabilityEvidenceValidation
     internal CiAiDevelopmentCapabilityEvidenceValidation(
         bool isEnvelopeValid,
         bool testResultsVerified,
+        bool artifactBytesVerified,
         string? errorCode,
         CiAiDevelopmentCapabilityEvidence? evidence)
     {
         IsEnvelopeValid = isEnvelopeValid;
         TestResultsVerified = testResultsVerified;
+        ArtifactBytesVerified = artifactBytesVerified;
         ErrorCode = errorCode;
         Evidence = evidence;
     }
 
     public bool IsEnvelopeValid { get; }
     public bool TestResultsVerified { get; }
-    public bool IsValid => IsEnvelopeValid && TestResultsVerified;
+    public bool ArtifactBytesVerified { get; }
+    public bool IsValid => IsEnvelopeValid && TestResultsVerified && ArtifactBytesVerified;
     public string? ErrorCode { get; }
     public CiAiDevelopmentCapabilityEvidence? Evidence { get; }
 }
