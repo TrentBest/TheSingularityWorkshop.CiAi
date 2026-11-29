@@ -236,7 +236,7 @@ public sealed class GitHubActionsArtifactCollector
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(artifact);
-        if (maximumArchiveBytes is <= 0 or > CiTestResultArtifactArchive.DefaultMaximumArchiveBytes ||
+        if (maximumArchiveBytes <= 0 || maximumArchiveBytes > CiTestResultArtifactArchive.DefaultMaximumArchiveBytes ||
             artifact.ArchiveSizeBytes is <= 0 || artifact.ArchiveSizeBytes > maximumArchiveBytes)
             throw new ArgumentOutOfRangeException(nameof(maximumArchiveBytes));
 
