@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.CiAi.RepositoryCommands;
+using TheSingularityWorkshop.CiAi.ContractTests;
 
 var passed = 0;
 var trx = new CiTrxResultWriter();
