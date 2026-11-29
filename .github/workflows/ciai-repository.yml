@@ -7,6 +7,10 @@ on:
         description: "Full immutable 40-character CiAi commit SHA containing the repository validator."
         required: true
         type: string
+      target-sha:
+        description: "Exact 40-character candidate commit SHA to check out and build."
+        required: true
+        type: string
       solution-path:
         description: "Repository-relative .NET solution or project to restore and build."
         required: true
@@ -51,7 +55,7 @@ jobs:
           TEST_MODE: ${{ inputs.test-mode }}
           CONFIGURATION: ${{ inputs.build-configuration }}
           DOTNET_VERSION: ${{ inputs.dotnet-version }}
-          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TARGET_SHA: ${{ inputs.target-sha }}
         shell: bash
         run: |
           set -euo pipefail
