@@ -44,8 +44,9 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
             "valid-envelope-alone-remains-dormant-until-test-archives-are-verified");
 
         var fullyVerified = CreateFullyVerifiedForGateTests();
-        Check(fullyVerified.Validation.IsValid && fullyVerified.Validation.TestResultsVerified,
-            "capability-admission-requires-exact-trx-and-provenance-verification");
+        Check(!fullyVerified.Validation.IsValid && fullyVerified.Validation.TestResultsVerified &&
+            !fullyVerified.Validation.ArtifactBytesVerified,
+            "passing-trx-remains-waiting-until-provider-archive-and-source-bytes-are-verified");
 
         var protectedPush = CiAiDevelopmentCapabilityEvidenceParser.ParseAndValidate(
             Payload(protectedPush: true),
