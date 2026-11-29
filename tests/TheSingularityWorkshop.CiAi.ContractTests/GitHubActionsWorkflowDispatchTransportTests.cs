@@ -10,11 +10,17 @@ internal static class GitHubActionsWorkflowDispatchTransportTests
 
         await Check("dispatch uses trusted development workflow and passes exact candidate identity as inputs", async () =>
         {
-            HttpRequestMessage? captured = null;
-            var handler = new StubHandler((request, _) =>
+            HttpMethod? capturedMethod = null;
+            Uri? capturedUri = null;
+            string? capturedAuthorization = null;
+            string? capturedBody = null;
+            var handler = new StubHandler(async (request, _) =>
             {
-                captured = request;
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+                capturedMethod = request.Method;
+                capturedUri = request.RequestUri;
+                capturedAuthorization = request.Headers.Authorization?.ToString();
+                capturedBody = await request.Content!.ReadAsStringAsync();
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
             });
             using var client = new HttpClient(handler);
             var tokenProvider = new StubTokenProvider("short-lived-installation-token");
@@ -23,15 +29,13 @@ internal static class GitHubActionsWorkflowDispatchTransportTests
 
             Assert(result.Disposition == CiGitHubWorkflowDispatchDisposition.Queued &&
                 result.OutcomeCode == "github.workflow-dispatch-queued", "204 response was not classified as queued");
-            Assert(captured is not null, "no HTTP request was sent");
-            Assert(captured!.Method == HttpMethod.Post, "dispatch did not use POST");
-            Assert(captured.RequestUri!.AbsoluteUri ==
+            Assert(capturedMethod == HttpMethod.Post, "dispatch did not use POST");
+            Assert(capturedUri?.AbsoluteUri ==
                 "https://api.github.com/repos/TrentBest/raWWar/actions/workflows/ci.yml/dispatches",
                 "dispatch endpoint did not bind the repository and workflow file");
-            Assert(captured.Headers.Authorization?.Scheme == "Bearer" &&
-                captured.Headers.Authorization.Parameter == "short-lived-installation-token",
+            Assert(capturedAuthorization == "Bearer short-lived-installation-token",
                 "repository installation token was not supplied as bearer authorization");
-            var body = await captured.Content!.ReadAsStringAsync();
+            var body = capturedBody ?? throw new InvalidOperationException("No dispatch payload was captured.");
             using var json = JsonDocument.Parse(body);
             var root = json.RootElement;
             Assert(root.GetProperty("ref").GetString() == "development",
