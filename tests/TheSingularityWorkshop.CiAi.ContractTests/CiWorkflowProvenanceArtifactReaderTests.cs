@@ -203,7 +203,30 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             dispatchEvidence.Provenance.CheckoutSha == dispatchCandidateSha,
             "workflow_dispatch provenance did not keep the trusted workflow ref separate from the exact candidate checkout ref/SHA");
 
-        Console.WriteLine("PASS: 6 provider-bound workflow provenance artifact checks.");
+        // The workflow ref and event ref may be trusted while a different candidate checkout is rejected.
+        Throws<InvalidDataException>(() => CiWorkflowProvenanceArtifactReader.Read(
+            dispatchArchive, dispatchProviderArtifact, CiWorkflowObserverProfile.RaWWar,
+            "TrentBest/raWWar", dispatchRunId, 1,
+            dispatchWorkflowSha, dispatchWorkflowSha,
+            "refs/heads/feature/other-candidate", dispatchCandidateSha,
+            "refs/heads/development", dispatchWorkflowSha,
+            "workflow_dispatch", dispatchEventRef));
+        Throws<InvalidDataException>(() => CiWorkflowProvenanceArtifactReader.Read(
+            dispatchArchive, dispatchProviderArtifact, CiWorkflowObserverProfile.RaWWar,
+            "TrentBest/raWWar", dispatchRunId, 1,
+            dispatchWorkflowSha, dispatchWorkflowSha,
+            dispatchCandidateRef, new string('e', 40),
+            "refs/heads/development", dispatchWorkflowSha,
+            "workflow_dispatch", dispatchEventRef));
+        Throws<ArgumentException>(() => CiWorkflowProvenanceArtifactReader.Read(
+            dispatchArchive, dispatchProviderArtifact, CiWorkflowObserverProfile.RaWWar,
+            "TrentBest/raWWar", dispatchRunId, 1,
+            dispatchWorkflowSha, dispatchWorkflowSha,
+            " ", dispatchCandidateSha,
+            "refs/heads/development", dispatchWorkflowSha,
+            "workflow_dispatch", dispatchEventRef));
+
+        Console.WriteLine("PASS: 9 provider-bound workflow provenance artifact checks.");
         return 6;
     }
 
