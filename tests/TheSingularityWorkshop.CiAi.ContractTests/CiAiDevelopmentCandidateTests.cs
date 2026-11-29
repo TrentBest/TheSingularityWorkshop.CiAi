@@ -1,7 +1,5 @@
 using TheSingularityWorkshop.CiAi;
 
-namespace TheSingularityWorkshop.CiAi.ContractTests;
-
 internal static class CiAiDevelopmentCandidateTests
 {
     public static void Run()
