@@ -40,6 +40,7 @@ RunSuite("CiWorkflowDispatchAuthorizationEvaluatorTests", () => CiWorkflowDispat
 RunSuite("CiAiRepositoryBuilderContractTests", () => CiAiRepositoryBuilderContractTests.Run());
 RunSuite("FileCiAiDependencyRegistrationLedgerStoreTests", () => FileCiAiDependencyRegistrationLedgerStoreTests.Run());
 RunSuite("CiAiRepositoryManifestTests", () => CiAiRepositoryManifestTests.Run());
+RunSuite("CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests", () => CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests.Run());
 RunSuite("CiAiBranchPolicyContractTests", () => CiAiBranchPolicyContractTests.Run());
 RunSuite("CiPublicationPolicyContractTests", () => CiPublicationPolicyContractTests.Run());
 RunSuite("CiPagesPublicationPlanContractTests", () => CiPagesPublicationPlanContractTests.Run());
