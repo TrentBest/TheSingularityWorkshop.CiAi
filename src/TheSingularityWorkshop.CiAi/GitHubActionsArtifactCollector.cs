@@ -232,7 +232,7 @@ public sealed class GitHubActionsArtifactCollector
     /// </summary>
     public async Task<ReadOnlyMemory<byte>> DownloadArchiveAsync(
         CiProviderArtifactObservation artifact,
-        int maximumArchiveBytes = CiTestResultArtifactArchive.DefaultMaximumArchiveBytes,
+        int maximumArchiveBytes = (int)CiTestResultArtifactArchive.DefaultMaximumArchiveBytes,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(artifact);
