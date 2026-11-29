@@ -47,7 +47,7 @@ jobs:
     name: Build, test, and emit exact-source evidence
     uses: ./.github/workflows/ciai-repository.yml
     with:
-      ciai-ref: ${{ github.sha }}
+      ciai-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       target-sha: ${{ inputs.target_sha || github.event.pull_request.head.sha || github.sha }}
       solution-path: CiAi.slnx
       test-project: tests/TheSingularityWorkshop.CiAi.ContractTests/TheSingularityWorkshop.CiAi.ContractTests.csproj
