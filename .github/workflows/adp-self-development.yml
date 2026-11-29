@@ -54,3 +54,6 @@ jobs:
       test-mode: dotnet-run
       dotnet-version: 10.0.x
       build-configuration: Release
+    secrets:
+      CIAI_REPORT_ENDPOINT: ${{ secrets.CIAI_REPORT_ENDPOINT }}
+      CIAI_REPORT_TOKEN: ${{ secrets.CIAI_REPORT_TOKEN }}
