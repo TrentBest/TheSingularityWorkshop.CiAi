@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -17,25 +18,21 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         }
 
         var binding = CiAiDevelopmentCapabilityEvidenceContractTests.CreateBindingForGateTests();
+        var manifestPath = binding.ExpectedSourcePaths.Single(path =>
+            path.EndsWith("/microbundle.json", StringComparison.Ordinal));
+        var manifestBytes = CreateManifest(binding, binding.BundleId);
         var source = binding.ExpectedSourcePaths.ToDictionary(
             path => path,
-            path => new CiAiTrustedSourceFile(path, System.Text.Encoding.UTF8.GetBytes("trusted:" + path)),
+            path => new CiAiTrustedSourceFile(
+                path,
+                path == manifestPath
+                    ? manifestBytes
+                    : System.Text.Encoding.UTF8.GetBytes("trusted:" + path)),
             StringComparer.Ordinal);
         var artifactBytes = binding.RequiredArtifactKinds.ToDictionary(
             kind => kind,
             kind => kind == "microbundle"
-                ? JsonSerializer.SerializeToUtf8Bytes(new
-                {
-                    schemaVersion = "1.0",
-                    bundle = new
-                    {
-                        id = (ulong)binding.BundleId,
-                        version = binding.BundleVersion,
-                        name = "Contract Test Bundle",
-                        providerIds = new[] { binding.CapabilityId }
-                    },
-                    capability = new { id = binding.CapabilityId }
-                })
+                ? CreateBundleBytes(binding)
                 : System.Text.Encoding.UTF8.GetBytes("artifact:" + kind),
             StringComparer.Ordinal);
         var bundlePath = binding.BundleFile;
@@ -56,19 +53,10 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             "exact-archive-and-source-blobs-are-verified");
 
         var wrongIdentityArtifacts = artifactBytes.ToDictionary(
-            pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-        wrongIdentityArtifacts["microbundle"] = JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            schemaVersion = "1.0",
-            bundle = new
-            {
-                id = (ulong)binding.BundleId + 1,
-                version = binding.BundleVersion,
-                name = "Wrong Bundle",
-                providerIds = new[] { binding.CapabilityId }
-            },
-            capability = new { id = binding.CapabilityId }
-        });
+            pair => pair.Key, pair => pair.Value.ToArray(), StringComparer.Ordinal);
+        BinaryPrimitives.WriteUInt64LittleEndian(
+            wrongIdentityArtifacts["microbundle"].AsSpan(8, 8),
+            (ulong)binding.BundleId + 1);
         var wrongIdentityPayload = CreatePayload(binding, wrongIdentityArtifacts, source);
         var wrongIdentityArchive = CreateArchive(binding, wrongIdentityArtifacts);
         var wrongIdentityBinding = exactBinding with
@@ -82,6 +70,16 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             wrongIdentityPayload, wrongIdentityBinding, wrongIdentityEnvelope,
             wrongIdentityArchive, source).ErrorCode == "devcap.bytes-microbundle-id-mismatch",
             "microbundle-identity-is-parsed-from-the-artifact-not-trusted-from-the-envelope");
+
+        var wrongManifestSource = source.ToDictionary(
+            pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        wrongManifestSource[manifestPath] = new CiAiTrustedSourceFile(
+            manifestPath, CreateManifest(binding, binding.BundleId + 1));
+        var wrongManifestPayload = CreatePayload(binding, artifactBytes, wrongManifestSource);
+        Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
+            wrongManifestPayload, exactBinding, exactEnvelope, archive, wrongManifestSource).ErrorCode ==
+            "devcap.bytes-microbundle-manifest-id-mismatch",
+            "manifest-identity-is-bound-to-the-exact-source-commit");
 
         var trxVerified = new CiAiDevelopmentCapabilityEvidenceValidation(
             true, true, false, null, exactEnvelope.Evidence);
@@ -175,6 +173,34 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         Check(!string.IsNullOrWhiteSpace(bundlePath), "bundle-path-is-explicitly-bound");
         return passed;
     }
+
+    private static byte[] CreateBundleBytes(CiAiDevelopmentCapabilityArtifactBinding binding)
+    {
+        var assembly = System.Text.Encoding.UTF8.GetBytes("contract-test-managed-assembly");
+        var bytes = new byte[20 + assembly.Length];
+        "FSMB"u8.CopyTo(bytes.AsSpan(0, 4));
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4, 4), 1);
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(8, 8), (ulong)binding.BundleId);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(16, 4), (uint)assembly.Length);
+        assembly.CopyTo(bytes.AsSpan(20));
+        return bytes;
+    }
+
+    private static byte[] CreateManifest(
+        CiAiDevelopmentCapabilityArtifactBinding binding,
+        long bundleId) =>
+        JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schemaVersion = "1.0",
+            bundle = new
+            {
+                id = (ulong)bundleId,
+                version = binding.BundleVersion,
+                name = "Contract Test Bundle",
+                providerIds = new[] { binding.CapabilityId }
+            },
+            capability = new { id = binding.CapabilityId }
+        });
 
     private static byte[] CreatePayload(
         CiAiDevelopmentCapabilityArtifactBinding binding,
