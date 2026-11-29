@@ -362,7 +362,7 @@ public static class CiWorkflowDispatchAuthorizationGate
                 subject, authorization, observation, authenticatedAuthorityIdentity,
                 trustedAuthorityIdentities, consumed, nowUtc);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             return Denied("dispatch.replay-ledger-unavailable",
                 "DENIED: replay ledger could not be read; no dispatch is permitted.");
@@ -379,7 +379,7 @@ public static class CiWorkflowDispatchAuthorizationGate
             // at most once; every loser fails closed even if its earlier snapshot was empty.
             consumedOnce = replayLedger.TryConsume(authorization, nowUtc);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             return Denied("dispatch.replay-ledger-unavailable",
                 "DENIED: replay ledger could not durably consume the authorization; no dispatch is permitted.");
