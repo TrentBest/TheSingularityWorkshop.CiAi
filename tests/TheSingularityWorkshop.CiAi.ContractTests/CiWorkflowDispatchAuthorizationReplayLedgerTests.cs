@@ -142,6 +142,57 @@ internal static class CiWorkflowDispatchAuthorizationReplayLedgerTests
             });
         });
 
+
+        Check("host gate durably reserves a fresh exact-SHA authorization before dispatch", () =>
+        {
+            WithLedger((path, ledger) =>
+            {
+                var (subject, authorization, observation) = CreateValid(now);
+                var result = CiWorkflowDispatchAuthorizationGate.TryReserve(subject, authorization, observation,
+                    Authority, new HashSet<string>(StringComparer.Ordinal) { Authority }, ledger, now);
+                Assert(result.IsReserved && result.OutcomeCode == "dispatch.reserved",
+                    "valid authorization was not reserved");
+                Assert(result.Plan is not null && result.Plan.CandidateSha == CandidateSha &&
+                    result.Plan.WorkflowDefinitionSha == WorkflowSha &&
+                    result.Plan.CandidateRef == subject.CandidateRef,
+                    "reservation did not return the exact authorized workflow and candidate identities");
+                Assert(ledger.ReadConsumedAuthorizationIds().Contains(authorization.AuthorizationId),
+                    "reservation was returned before durable consumption");
+                Assert(result.Summary!.Contains("made no GitHub API call", StringComparison.Ordinal),
+                    "gate incorrectly claimed to dispatch");
+            });
+        });
+
+        Check("host gate denies concurrent or repeated authorization reservation", () =>
+        {
+            WithLedger((path, ledger) =>
+            {
+                var (subject, authorization, observation) = CreateValid(now);
+                var first = CiWorkflowDispatchAuthorizationGate.TryReserve(subject, authorization, observation,
+                    Authority, new HashSet<string>(StringComparer.Ordinal) { Authority }, ledger, now);
+                var second = CiWorkflowDispatchAuthorizationGate.TryReserve(subject, authorization, observation,
+                    Authority, new HashSet<string>(StringComparer.Ordinal) { Authority }, ledger, now);
+                Assert(first.IsReserved, "first reservation was denied");
+                Assert(!second.IsReserved && second.DenialCodes.Contains("dispatch.authorization-replayed"),
+                    "repeated reservation was not denied as replay");
+                Assert(second.Plan is null, "replayed authorization received a dispatch plan");
+            });
+        });
+
+        Check("host gate fails closed when replay ledger history is corrupt", () =>
+        {
+            WithLedger((path, ledger) =>
+            {
+                var (subject, authorization, observation) = CreateValid(now);
+                File.WriteAllText(path, "{corrupt}\n");
+                var result = CiWorkflowDispatchAuthorizationGate.TryReserve(subject, authorization, observation,
+                    Authority, new HashSet<string>(StringComparer.Ordinal) { Authority }, ledger, now);
+                Assert(!result.IsReserved && result.OutcomeCode == "dispatch.replay-ledger-unavailable",
+                    "corrupt replay ledger did not deny reservation");
+                Assert(result.Plan is null, "corrupt ledger produced a dispatch plan");
+            });
+        });
+
         return passed;
 
         void Check(string name, Action action)
