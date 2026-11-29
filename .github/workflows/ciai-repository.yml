@@ -35,6 +35,13 @@ on:
         required: false
         type: string
         default: Release
+    secrets:
+      CIAI_REPORT_ENDPOINT:
+        description: "Optional HTTPS endpoint for the bounded CiAi report envelope."
+        required: false
+      CIAI_REPORT_TOKEN:
+        description: "Optional host-managed bearer credential for the configured report endpoint."
+        required: false
 
 permissions:
   contents: read
@@ -217,13 +224,84 @@ jobs:
               authorization: { merge: false, publish: false, release: false, deploy: false }
             }' > artifacts/ciai-repository-build-evidence.json
 
+      - name: Deliver bounded report to the configured host
+        id: report
+        if: always()
+        continue-on-error: true
+        env:
+          CIAI_REPORT_ENDPOINT: ${{ secrets.CIAI_REPORT_ENDPOINT }}
+          CIAI_REPORT_TOKEN: ${{ secrets.CIAI_REPORT_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          status="not-configured"
+          http_status=""
+          if [[ -n "$CIAI_REPORT_ENDPOINT" ]]; then
+            if [[ "$CIAI_REPORT_ENDPOINT" != https://* || -z "$CIAI_REPORT_TOKEN" ]]; then
+              status="misconfigured"
+              echo "::error::A report endpoint requires HTTPS and its host-managed token."
+            else
+              jq -n \
+                --slurpfile evidence artifacts/ciai-repository-build-evidence.json \
+                --arg runUrl "$RUN_URL" \
+                --arg runId "$RUN_ID" \
+                --arg runAttempt "$RUN_ATTEMPT" \
+                '{
+                  schema: "ciai.report-envelope.v1",
+                  run: { id: ($runId | tonumber), attempt: ($runAttempt | tonumber), url: $runUrl },
+                  evidence: $evidence[0]
+                }' > artifacts/ciai-report-envelope.json
+              set +e
+              http_status="$(curl --silent --show-error --max-time 20 \
+                --output artifacts/report-response.txt \
+                --write-out "%{http_code}" \
+                --request POST \
+                --header "Content-Type: application/json" \
+                --header "Authorization: Bearer $CIAI_REPORT_TOKEN" \
+                --data-binary @artifacts/ciai-report-envelope.json \
+                "$CIAI_REPORT_ENDPOINT")"
+              curl_status=$?
+              set -e
+              if [[ "$curl_status" -ne 0 ]]; then
+                status="failed"
+              elif [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then
+                status="delivered"
+              else
+                status="rejected"
+              fi
+            fi
+          fi
+          jq -n \
+            --arg schema "ciai.report-delivery.v1" \
+            --arg status "$status" \
+            --arg httpStatus "$http_status" \
+            --arg runUrl "$RUN_URL" \
+            --arg attemptedUtc "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{
+              schema: $schema,
+              status: $status,
+              httpStatus: (if $httpStatus == "" then null else $httpStatus end),
+              runUrl: $runUrl,
+              attemptedUtc: $attemptedUtc
+            }' > artifacts/ciai-report-delivery.json
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [[ "$status" != "delivered" && "$status" != "not-configured" ]]; then exit 1; fi
+
       - name: Upload build evidence and bounded logs
+        id: upload-evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ciai-repository-build-evidence-${{ github.run_attempt }}
           path: |
             artifacts/ciai-repository-build-evidence.json
+            artifacts/ciai-report-envelope.json
+            artifacts/ciai-report-delivery.json
+            artifacts/report-response.txt
             artifacts/logs/
             artifacts/source-evidence/
             TestResults/
@@ -240,6 +318,7 @@ jobs:
           BUILD_STATUS: ${{ steps.build.outcome }}
           TEST_STATUS: ${{ steps.tests.outcome }}
           TEST_CONFIGURED: ${{ inputs.test-project != '' }}
+          REPORT_STATUS: ${{ steps.report.outputs.status }}
         shell: bash
         run: |
           test_status="$TEST_STATUS"
@@ -256,6 +335,7 @@ jobs:
             echo "| Restore | ${RESTORE_STATUS:-not run} |"
             echo "| Build | ${BUILD_STATUS:-not run} |"
             echo "| Tests | $test_status |"
+            echo "| Remote report | ${REPORT_STATUS:-not configured} |"
             echo
             echo "Evidence artifact: `ciai-repository-build-evidence-${{ github.run_attempt }}`."
             echo "This workflow is read-only. It does not authorize repository writes, merge, publication, release, or deployment."
