@@ -261,6 +261,10 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
         return (binding, validation);
     }
 
+    internal static CiAiDevelopmentCapabilityEvidenceValidation ParseValidationForArtifactBytesTests(
+        CiAiDevelopmentCapabilityArtifactBinding binding) =>
+        CiAiDevelopmentCapabilityEvidenceParser.ParseAndValidate(Payload(), binding);
+
     internal static CiAiDevelopmentCapabilityArtifactBinding CreateBindingForGateTests(
         bool protectedPush = false,
         string capabilityId = CapabilityId,
