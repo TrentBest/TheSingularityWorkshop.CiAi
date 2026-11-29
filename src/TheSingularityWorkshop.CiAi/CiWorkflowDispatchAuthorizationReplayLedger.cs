@@ -321,3 +321,92 @@ public static class CiWorkflowDispatchDryRunPlanner
             Array.Empty<string>(), plan, summary);
     }
 }
+
+
+/// <summary>
+/// The result of the host-side one-shot reservation. A successful reservation means the
+/// authorization ID has been durably consumed; it does not itself perform a GitHub dispatch.
+/// The trusted host may dispatch only the exact plan returned by this gate.
+/// </summary>
+public sealed record CiWorkflowDispatchReservationResult(
+    bool IsReserved,
+    string OutcomeCode,
+    IReadOnlyList<string> DenialCodes,
+    CiWorkflowDispatchDryRunPlan? Plan,
+    string? Summary);
+
+/// <summary>
+/// Re-evaluates the complete authorization against the host's latest observation and atomically
+/// consumes its ID before handing an exact-SHA dispatch plan to the host. Any ledger read/write
+/// failure is a denial. A crash after reservation but before dispatch intentionally requires
+/// human reconciliation; the authorization is never silently made reusable.
+/// </summary>
+public static class CiWorkflowDispatchAuthorizationGate
+{
+    public static CiWorkflowDispatchReservationResult TryReserve(
+        CiWorkflowDispatchAuthorizationSubject subject,
+        CiWorkflowDispatchAuthorization authorization,
+        CiWorkflowDispatchHostObservation observation,
+        string authenticatedAuthorityIdentity,
+        IReadOnlySet<string> trustedAuthorityIdentities,
+        ICiWorkflowDispatchAuthorizationReplayLedger replayLedger,
+        DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(replayLedger);
+
+        CiWorkflowDispatchAuthorizationDecision decision;
+        try
+        {
+            var consumed = replayLedger.ReadConsumedAuthorizationIds();
+            decision = CiWorkflowDispatchAuthorizationEvaluator.Evaluate(
+                subject, authorization, observation, authenticatedAuthorityIdentity,
+                trustedAuthorityIdentities, consumed, nowUtc);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return Denied("dispatch.replay-ledger-unavailable",
+                "DENIED: replay ledger could not be read; no dispatch is permitted.");
+        }
+
+        if (!decision.IsAuthorized)
+            return new CiWorkflowDispatchReservationResult(false, decision.OutcomeCode,
+                decision.DenialCodes, null, "DENIED: authorization evaluation failed; no dispatch is permitted.");
+
+        bool consumedOnce;
+        try
+        {
+            // This operation must be atomic across host processes. A competing reservation wins
+            // at most once; every loser fails closed even if its earlier snapshot was empty.
+            consumedOnce = replayLedger.TryConsume(authorization, nowUtc);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return Denied("dispatch.replay-ledger-unavailable",
+                "DENIED: replay ledger could not durably consume the authorization; no dispatch is permitted.");
+        }
+
+        if (!consumedOnce)
+            return Denied("dispatch.authorization-replayed",
+                "DENIED: authorization was consumed concurrently or previously; no dispatch is permitted.");
+
+        var plan = new CiWorkflowDispatchDryRunPlan(
+            subject.Repository,
+            subject.WorkflowPath,
+            subject.WorkflowDefinitionRef,
+            subject.WorkflowDefinitionSha,
+            subject.CandidateRef,
+            subject.CandidateSha,
+            subject.SourceRunId,
+            subject.SourceRunAttempt,
+            authorization.AdditionalAttemptNumber,
+            authorization.AuthorizationId,
+            authorization.RequestDigest);
+
+        return new CiWorkflowDispatchReservationResult(true, "dispatch.reserved",
+            Array.Empty<string>(), plan,
+            "RESERVED: authorization ID is durably consumed. Dispatch only the exact plan returned; this gate made no GitHub API call.");
+    }
+
+    private static CiWorkflowDispatchReservationResult Denied(string code, string summary) =>
+        new(false, code, Array.AsReadOnly(new[] { code }), null, summary);
+}
