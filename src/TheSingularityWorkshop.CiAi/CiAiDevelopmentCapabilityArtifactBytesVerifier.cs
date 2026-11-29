@@ -44,6 +44,13 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifier
         {
             Ensure(envelopeValidation.IsEnvelopeValid && envelopeValidation.Evidence is not null,
                 "devcap.bytes-envelope-not-valid");
+            var evidence = envelopeValidation.Evidence!;
+            Ensure(string.Equals(evidence.ProviderRepository, binding.ProviderRepository, StringComparison.Ordinal) &&
+                string.Equals(evidence.ArtifactName, binding.ArtifactName, StringComparison.Ordinal) &&
+                evidence.ProviderArtifactId == binding.ProviderArtifactId &&
+                string.Equals(evidence.ArtifactDigest, binding.ArtifactDigest, StringComparison.OrdinalIgnoreCase) &&
+                evidence.ArtifactSizeBytes == binding.ArtifactSizeBytes,
+                "devcap.bytes-envelope-binding-mismatch");
             Ensure(maximumArchiveBytes > 0 && maximumArchiveBytes <= DefaultMaximumArchiveBytes &&
                 maximumEntryBytes > 0 && maximumEntryBytes <= DefaultMaximumEntryBytes &&
                 maximumExpandedBytes > 0 && maximumExpandedBytes <= DefaultMaximumExpandedBytes,
