@@ -52,6 +52,21 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         Check(valid.IsValid && valid.MicroBundleBytes.Span.SequenceEqual(artifactBytes["microbundle"]),
             "exact-archive-and-source-blobs-are-verified");
 
+        var alteredEmbeddedEnvelope = payload.ToArray();
+        alteredEmbeddedEnvelope[^1] ^= 0x01;
+        var envelopeMismatchArchive = CreateArchive(binding, artifactBytes, alteredEmbeddedEnvelope);
+        var envelopeMismatchBinding = exactBinding with
+        {
+            ArtifactDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(envelopeMismatchArchive)).ToLowerInvariant(),
+            ArtifactSizeBytes = envelopeMismatchArchive.Length
+        };
+        var envelopeMismatchValidation =
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(envelopeMismatchBinding);
+        Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
+            payload, envelopeMismatchBinding, envelopeMismatchValidation,
+            envelopeMismatchArchive, source).ErrorCode == "devcap.bytes-envelope-entry-mismatch",
+            "embedded-evidence-envelope-must-match-the-envelope-being-validated");
+
         var wrongIdentityArtifacts = artifactBytes.ToDictionary(
             pair => pair.Key, pair => pair.Value.ToArray(), StringComparer.Ordinal);
         BinaryPrimitives.WriteUInt64LittleEndian(
