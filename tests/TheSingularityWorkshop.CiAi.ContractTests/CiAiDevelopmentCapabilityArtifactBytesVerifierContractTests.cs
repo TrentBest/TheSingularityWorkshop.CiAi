@@ -35,27 +35,34 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             ArtifactDigest = "sha256:" + digest,
             ArtifactSizeBytes = archive.Length
         };
+        var exactEvidence = envelope.Evidence! with
+        {
+            ArtifactDigest = exactBinding.ArtifactDigest,
+            ArtifactSizeBytes = exactBinding.ArtifactSizeBytes
+        };
+        var exactEnvelope = new CiAiDevelopmentCapabilityEvidenceValidation(
+            true, false, null, exactEvidence);
 
         var valid = CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, exactBinding, envelope, archive, source);
+            payload, exactBinding, exactEnvelope, archive, source);
         Check(valid.IsValid && valid.MicroBundleBytes.Span.SequenceEqual(artifactBytes["microbundle"]),
             "exact-archive-and-source-blobs-are-verified");
 
         var wrongArchiveBinding = exactBinding with { ArtifactDigest = "sha256:" + new string('0', 64) };
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, wrongArchiveBinding, envelope, archive, source).ErrorCode ==
+            payload, wrongArchiveBinding, exactEnvelope, archive, source).ErrorCode ==
             "devcap.bytes-provider-digest-mismatch", "provider-api-digest-mismatch-blocks");
 
         var wrongSource = source.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         wrongSource[binding.ExpectedSourcePaths[0]] = new CiAiTrustedSourceFile(
             binding.ExpectedSourcePaths[0], System.Text.Encoding.UTF8.GetBytes("substituted"));
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, exactBinding, envelope, archive, wrongSource).ErrorCode ==
+            payload, exactBinding, exactEnvelope, archive, wrongSource).ErrorCode ==
             "devcap.bytes-source-file-digest-mismatch:" + binding.ExpectedSourcePaths[0],
             "source-blob-substitution-blocks");
 
         var oversized = CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, exactBinding, envelope, archive, source,
+            payload, exactBinding, exactEnvelope, archive, source,
             maximumArchiveBytes: archive.Length - 1);
         Check(oversized.ErrorCode == "devcap.bytes-archive-size-invalid",
             "archive-size-limit-is-enforced");
@@ -70,7 +77,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             ArtifactSizeBytes = traversalArchive.Length
         };
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, traversalBinding, envelope, traversalArchive, source).ErrorCode ==
+            payload, traversalBinding, exactEnvelope, traversalArchive, source).ErrorCode ==
             "devcap.bytes-archive-entry-path-traversal", "archive-path-traversal-blocks");
 
         var duplicateArchive = CreateRawArchive(new[]
@@ -84,7 +91,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             ArtifactSizeBytes = duplicateArchive.Length
         };
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            payload, duplicateBinding, envelope, duplicateArchive, source).ErrorCode ==
+            payload, duplicateBinding, exactEnvelope, duplicateArchive, source).ErrorCode ==
             "devcap.bytes-archive-entry-duplicate", "duplicate-archive-path-blocks");
 
         Check(!string.IsNullOrWhiteSpace(bundlePath), "bundle-path-is-explicitly-bound");
