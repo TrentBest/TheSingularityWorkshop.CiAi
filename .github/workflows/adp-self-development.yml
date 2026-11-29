@@ -27,6 +27,13 @@ on:
       - "Directory.Build.*"
       - "global.json"
       - "NuGet.config"
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: "Optional exact candidate SHA; defaults to this workflow's triggering commit."
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -40,7 +47,8 @@ jobs:
     name: Build, test, and emit exact-source evidence
     uses: ./.github/workflows/ciai-repository.yml
     with:
-      ciai-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      ciai-ref: ${{ github.sha }}
+      target-sha: ${{ inputs.target_sha || github.event.pull_request.head.sha || github.sha }}
       solution-path: CiAi.slnx
       test-project: tests/TheSingularityWorkshop.CiAi.ContractTests/TheSingularityWorkshop.CiAi.ContractTests.csproj
       test-mode: dotnet-run
