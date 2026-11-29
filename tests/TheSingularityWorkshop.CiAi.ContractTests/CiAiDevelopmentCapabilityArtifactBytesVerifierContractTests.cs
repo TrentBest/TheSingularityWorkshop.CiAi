@@ -35,13 +35,8 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             ArtifactDigest = "sha256:" + digest,
             ArtifactSizeBytes = archive.Length
         };
-        var exactEvidence = envelope.Evidence! with
-        {
-            ArtifactDigest = exactBinding.ArtifactDigest,
-            ArtifactSizeBytes = exactBinding.ArtifactSizeBytes
-        };
-        var exactEnvelope = new CiAiDevelopmentCapabilityEvidenceValidation(
-            true, false, null, exactEvidence);
+        var exactEnvelope =
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(exactBinding);
 
         var valid = CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
             payload, exactBinding, exactEnvelope, archive, source);
