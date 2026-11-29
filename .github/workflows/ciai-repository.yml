@@ -82,18 +82,19 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: Validate repository manifest
-        id: manifest
-        continue-on-error: true
-        env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: dotnet run --project .ciai-tool/tools/CiAi.Repository --configuration Release -- --check-manifest
-
       - name: Set up .NET SDK
         if: always() && steps.inputs.outcome == 'success'
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Validate repository manifest
+        id: manifest
+        if: always() && steps.inputs.outcome == 'success'
+        continue-on-error: true
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: dotnet run --project .ciai-tool/tools/CiAi.Repository --configuration Release -- --check-manifest
 
       - name: Restore candidate
         id: restore
