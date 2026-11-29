@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ciai-adp-self-${{ github.event.pull_request.head.sha || github.sha }}
+  group: ciai-adp-self-${{ inputs.target_sha || github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
