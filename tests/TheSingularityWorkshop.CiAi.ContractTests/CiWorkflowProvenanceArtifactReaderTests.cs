@@ -134,6 +134,7 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             raWWarEvidence.ProviderArtifact.ArtifactId == 14701779950,
             "real raWWar PR provenance fixture did not preserve source, merge, and provider head/base identities");
 
+        // A dispatched trusted workflow runs from development while its inspected candidate is on a separate branch.
         const string dispatchWorkflowSha = "dddddddddddddddddddddddddddddddddddddddd";
         const string dispatchCandidateSha = "cccccccccccccccccccccccccccccccccccccccc";
         const string dispatchCandidateRef = "refs/heads/feature/adp-candidate";
