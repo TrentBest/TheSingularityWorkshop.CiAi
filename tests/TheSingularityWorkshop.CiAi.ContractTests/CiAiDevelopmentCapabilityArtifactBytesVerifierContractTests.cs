@@ -36,8 +36,8 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
                 : System.Text.Encoding.UTF8.GetBytes("artifact:" + kind),
             StringComparer.Ordinal);
         var bundlePath = binding.BundleFile;
-        var archive = CreateArchive(binding, artifactBytes);
         var payload = CreatePayload(binding, artifactBytes, source);
+        var archive = CreateArchive(binding, artifactBytes, source, payload);
         var digest = Convert.ToHexString(SHA256.HashData(archive)).ToLowerInvariant();
         var exactBinding = binding with
         {
@@ -58,7 +58,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             wrongIdentityArtifacts["microbundle"].AsSpan(8, 8),
             (ulong)binding.BundleId + 1);
         var wrongIdentityPayload = CreatePayload(binding, wrongIdentityArtifacts, source);
-        var wrongIdentityArchive = CreateArchive(binding, wrongIdentityArtifacts);
+        var wrongIdentityArchive = CreateArchive(binding, wrongIdentityArtifacts, source, wrongIdentityPayload);
         var wrongIdentityBinding = exactBinding with
         {
             ArtifactDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(wrongIdentityArchive)).ToLowerInvariant(),
@@ -76,8 +76,17 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         wrongManifestSource[manifestPath] = new CiAiTrustedSourceFile(
             manifestPath, CreateManifest(binding, binding.BundleId + 1));
         var wrongManifestPayload = CreatePayload(binding, artifactBytes, wrongManifestSource);
+        var wrongManifestArchive = CreateArchive(binding, artifactBytes, wrongManifestSource, wrongManifestPayload);
+        var wrongManifestBinding = exactBinding with
+        {
+            ArtifactDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(wrongManifestArchive)).ToLowerInvariant(),
+            ArtifactSizeBytes = wrongManifestArchive.Length
+        };
+        var wrongManifestEnvelope =
+            CiAiDevelopmentCapabilityEvidenceContractTests.ParseValidationForArtifactBytesTests(wrongManifestBinding);
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
-            wrongManifestPayload, exactBinding, exactEnvelope, archive, wrongManifestSource).ErrorCode ==
+            wrongManifestPayload, wrongManifestBinding, wrongManifestEnvelope,
+            wrongManifestArchive, wrongManifestSource).ErrorCode ==
             "devcap.bytes-microbundle-manifest-id-mismatch",
             "manifest-identity-is-bound-to-the-exact-source-commit");
 
@@ -101,7 +110,7 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         var substitutedArtifacts = artifactBytes.ToDictionary(
             pair => pair.Key, pair => pair.Value.ToArray(), StringComparer.Ordinal);
         substitutedArtifacts["microbundle"][0] ^= 0x01;
-        var substitutedInnerArchive = CreateArchive(binding, substitutedArtifacts);
+        var substitutedInnerArchive = CreateArchive(binding, substitutedArtifacts, source, payload);
         var substitutedInnerBinding = exactBinding with
         {
             ArtifactDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(substitutedInnerArchive)).ToLowerInvariant(),
@@ -229,12 +238,15 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
 
     private static byte[] CreateArchive(
         CiAiDevelopmentCapabilityArtifactBinding binding,
-        IReadOnlyDictionary<string, byte[]> artifacts)
+        IReadOnlyDictionary<string, byte[]> artifacts,
+        IReadOnlyDictionary<string, CiAiTrustedSourceFile> sourceFiles,
+        byte[] envelopePayload)
     {
         var entries = binding.RequiredArtifactKinds.ToDictionary(
             kind => kind == "microbundle" ? binding.BundleFile : kind + ".bin",
             kind => artifacts[kind],
             StringComparer.Ordinal);
+        entries.Add("evidence.json", envelopePayload);
         return CreateRawArchive(entries);
     }
 
