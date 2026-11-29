@@ -5,7 +5,18 @@ using System.Text.Json;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>One exact source file fetched from the provider's immutable commit.</summary>
-public sealed record CiAiTrustedSourceFile(string Path, ReadOnlyMemory<byte> Content);
+public sealed record CiAiTrustedSourceFile
+{
+    internal CiAiTrustedSourceFile(string path, ReadOnlyMemory<byte> content)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        Path = path;
+        Content = content;
+    }
+
+    public string Path { get; }
+    public ReadOnlyMemory<byte> Content { get; }
+}
 
 /// <summary>Result of validating downloaded capability-artifact bytes against GitHub metadata and trusted source blobs.</summary>
 public sealed record CiAiDevelopmentCapabilityArtifactBytesValidation(
