@@ -7,6 +7,30 @@ on:
         description: "Full immutable 40-character CiAi commit SHA containing the repository validator."
         required: true
         type: string
+      solution-path:
+        description: "Repository-relative .NET solution or project to restore and build."
+        required: true
+        type: string
+      test-project:
+        description: "Optional repository-relative test project to execute."
+        required: false
+        type: string
+        default: ""
+      test-mode:
+        description: "How to execute test-project: dotnet-test or dotnet-run."
+        required: false
+        type: string
+        default: dotnet-run
+      dotnet-version:
+        description: "Pinned .NET SDK feature band."
+        required: false
+        type: string
+        default: 10.0.x
+      build-configuration:
+        description: "Build configuration."
+        required: false
+        type: string
+        default: Release
 
 permissions:
   contents: read
@@ -14,33 +38,229 @@ permissions:
 jobs:
   repository:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
-      - name: Validate immutable CiAi source pin
+      - name: Validate immutable source and build inputs
+        id: inputs
         env:
           CIAI_REF: ${{ inputs.ciai-ref }}
+          SOLUTION_PATH: ${{ inputs.solution-path }}
+          TEST_PROJECT: ${{ inputs.test-project }}
+          TEST_MODE: ${{ inputs.test-mode }}
+          CONFIGURATION: ${{ inputs.build-configuration }}
+          DOTNET_VERSION: ${{ inputs.dotnet-version }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           set -euo pipefail
-          if ! [[ "$CIAI_REF" =~ ^[0-9a-fA-F]{40}$ ]]; then
-            echo "::error::ciai-ref must be a full immutable 40-character commit SHA."
-            exit 1
+          [[ "$CIAI_REF" =~ ^[0-9a-fA-F]{40}$ ]]
+          [[ "$TARGET_SHA" =~ ^[0-9a-fA-F]{40}$ ]]
+          [[ -n "$SOLUTION_PATH" && "$SOLUTION_PATH" != /* && "$SOLUTION_PATH" != *".."* ]]
+          [[ "$CONFIGURATION" =~ ^[A-Za-z0-9_-]+$ ]]
+          [[ "$DOTNET_VERSION" =~ ^[0-9]+\.[0-9]+\.(x|[0-9]+)$ ]]
+          [[ "$TEST_MODE" == "dotnet-test" || "$TEST_MODE" == "dotnet-run" ]]
+          if [[ -n "$TEST_PROJECT" ]]; then
+            [[ "$TEST_PROJECT" != /* && "$TEST_PROJECT" != *".."* && "$TEST_PROJECT" == *.csproj ]]
           fi
-      - name: Check out the exact event commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the exact candidate commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ steps.inputs.outputs.target_sha }}
+          submodules: recursive
+          persist-credentials: false
+
       - name: Check out pinned CiAi repository tooling
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
           ref: ${{ inputs.ciai-ref }}
           path: .ciai-tool
           submodules: recursive
-      - name: Set up .NET 10
+          persist-credentials: false
+
+      - name: Validate repository manifest
+        id: manifest
+        continue-on-error: true
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: dotnet run --project .ciai-tool/tools/CiAi.Repository --configuration Release -- --check-manifest
+
+      - name: Set up .NET SDK
+        if: always() && steps.inputs.outcome == 'success'
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
-          dotnet-version: 10.0.x
-      - name: Validate the repository manifest
-        run: dotnet run --project .ciai-tool/tools/CiAi.Repository -- --check-manifest
+          dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Restore candidate
+        id: restore
+        if: always() && steps.inputs.outcome == 'success'
+        continue-on-error: true
+        env:
+          SOLUTION_PATH: ${{ inputs.solution-path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$SOLUTION_PATH"
+          mkdir -p artifacts/logs
+          set +e
+          dotnet restore "$SOLUTION_PATH" 2>&1 | tee artifacts/logs/restore.log
+          status=${PIPESTATUS[0]}
+          set -e
+          exit "$status"
+
+      - name: Build candidate
+        id: build
+        if: always() && steps.restore.outcome == 'success'
+        continue-on-error: true
+        env:
+          SOLUTION_PATH: ${{ inputs.solution-path }}
+          CONFIGURATION: ${{ inputs.build-configuration }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          dotnet build "$SOLUTION_PATH" --configuration "$CONFIGURATION" --no-restore 2>&1 | tee artifacts/logs/build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          exit "$status"
+
+      - name: Run repository tests
+        id: tests
+        if: always() && steps.build.outcome == 'success' && inputs.test-project != ''
+        continue-on-error: true
+        env:
+          TEST_PROJECT: ${{ inputs.test-project }}
+          TEST_MODE: ${{ inputs.test-mode }}
+          CONFIGURATION: ${{ inputs.build-configuration }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$TEST_PROJECT"
+          set +e
+          if [[ "$TEST_MODE" == "dotnet-test" ]]; then
+            dotnet test "$TEST_PROJECT" --configuration "$CONFIGURATION" --no-build 2>&1 | tee artifacts/logs/tests.log
+          else
+            dotnet run --project "$TEST_PROJECT" --configuration "$CONFIGURATION" --no-build 2>&1 | tee artifacts/logs/tests.log
+          fi
+          status=${PIPESTATUS[0]}
+          set -e
+          exit "$status"
+
+      - name: Create exact-source build evidence
+        if: always()
+        env:
+          TARGET_SHA: ${{ steps.inputs.outputs.target_sha }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          MANIFEST_STATUS: ${{ steps.manifest.outcome }}
+          RESTORE_STATUS: ${{ steps.restore.outcome }}
+          BUILD_STATUS: ${{ steps.build.outcome }}
+          TEST_STATUS: ${{ steps.tests.outcome }}
+          TEST_CONFIGURED: ${{ inputs.test-project != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          test_status="$TEST_STATUS"
+          if [[ "$TEST_CONFIGURED" != "true" ]]; then test_status="not-configured"; fi
+          verdict="FailedOrIncomplete"
+          if [[ "$MANIFEST_STATUS" == "success" && "$RESTORE_STATUS" == "success" && "$BUILD_STATUS" == "success" && ( "$test_status" == "success" || "$test_status" == "not-configured" ) ]]; then
+            verdict="CompletePass"
+          fi
+          jq -n \
+            --arg schema "ciai.repository-build-evidence.v1" \
+            --arg repository "$REPOSITORY" \
+            --arg event "$EVENT_NAME" \
+            --arg eventRef "$EVENT_REF" \
+            --arg eventSha "$EVENT_SHA" \
+            --arg checkoutSha "$TARGET_SHA" \
+            --arg workflowRef "$WORKFLOW_REF" \
+            --arg workflowSha "$WORKFLOW_SHA" \
+            --arg manifest "$MANIFEST_STATUS" \
+            --arg restore "$RESTORE_STATUS" \
+            --arg build "$BUILD_STATUS" \
+            --arg tests "$test_status" \
+            --arg verdict "$verdict" \
+            --argjson runId "$RUN_ID" \
+            --argjson runAttempt "$RUN_ATTEMPT" \
+            --arg observedUtc "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{
+              schema: $schema,
+              repository: $repository,
+              event: { name: $event, ref: $eventRef, sha: $eventSha },
+              checkout: { sha: $checkoutSha },
+              workflow: { ref: $workflowRef, sha: $workflowSha },
+              run: { id: $runId, attempt: $runAttempt },
+              observedUtc: $observedUtc,
+              stages: { manifest: $manifest, restore: $restore, build: $build, tests: $tests },
+              verdict: $verdict,
+              authorization: { merge: false, publish: false, release: false, deploy: false }
+            }' > artifacts/ciai-repository-build-evidence.json
+
+      - name: Upload build evidence and bounded logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ciai-repository-build-evidence-${{ github.run_attempt }}
+          path: |
+            artifacts/ciai-repository-build-evidence.json
+            artifacts/logs/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Publish concise ADP status
+        if: always()
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ steps.inputs.outputs.target_sha }}
+          MANIFEST_STATUS: ${{ steps.manifest.outcome }}
+          RESTORE_STATUS: ${{ steps.restore.outcome }}
+          BUILD_STATUS: ${{ steps.build.outcome }}
+          TEST_STATUS: ${{ steps.tests.outcome }}
+          TEST_CONFIGURED: ${{ inputs.test-project != '' }}
+        shell: bash
+        run: |
+          test_status="$TEST_STATUS"
+          if [[ "$TEST_CONFIGURED" != "true" ]]; then test_status="not configured"; fi
+          {
+            echo "## CiAi ADP — repository build"
+            echo
+            echo "- Repository: `$REPOSITORY`"
+            echo "- Candidate SHA: `$TARGET_SHA`"
+            echo
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Manifest | ${MANIFEST_STATUS:-not run} |"
+            echo "| Restore | ${RESTORE_STATUS:-not run} |"
+            echo "| Build | ${BUILD_STATUS:-not run} |"
+            echo "| Tests | $test_status |"
+            echo
+            echo "Evidence artifact: `ciai-repository-build-evidence-${{ github.run_attempt }}`."
+            echo "This workflow is read-only. It does not authorize repository writes, merge, publication, release, or deployment."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce the build gate
+        if: always()
+        env:
+          MANIFEST_STATUS: ${{ steps.manifest.outcome }}
+          RESTORE_STATUS: ${{ steps.restore.outcome }}
+          BUILD_STATUS: ${{ steps.build.outcome }}
+          TEST_STATUS: ${{ steps.tests.outcome }}
+          TEST_CONFIGURED: ${{ inputs.test-project != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$MANIFEST_STATUS" == "success" ]]
+          [[ "$RESTORE_STATUS" == "success" ]]
+          [[ "$BUILD_STATUS" == "success" ]]
+          if [[ "$TEST_CONFIGURED" == "true" ]]; then [[ "$TEST_STATUS" == "success" ]]; fi
