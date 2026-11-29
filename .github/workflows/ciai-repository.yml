@@ -155,6 +155,8 @@ jobs:
         if: always()
         env:
           TARGET_SHA: ${{ steps.inputs.outputs.target_sha }}
+          TARGET_REF: ${{ github.event.pull_request.head.ref && format('refs/heads/{0}', github.event.pull_request.head.ref) || github.ref }}
+          CIAI_REF: ${{ inputs.ciai-ref }}
           REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_REF: ${{ github.ref }}
@@ -184,8 +186,10 @@ jobs:
             --arg event "$EVENT_NAME" \
             --arg eventRef "$EVENT_REF" \
             --arg eventSha "$EVENT_SHA" \
+            --arg checkoutRef "$TARGET_REF" \
             --arg checkoutSha "$TARGET_SHA" \
             --arg workflowRef "$WORKFLOW_REF" \
+            --arg ciaiRef "$CIAI_REF" \
             --arg workflowSha "$WORKFLOW_SHA" \
             --arg manifest "$MANIFEST_STATUS" \
             --arg restore "$RESTORE_STATUS" \
@@ -199,8 +203,9 @@ jobs:
               schema: $schema,
               repository: $repository,
               event: { name: $event, ref: $eventRef, sha: $eventSha },
-              checkout: { sha: $checkoutSha },
+              checkout: { ref: $checkoutRef, sha: $checkoutSha },
               workflow: { ref: $workflowRef, sha: $workflowSha },
+              tooling: { ciaiRef: $ciaiRef },
               run: { id: $runId, attempt: $runAttempt },
               observedUtc: $observedUtc,
               stages: { manifest: $manifest, restore: $restore, build: $build, tests: $tests },
@@ -216,6 +221,8 @@ jobs:
           path: |
             artifacts/ciai-repository-build-evidence.json
             artifacts/logs/
+            artifacts/source-evidence/
+            TestResults/
           if-no-files-found: warn
           retention-days: 30
 
