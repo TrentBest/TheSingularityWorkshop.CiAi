@@ -46,11 +46,9 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
             payload, wrongArchiveBinding, envelope, archive, source).ErrorCode ==
             "devcap.bytes-provider-digest-mismatch", "provider-api-digest-mismatch-blocks");
 
-        var wrongSource = source.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)
-        {
-            [binding.ExpectedSourcePaths[0]] = new CiAiTrustedSourceFile(
-                binding.ExpectedSourcePaths[0], System.Text.Encoding.UTF8.GetBytes("substituted"))
-        };
+        var wrongSource = source.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        wrongSource[binding.ExpectedSourcePaths[0]] = new CiAiTrustedSourceFile(
+            binding.ExpectedSourcePaths[0], System.Text.Encoding.UTF8.GetBytes("substituted"));
         Check(CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
             payload, exactBinding, envelope, archive, wrongSource).ErrorCode ==
             "devcap.bytes-source-file-digest-mismatch:" + binding.ExpectedSourcePaths[0],
