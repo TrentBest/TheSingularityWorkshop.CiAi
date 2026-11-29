@@ -49,6 +49,16 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
             CiAiPipelineGateState.Waiting,
             "missing-test-archives-do-not-terminally-block-the-capability-gate");
 
+        using (var noNetworkClient = new HttpClient(new UnexpectedHttpHandler()))
+        {
+            var observed = CiAiDevelopmentCapabilityGateObserver.ObserveAsync(
+                noNetworkClient, null, Payload(), Binding(),
+                new Dictionary<string, CiAiDevelopmentCapabilityVerifiedTestArtifact>(StringComparer.Ordinal))
+                .GetAwaiter().GetResult();
+            Check(observed.State == CiAiPipelineGateState.Waiting,
+                "host-observer-keeps-incomplete-test-evidence-dormant-without-provider-network-requests");
+        }
+
         var envelopeOnlyGate = CiAiRepositoryGateEvaluation.FromDevelopmentCapability(Binding(), valid);
         Check(envelopeOnlyGate.State == CiAiPipelineGateState.Waiting,
             "valid-envelope-alone-remains-dormant-until-test-archives-are-verified");
@@ -516,4 +526,12 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
         "physicsTests",
         "workflowProvenance"
     ];
+
+    private sealed class UnexpectedHttpHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The observer must not query GitHub before required test artifacts are verified.");
+    }
 }
