@@ -49,6 +49,11 @@ public static class CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests
         Check(admitted.IsValid && admitted.ArtifactBytesVerified,
             "full-evidence-validation-is-admitted-only-after-archive-and-source-byte-verification");
 
+        var admittedGate = CiAiRepositoryGateEvaluation.FromDevelopmentCapability(exactBinding, admitted);
+        Check(admittedGate.State == CiAiPipelineGateState.Satisfied &&
+            CiAiPipelineGateAdmissionPolicy.Evaluate(admittedGate.State).MayAllocateLlm,
+            "only-the-combined-envelope-trx-and-byte-verification-result-can-admit-consumer-work");
+
         var waiting = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyArtifactBytes(
             payload, exactBinding, exactEnvelope, archive, source);
         Check(!waiting.IsValid && !waiting.TestResultsVerified && !waiting.ArtifactBytesVerified,
