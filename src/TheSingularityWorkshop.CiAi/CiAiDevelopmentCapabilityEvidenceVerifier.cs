@@ -36,6 +36,33 @@ public sealed record CiAiDevelopmentCapabilityVerifiedTestArtifact
         return new CiAiDevelopmentCapabilityVerifiedTestArtifact(kind, archive, report);
     }
 
+    /// <summary>
+    /// Completes admission only after the downloaded artifact ZIP and exact-commit source blobs
+    /// have been independently retrieved and validated. The returned validation is the only
+    /// state accepted by the development-capability gate.
+    /// </summary>
+    public static CiAiDevelopmentCapabilityEvidenceValidation VerifyArtifactBytes(
+        ReadOnlyMemory<byte> envelopePayload,
+        CiAiDevelopmentCapabilityArtifactBinding binding,
+        CiAiDevelopmentCapabilityEvidenceValidation testValidation,
+        ReadOnlyMemory<byte> downloadedArchive,
+        IReadOnlyDictionary<string, CiAiTrustedSourceFile> trustedSourceFiles)
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(testValidation);
+        ArgumentNullException.ThrowIfNull(trustedSourceFiles);
+
+        if (!testValidation.IsEnvelopeValid || !testValidation.TestResultsVerified ||
+            testValidation.Evidence is null)
+            return testValidation;
+
+        var bytes = CiAiDevelopmentCapabilityArtifactBytesVerifier.Verify(
+            envelopePayload, binding, testValidation, downloadedArchive, trustedSourceFiles);
+        return bytes.IsValid
+            ? new CiAiDevelopmentCapabilityEvidenceValidation(true, true, true, null, testValidation.Evidence)
+            : new CiAiDevelopmentCapabilityEvidenceValidation(true, true, false, bytes.ErrorCode, testValidation.Evidence);
+    }
+
     private static void Ensure(bool condition, string errorCode)
     {
         if (!condition) throw new InvalidDataException(errorCode);
@@ -126,11 +153,11 @@ public static class CiAiDevelopmentCapabilityEvidenceVerifier
                     "devcap.test-report-artifact-expired-or-invalid:" + expected.Key);
             }
 
-            return new CiAiDevelopmentCapabilityEvidenceValidation(true, true, null, evidence);
+            return new CiAiDevelopmentCapabilityEvidenceValidation(true, true, false, null, evidence);
         }
         catch (InvalidDataException exception)
         {
-            return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, exception.Message, evidence);
+            return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, false, exception.Message, evidence);
         }
     }
 
