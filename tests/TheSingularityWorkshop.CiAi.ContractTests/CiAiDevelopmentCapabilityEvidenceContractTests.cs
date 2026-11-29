@@ -484,7 +484,8 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
     private static string[] SourcePaths() =>
     [
         "Physics/Kinematics/PrescribedKinematicMotion.cs",
-        "TheSingularityWorkshop.Physics.MicroBundles.csproj"
+        "TheSingularityWorkshop.Physics.MicroBundles.csproj",
+        "microbundles/PrescribedKinematicMotion/microbundle.json"
     ];
 
     private static string[] RequiredSteps() =>
