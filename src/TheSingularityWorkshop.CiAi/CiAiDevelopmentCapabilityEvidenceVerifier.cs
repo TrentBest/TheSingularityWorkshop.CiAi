@@ -63,13 +63,16 @@ public static class CiAiDevelopmentCapabilityEvidenceVerifier
 
         try
         {
-            Ensure(testArtifacts.Count == binding.ExpectedTestResultArtifacts.Count,
+            Ensure(testArtifacts.Count <= binding.ExpectedTestResultArtifacts.Count,
                 "devcap.test-artifact-count-mismatch");
+            foreach (var suppliedKind in testArtifacts.Keys)
+                Ensure(binding.ExpectedTestResultArtifacts.ContainsKey(suppliedKind),
+                    "devcap.test-artifact-unexpected-kind:" + suppliedKind);
 
             foreach (var expected in binding.ExpectedTestResultArtifacts)
             {
                 if (!testArtifacts.TryGetValue(expected.Key, out var verified))
-                    throw new InvalidDataException("devcap.test-artifact-not-verified:" + expected.Key);
+                    continue;
                 Ensure(string.Equals(verified.Kind, expected.Key, StringComparison.Ordinal),
                     "devcap.test-artifact-kind-mismatch:" + expected.Key);
 
@@ -125,6 +128,9 @@ public static class CiAiDevelopmentCapabilityEvidenceVerifier
                     report.ArtifactExpiresAt.Value > report.ObservedAt,
                     "devcap.test-report-artifact-expired-or-invalid:" + expected.Key);
             }
+
+            if (testArtifacts.Count != binding.ExpectedTestResultArtifacts.Count)
+                return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, false, null, evidence);
 
             return new CiAiDevelopmentCapabilityEvidenceValidation(true, true, false, null, evidence);
         }
