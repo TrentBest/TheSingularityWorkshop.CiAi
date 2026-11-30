@@ -17,6 +17,26 @@ internal static class CiAiRepositoryBuilderContractTests
             Assert(definition.DependencyRepositories.SequenceEqual(new[] { "TrentBest/B" }), "dependency identity changed");
             Assert(definition.Extensions.Single().Id == "Gauntlet.Registrar", "Gauntlet opt-in was not preserved");
         });
+        Check("provider-neutral FSM_API badge declares evidence without claiming a verified state", () =>
+        {
+            var badge = Badges.FsmApi();
+            Assert(badge.Id == "fsm-api-powered" && badge.ProviderId == "fsm-api" &&
+                badge.Renderer == "svg" && badge.UnknownState == "unknown" &&
+                badge.OutputPath == "Documentation/Branding/fsm-api-powered.svg",
+                "provider-neutral badge declaration changed");
+            Assert(badge.ImageUrl("TrentBest/A") == badge.OutputPath &&
+                badge.TargetUrl("TrentBest/A") == badge.OutputPath,
+                "local artifact badge unexpectedly claimed a provider status URL");
+        });
+        Check("badge contracts reject unsafe paths and non-HTTPS links", () =>
+        {
+            Throws<ArgumentException>(() => new CiAiBadgeDefinition(
+                "unsafe", "Unsafe", "third-party", "svg", "../outside.svg", "Unsafe badge",
+                "external.status", "unknown"));
+            Throws<ArgumentException>(() => new CiAiBadgeDefinition(
+                "unsafe-url", "Unsafe URL", "third-party", "svg", "badges/unsafe.svg", "Unsafe badge",
+                "external.status", "unknown", targetUrl: "http://example.com"));
+        });
         Check("unbound and repository-bound fluent entry points compose the same model", () =>
         {
             var fromBound = CiAi.ForRepository("TrentBest/A").WithDependency("TrentBest/B").Build();
