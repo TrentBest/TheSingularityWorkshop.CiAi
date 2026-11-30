@@ -35,7 +35,7 @@ public static class CiWorkflowProvenanceArtifactReader
         string expectedEventRef)
         => ReadCore(archiveBytes, providerArtifact, expectedArtifactName, expectedEntryName,
             expectedRepository, expectedRunId, expectedRunAttempt, expectedHeadSha, expectedHeadSha,
-            expectedHeadSha, expectedWorkflowPath: ".github/workflows/ci.yml", expectedWorkflowRef,
+            expectedEventRef, expectedHeadSha, expectedWorkflowPath: ".github/workflows/ci.yml", expectedWorkflowRef,
             expectedWorkflowSha, expectedEventName, expectedEventRef, expectedPullRequest: null);
 
     /// <summary>
@@ -63,8 +63,39 @@ public static class CiWorkflowProvenanceArtifactReader
         return ReadCore(archiveBytes, providerArtifact,
             profile.ProvenanceArtifactName(expectedRunId, expectedRunAttempt),
             profile.ProvenanceEntryName, expectedRepository, expectedRunId, expectedRunAttempt,
-            expectedProviderHeadSha, expectedEventSha, expectedCheckoutSha, profile.WorkflowPath,
+            expectedProviderHeadSha, expectedEventSha, expectedEventRef, expectedCheckoutSha, profile.WorkflowPath,
             expectedWorkflowRef, expectedWorkflowSha, expectedEventName, expectedEventRef, expectedPullRequest);
+    }
+
+    /// <summary>
+    /// Reads a workflow_dispatch artifact where the trusted workflow runs from one ref while
+    /// the candidate checkout is a separate, exact feature-branch ref/SHA. Both identities are
+    /// independently supplied by the authenticated host and validated against the same artifact.
+    /// </summary>
+    public static CiWorkflowProvenanceArtifactEvidence Read(
+        ReadOnlyMemory<byte> archiveBytes,
+        CiProviderArtifactObservation providerArtifact,
+        CiWorkflowObserverProfile profile,
+        string expectedRepository,
+        long expectedRunId,
+        int expectedRunAttempt,
+        string expectedProviderHeadSha,
+        string expectedEventSha,
+        string expectedCheckoutRef,
+        string expectedCheckoutSha,
+        string expectedWorkflowRef,
+        string expectedWorkflowSha,
+        string expectedEventName,
+        string expectedEventRef,
+        CiProviderPullRequestObservation? expectedPullRequest = null)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return ReadCore(archiveBytes, providerArtifact,
+            profile.ProvenanceArtifactName(expectedRunId, expectedRunAttempt),
+            profile.ProvenanceEntryName, expectedRepository, expectedRunId, expectedRunAttempt,
+            expectedProviderHeadSha, expectedEventSha, expectedCheckoutRef, expectedCheckoutSha,
+            profile.WorkflowPath, expectedWorkflowRef, expectedWorkflowSha,
+            expectedEventName, expectedEventRef, expectedPullRequest);
     }
 
     private static CiWorkflowProvenanceArtifactEvidence ReadCore(
@@ -77,6 +108,7 @@ public static class CiWorkflowProvenanceArtifactReader
         int expectedRunAttempt,
         string expectedProviderHeadSha,
         string expectedEventSha,
+        string expectedCheckoutRef,
         string expectedCheckoutSha,
         string expectedWorkflowPath,
         string expectedWorkflowRef,
@@ -90,6 +122,7 @@ public static class CiWorkflowProvenanceArtifactReader
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedEntryName);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedRepository);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedWorkflowRef);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expectedCheckoutRef);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedEventName);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedEventRef);
         ValidateSha(expectedProviderHeadSha, nameof(expectedProviderHeadSha));
@@ -151,7 +184,7 @@ public static class CiWorkflowProvenanceArtifactReader
             !string.Equals(provenance.EventName, expectedEventName, StringComparison.Ordinal) ||
             !string.Equals(provenance.EventRef, expectedEventRef, StringComparison.Ordinal) ||
             !string.Equals(provenance.EventSha, expectedEventSha, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(provenance.CheckoutRef, expectedEventRef, StringComparison.Ordinal) ||
+            !string.Equals(provenance.CheckoutRef, expectedCheckoutRef, StringComparison.Ordinal) ||
             !string.Equals(provenance.CheckoutSha, expectedCheckoutSha, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Workflow provenance does not match the independently trusted workflow, event, and checkout policy.");
 
