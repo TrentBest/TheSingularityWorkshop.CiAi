@@ -24,6 +24,7 @@ RunSuite("CiWorkflowPlanContractTests", () => CiWorkflowPlanContractTests.Run())
 RunSuite("CiAiDevelopmentCandidateTests", () => CiAiDevelopmentCandidateTests.Run());
 RunSuite("CiAiDevelopmentApiTests", () => CiAiDevelopmentApiTests.Run());
 RunSuite("CiRepositoryRelationshipContractTests", () => CiRepositoryRelationshipContractTests.Run());
+RunSuite("CiAiEcosystemGraphSnapshotContractTests", () => CiAiEcosystemGraphSnapshotContractTests.Run());
 RunSuite("CiWorkflowGrammarContractTests", () => CiWorkflowGrammarContractTests.Run());
 RunSuite("BenchmarkBuildDispatchTests", () => BenchmarkBuildDispatchTests.Run());
 RunSuite("SuccessfulBuildBenchmarkCoordinatorTests", () => SuccessfulBuildBenchmarkCoordinatorTests.Run());
