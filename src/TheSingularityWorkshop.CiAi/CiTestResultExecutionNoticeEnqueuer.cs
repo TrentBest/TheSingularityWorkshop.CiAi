@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 
 namespace TheSingularityWorkshop.CiAi;
 
@@ -10,6 +11,7 @@ public interface ICiTestResultArtifactPublisher
 {
     Task<ArtifactManifest> PublishAsync(
         CiTestResultReport report,
+        CiAiArtifactDeliveryIdentity identity,
         ReadOnlyMemory<byte> canonicalReportBytes,
         CancellationToken cancellationToken = default);
 }
@@ -37,14 +39,34 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
         _outbox = outbox;
     }
 
+    public static string CreateStableNoticeId(CiAiArtifactDeliveryIdentity identity)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        var capabilityKey = identity.DeriveIdempotencyKey(CapabilityId);
+        var digest = SHA256.HashData(Encoding.UTF8.GetBytes(capabilityKey));
+        return "ciai-test-results-" + Convert.ToHexString(digest).ToLowerInvariant();
+    }
+
+    public Task<ExecutionArtifactNoticeEnqueueOutcome> PublishAndEnqueueAsync(
+        CiTestResultReport report,
+        CiAiArtifactDeliveryIdentity identity,
+        string recipientIdentity,
+        DateTimeOffset notifiedAt,
+        CancellationToken cancellationToken = default) =>
+        PublishAndEnqueueAsync(report, identity, recipientIdentity,
+            CreateStableNoticeId(identity), notifiedAt, cancellationToken);
+
     public async Task<ExecutionArtifactNoticeEnqueueOutcome> PublishAndEnqueueAsync(
         CiTestResultReport report,
+        CiAiArtifactDeliveryIdentity identity,
         string recipientIdentity,
         string noticeId,
         DateTimeOffset notifiedAt,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(identity);
+        identity.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientIdentity);
         ArgumentException.ThrowIfNullOrWhiteSpace(noticeId);
         if (notifiedAt == default)
@@ -55,9 +77,25 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
 
         var reportBytes = report.ToCanonicalUtf8Bytes();
         var reportDigest = SHA256.HashData(reportBytes);
+        var existing = _outbox.ReadPending()
+            .FirstOrDefault(item => string.Equals(item.NoticeId, noticeId, StringComparison.Ordinal));
+        if (existing is not null)
+        {
+            try
+            {
+                ValidateManifest(report, identity, existing.Notice.Manifest, recipientIdentity,
+                    reportBytes.Length, reportDigest, existing.Notice.NotifiedAt);
+                return ExecutionArtifactNoticeEnqueueOutcome.Duplicate;
+            }
+            catch (Exception exception) when (exception is InvalidDataException or UnauthorizedAccessException)
+            {
+                return ExecutionArtifactNoticeEnqueueOutcome.Conflict;
+            }
+        }
+
         var manifest = await _publisher.PublishAsync(
-            report, new ReadOnlyMemory<byte>(reportBytes.ToArray()), cancellationToken).ConfigureAwait(false);
-        ValidateManifest(report, manifest, recipientIdentity, reportBytes.Length, reportDigest, notifiedAt);
+            report, identity, new ReadOnlyMemory<byte>(reportBytes.ToArray()), cancellationToken).ConfigureAwait(false);
+        ValidateManifest(report, identity, manifest, recipientIdentity, reportBytes.Length, reportDigest, notifiedAt);
 
         var notice = new ArtifactReadyNotice(
             ArtifactReadyNotice.SupportedContractVersion,
@@ -70,6 +108,7 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
 
     private static void ValidateManifest(
         CiTestResultReport report,
+        CiAiArtifactDeliveryIdentity identity,
         ArtifactManifest manifest,
         string recipientIdentity,
         int expectedSize,
@@ -77,6 +116,10 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
         DateTimeOffset notifiedAt)
     {
         ArgumentNullException.ThrowIfNull(manifest);
+        if (!string.Equals(manifest.RequestId, identity.RequestId, StringComparison.Ordinal) ||
+            !string.Equals(manifest.OperationId, identity.OperationId, StringComparison.Ordinal) ||
+            !string.Equals(manifest.IdempotencyKey, identity.DeriveIdempotencyKey(CapabilityId), StringComparison.Ordinal))
+            throw new InvalidDataException("Published report manifest does not preserve the exact host dispatch identity.");
         if (!string.Equals(manifest.ProviderRepository, report.Repository, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(manifest.SourceSha, report.CandidateSha, StringComparison.OrdinalIgnoreCase) ||
             manifest.ProviderRunId != report.RunId)
@@ -86,8 +129,10 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
             !string.Equals(manifest.MediaType, MediaType, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(manifest.ClientIdentity, recipientIdentity, StringComparison.Ordinal))
             throw new InvalidDataException("Published report manifest has an unexpected capability, media type, or recipient.");
-        if (!string.Equals(manifest.IdempotencyKey, report.ReportIdentity, StringComparison.Ordinal))
-            throw new InvalidDataException("Published report manifest idempotency key does not match the canonical report identity.");
+        if (string.IsNullOrWhiteSpace(manifest.ArtifactId) ||
+            string.IsNullOrWhiteSpace(manifest.ArtifactVersion) ||
+            !string.Equals(manifest.ImplementationRevision, report.WorkflowDefinitionSha, StringComparison.Ordinal))
+            throw new InvalidDataException("Published report manifest artifact identity or implementation revision does not match the exact report.");
         if (!string.Equals(manifest.DigestAlgorithm, "SHA-256", StringComparison.Ordinal) ||
             manifest.SizeBytes != expectedSize ||
             manifest.Digest.Length != 64 ||
