@@ -102,7 +102,7 @@ public sealed record CiAiBadgeDefinition
     private static void ValidateRelativePath(string value, string parameter)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        if (value.Length > 240 || value.StartsWith('/', StringComparison.Ordinal) || value.Contains('\\') ||
+        if (value.Length > 240 || value.StartsWith("/", StringComparison.Ordinal) || value.Contains('\\') ||
             value.Split('/').Any(part => part is "" or "." or "..") ||
             value.Any(c => char.IsControl(c) || c == ':'))
             throw new ArgumentException("Badge output path must be a safe repository-relative path.", parameter);
