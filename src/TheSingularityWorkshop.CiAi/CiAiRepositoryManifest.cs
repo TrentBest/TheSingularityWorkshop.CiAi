@@ -44,9 +44,31 @@ public sealed record CiAiRepositoryManifest
         foreach (var badge in RequiredArray(root, "badges").EnumerateArray())
         {
             RequireObject(badge, "badge");
-            EnsureAllowedProperties(badge, "id", "label", "workflowFile");
-            builder = builder.WithBadge(new CiAiBadgeDefinition(
-                RequiredString(badge, "id"), RequiredString(badge, "label"), RequiredString(badge, "workflowFile")));
+            var badgeId = RequiredString(badge, "id");
+            var badgeLabel = RequiredString(badge, "label");
+            if (!isV2)
+            {
+                EnsureAllowedProperties(badge, "id", "label", "workflowFile");
+                builder = builder.WithBadge(new CiAiBadgeDefinition(
+                    badgeId, badgeLabel, RequiredString(badge, "workflowFile")));
+            }
+            else
+            {
+                EnsureAllowedProperties(badge, "id", "label", "workflowFile", "providerId", "renderer",
+                    "outputPath", "altText", "evidenceSource", "unknownState", "targetUrl", "imageUrl");
+                builder = builder.WithBadge(new CiAiBadgeDefinition(
+                    badgeId,
+                    badgeLabel,
+                    OptionalString(badge, "providerId") ?? "github-actions",
+                    OptionalString(badge, "renderer") ?? "github-actions-workflow",
+                    OptionalString(badge, "outputPath") ?? ".github/badges/" + badgeId + ".svg",
+                    OptionalString(badge, "altText") ?? badgeLabel + " status badge",
+                    OptionalString(badge, "evidenceSource") ?? "github-actions-workflow",
+                    OptionalString(badge, "unknownState") ?? "unavailable",
+                    OptionalString(badge, "workflowFile"),
+                    OptionalString(badge, "targetUrl"),
+                    OptionalString(badge, "imageUrl")));
+            }
         }
 
         foreach (var dependency in RequiredArray(root, "dependencies").EnumerateArray())
@@ -113,9 +135,28 @@ public sealed record CiAiRepositoryManifest
         if (Schema is not (CurrentSchema or CurrentSchemaV2))
             throw new InvalidOperationException($"Unsupported repository manifest schema '{Schema}'.");
 
+        if (Schema == CurrentSchema && definition.Badges.Any(x =>
+            string.IsNullOrEmpty(x.WorkflowFile) || x.ProviderId != "github-actions" ||
+            x.Renderer != "github-actions-workflow" || x.StaticTargetUrl is not null || x.StaticImageUrl is not null))
+            throw new InvalidOperationException("Repository manifest v1 supports workflow-backed badges only; use schema v2.");
+
         var badges = definition.Badges.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new
         {
             id = x.Id, label = x.Label, workflowFile = x.WorkflowFile
+        }).ToArray();
+        var badgesV2 = definition.Badges.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new
+        {
+            id = x.Id,
+            label = x.Label,
+            workflowFile = string.IsNullOrEmpty(x.WorkflowFile) ? null : x.WorkflowFile,
+            providerId = x.ProviderId,
+            renderer = x.Renderer,
+            outputPath = x.OutputPath,
+            altText = x.AltText,
+            evidenceSource = x.EvidenceSource,
+            unknownState = x.UnknownState,
+            targetUrl = x.StaticTargetUrl,
+            imageUrl = x.StaticImageUrl
         }).ToArray();
         var dependencies = definition.Dependencies.SelectMany(item => item switch
         {
@@ -163,7 +204,7 @@ public sealed record CiAiRepositoryManifest
             schema = CurrentSchemaV2,
             repository = definition.Repository,
             observerProfile = ObserverProfile,
-            badges,
+            badges = badgesV2,
             dependencies,
             extensions,
             relationships,
