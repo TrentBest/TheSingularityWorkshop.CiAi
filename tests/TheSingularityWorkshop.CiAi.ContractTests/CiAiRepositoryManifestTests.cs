@@ -45,6 +45,45 @@ internal static class CiAiRepositoryManifestTests
                 !document.RootElement.TryGetProperty("adp", out _),
                 "v1 serialization leaked v2-only fields");
         });
+        Check("manifest v2 round-trips provider-neutral badge metadata without downgrading schema", () =>
+        {
+            const string json = """
+            {
+              "schema": "ciai.repository.v2",
+              "repository": "TrentBest/FSM_API_Benchmark",
+              "observerProfile": null,
+              "badges": [{
+                "id": "fsm-api-powered",
+                "label": "Powered by FSM_API",
+                "workflowFile": null,
+                "providerId": "fsm-api",
+                "renderer": "svg",
+                "outputPath": "Documentation/Branding/fsm-api-powered.svg",
+                "altText": "Powered by FSM_API; gear motion reflects verified dependency and build state",
+                "evidenceSource": "ciai.fsm-api-dependency-observation",
+                "unknownState": "unknown",
+                "targetUrl": null,
+                "imageUrl": null
+              }],
+              "dependencies": [],
+              "extensions": [],
+              "relationships": [],
+              "adp": null
+            }
+            """;
+            var first = CiAiRepositoryManifest.ParseJson(json);
+            var badge = first.Definition.Badges.Single();
+            Assert(first.Schema == CiAiRepositoryManifest.CurrentSchemaV2 &&
+                badge.ProviderId == "fsm-api" && badge.Renderer == "svg" &&
+                badge.OutputPath == "Documentation/Branding/fsm-api-powered.svg" &&
+                string.IsNullOrEmpty(badge.WorkflowFile) && badge.UnknownState == "unknown",
+                "provider-neutral badge metadata was not parsed");
+            var serialized = first.ToJson();
+            var second = CiAiRepositoryManifest.ParseJson(serialized);
+            Assert(serialized == second.ToJson() &&
+                second.Definition.Badges.Single().EvidenceSource == "ciai.fsm-api-dependency-observation",
+                "provider-neutral badge metadata did not round-trip deterministically");
+        });
         Check("manifest v2 round-trips the bidirectional raWWar SURPS graph without enabling ADP", () =>
         {
             const string json = """
