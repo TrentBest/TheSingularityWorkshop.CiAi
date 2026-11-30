@@ -45,6 +45,7 @@ The intended responsibility split is:
 - **HeadlessAi:** own bounded, resumable LLM/repair turns. Model output remains untrusted input.
 - **FSM_Foundry / host:** independently authenticate and authorize each proposed operation, enforce branch/base-SHA/path/capability/budget limits, and retain human approval at the host boundary.
 - **GitHub Actions:** remain the source of truth for workflow runs, exact checked-out commits, jobs, and test artifacts.
+- [Authoritative responsibility boundaries](docs/RESPONSIBILITY_BOUNDARIES.md) — identity, authentication, verification, entitlement, admission, execution, evidence, and human-approval ownership.
 
 The first proof target is the manifest-driven Minesweeper Experience: a failing exact-SHA test artifact must become a provenance-bound diagnostic report, drive a bounded repair proposal for the same task, pass independent host authorization before any isolated-branch change, and then produce a new exact-candidate green verdict. Only after that loop works should the local manifest be loaded and played as an Experience.
 
