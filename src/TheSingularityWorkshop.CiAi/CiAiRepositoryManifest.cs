@@ -137,7 +137,9 @@ public sealed record CiAiRepositoryManifest
 
         if (Schema == CurrentSchema && definition.Badges.Any(x =>
             string.IsNullOrEmpty(x.WorkflowFile) || x.ProviderId != "github-actions" ||
-            x.Renderer != "github-actions-workflow" || x.StaticTargetUrl is not null || x.StaticImageUrl is not null))
+            x.Renderer != "github-actions-workflow" || x.OutputPath != ".github/badges/" + x.Id + ".svg" ||
+            x.AltText != x.Label + " status badge" || x.EvidenceSource != "github-actions-workflow" ||
+            x.UnknownState != "unavailable" || x.StaticTargetUrl is not null || x.StaticImageUrl is not null))
             throw new InvalidOperationException("Repository manifest v1 supports workflow-backed badges only; use schema v2.");
 
         var badges = definition.Badges.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new
