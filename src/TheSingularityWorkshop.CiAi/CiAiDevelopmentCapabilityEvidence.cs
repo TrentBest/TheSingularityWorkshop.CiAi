@@ -87,18 +87,21 @@ public sealed record CiAiDevelopmentCapabilityEvidenceValidation
     internal CiAiDevelopmentCapabilityEvidenceValidation(
         bool isEnvelopeValid,
         bool testResultsVerified,
+        bool artifactBytesVerified,
         string? errorCode,
         CiAiDevelopmentCapabilityEvidence? evidence)
     {
         IsEnvelopeValid = isEnvelopeValid;
         TestResultsVerified = testResultsVerified;
+        ArtifactBytesVerified = artifactBytesVerified;
         ErrorCode = errorCode;
         Evidence = evidence;
     }
 
     public bool IsEnvelopeValid { get; }
     public bool TestResultsVerified { get; }
-    public bool IsValid => IsEnvelopeValid && TestResultsVerified;
+    public bool ArtifactBytesVerified { get; }
+    public bool IsValid => IsEnvelopeValid && TestResultsVerified && ArtifactBytesVerified;
     public string? ErrorCode { get; }
     public CiAiDevelopmentCapabilityEvidence? Evidence { get; }
 }
@@ -261,7 +264,7 @@ public static class CiAiDevelopmentCapabilityEvidenceParser
                 dependencyCheckouts,
                 testArtifacts,
                 protectedPush);
-            return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, null, evidence);
+            return new CiAiDevelopmentCapabilityEvidenceValidation(true, false, false, null, evidence);
         }
         catch (InvalidDataException exception)
         {
@@ -519,5 +522,5 @@ public static class CiAiDevelopmentCapabilityEvidenceParser
     }
 
     private static CiAiDevelopmentCapabilityEvidenceValidation Invalid(string errorCode) =>
-        new(false, false, errorCode, null);
+        new(false, false, false, errorCode, null);
 }

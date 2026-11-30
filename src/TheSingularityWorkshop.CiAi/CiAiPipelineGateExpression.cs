@@ -296,13 +296,13 @@ public sealed record CiAiRepositoryGateEvaluation
                 string.Equals(item.Kind, pair.Key, StringComparison.Ordinal) &&
                 string.Equals(item.ArtifactName, pair.Value, StringComparison.Ordinal))) &&
             evidence.IsProtectedPushEvidence == protectedPush;
-        var waitingForTestArtifacts =
+        var waitingForVerification =
             validation.IsEnvelopeValid &&
-            !validation.TestResultsVerified &&
+            (!validation.TestResultsVerified || !validation.ArtifactBytesVerified) &&
             validation.ErrorCode is null;
         var state = valid
             ? CiAiPipelineGateState.Satisfied
-            : waitingForTestArtifacts
+            : waitingForVerification
                 ? CiAiPipelineGateState.Waiting
                 : CiAiPipelineGateState.Blocked;
         return new CiAiRepositoryGateEvaluation(
@@ -314,7 +314,7 @@ public sealed record CiAiRepositoryGateEvaluation
             binding.CapabilityVersion,
             state,
             valid && evidence is not null && evidence.IsProtectedPushEvidence,
-            valid || waitingForTestArtifacts ? null : validation.ErrorCode ?? "devcap.validation-binding-mismatch");
+            valid || waitingForVerification ? null : validation.ErrorCode ?? "devcap.validation-binding-mismatch");
     }
 
     private static bool DictionaryEquals(

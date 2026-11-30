@@ -34,9 +34,9 @@ public static class CiAiPipelineGateDevelopmentCapabilityContractTests
         var candidateState = CiAiPipelineGateEvaluator.Evaluate(
             candidateExpression,
             new Dictionary<string, CiAiRepositoryGateEvaluation> { [GateId] = candidateEvaluation });
-        Check(candidateState == CiAiPipelineGateState.Satisfied, "verified-exact-candidate-capability-satisfies-development-gate");
-        Check(CiAiPipelineGateAdmissionPolicy.Evaluate(candidateState).MayAllocateLlm,
-            "satisfied-development-capability-admits-consumer-work");
+        Check(candidateState == CiAiPipelineGateState.Waiting, "trx-only-candidate-evidence-waits-for-artifact-byte-verification");
+        Check(!CiAiPipelineGateAdmissionPolicy.Evaluate(candidateState).MayAllocateLlm,
+            "unverified-artifact-bytes-do-not-allocate-consumer-work");
 
         var protectedLeaf = Leaf(candidateBinding, requiresProtectedPush: true);
         var protectedExpression = CiAiPipelineGateExpression.ForPipeline("raWWar-protected", protectedLeaf);
@@ -53,7 +53,7 @@ public static class CiAiPipelineGateDevelopmentCapabilityContractTests
         var protectedState = CiAiPipelineGateEvaluator.Evaluate(
             protectedExpression,
             new Dictionary<string, CiAiRepositoryGateEvaluation> { [GateId] = protectedEvaluation });
-        Check(protectedState == CiAiPipelineGateState.Satisfied, "verified-protected-push-satisfies-protected-capability-gate");
+        Check(protectedState == CiAiPipelineGateState.Waiting, "protected-push-also-waits-for-artifact-byte-verification");
 
         var noEvidenceState = CiAiPipelineGateEvaluator.Evaluate(
             candidateExpression,

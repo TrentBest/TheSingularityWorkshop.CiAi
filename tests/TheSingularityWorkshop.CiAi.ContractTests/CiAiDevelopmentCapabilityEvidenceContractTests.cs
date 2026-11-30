@@ -39,13 +39,34 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
         Check(valid.Evidence is { IsProtectedPushEvidence: false }, "pull-request-evidence-is-candidate-only");
         Check(valid.Evidence?.ArtifactDigest == "sha256:" + new string('c', 64), "provider-api-artifact-digest-is-retained");
 
+        var missingTestArchives = CiAiDevelopmentCapabilityEvidenceVerifier.VerifyTestResults(
+            Binding(), valid,
+            new Dictionary<string, CiAiDevelopmentCapabilityVerifiedTestArtifact>(StringComparer.Ordinal));
+        Check(missingTestArchives.IsEnvelopeValid && !missingTestArchives.TestResultsVerified &&
+            !missingTestArchives.ArtifactBytesVerified && missingTestArchives.ErrorCode is null,
+            "not-yet-observed-test-archives-remain-waiting");
+        Check(CiAiRepositoryGateEvaluation.FromDevelopmentCapability(Binding(), missingTestArchives).State ==
+            CiAiPipelineGateState.Waiting,
+            "missing-test-archives-do-not-terminally-block-the-capability-gate");
+
+        using (var noNetworkClient = new HttpClient(new UnexpectedHttpHandler()))
+        {
+            var observed = CiAiDevelopmentCapabilityGateObserver.ObserveAsync(
+                noNetworkClient, null, Payload(), Binding(),
+                new Dictionary<string, CiAiDevelopmentCapabilityVerifiedTestArtifact>(StringComparer.Ordinal))
+                .GetAwaiter().GetResult();
+            Check(observed.State == CiAiPipelineGateState.Waiting,
+                "host-observer-keeps-incomplete-test-evidence-dormant-without-provider-network-requests");
+        }
+
         var envelopeOnlyGate = CiAiRepositoryGateEvaluation.FromDevelopmentCapability(Binding(), valid);
         Check(envelopeOnlyGate.State == CiAiPipelineGateState.Waiting,
             "valid-envelope-alone-remains-dormant-until-test-archives-are-verified");
 
         var fullyVerified = CreateFullyVerifiedForGateTests();
-        Check(fullyVerified.Validation.IsValid && fullyVerified.Validation.TestResultsVerified,
-            "capability-admission-requires-exact-trx-and-provenance-verification");
+        Check(!fullyVerified.Validation.IsValid && fullyVerified.Validation.TestResultsVerified &&
+            !fullyVerified.Validation.ArtifactBytesVerified,
+            "passing-trx-remains-waiting-until-provider-archive-and-source-bytes-are-verified");
 
         var protectedPush = CiAiDevelopmentCapabilityEvidenceParser.ParseAndValidate(
             Payload(protectedPush: true),
@@ -260,6 +281,10 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
             });
         return (binding, validation);
     }
+
+    internal static CiAiDevelopmentCapabilityEvidenceValidation ParseValidationForArtifactBytesTests(
+        CiAiDevelopmentCapabilityArtifactBinding binding) =>
+        CiAiDevelopmentCapabilityEvidenceParser.ParseAndValidate(Payload(), binding);
 
     internal static CiAiDevelopmentCapabilityArtifactBinding CreateBindingForGateTests(
         bool protectedPush = false,
@@ -479,7 +504,8 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
     private static string[] SourcePaths() =>
     [
         "Physics/Kinematics/PrescribedKinematicMotion.cs",
-        "TheSingularityWorkshop.Physics.MicroBundles.csproj"
+        "TheSingularityWorkshop.Physics.MicroBundles.csproj",
+        "microbundles/PrescribedKinematicMotion/microbundle.json"
     ];
 
     private static string[] RequiredSteps() =>
@@ -500,4 +526,12 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
         "physicsTests",
         "workflowProvenance"
     ];
+
+    private sealed class UnexpectedHttpHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The observer must not query GitHub before required test artifacts are verified.");
+    }
 }

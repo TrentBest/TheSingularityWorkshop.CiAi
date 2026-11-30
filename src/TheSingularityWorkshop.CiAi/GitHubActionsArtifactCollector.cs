@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace TheSingularityWorkshop.CiAi;
@@ -223,6 +224,70 @@ public sealed class GitHubActionsArtifactCollector
         return new CiProviderArtifactObservation(
             repository, runId, headSha.ToLowerInvariant(), artifactId, name, size,
             digest.ToLowerInvariant(), createdAt, expiresAt, expired, downloadUrl);
+    }
+
+    /// <summary>
+    /// Downloads the exact artifact selected by the provider metadata observation and verifies
+    /// the returned archive size and SHA-256 before exposing any bytes to a domain verifier.
+    /// </summary>
+    public async Task<ReadOnlyMemory<byte>> DownloadArchiveAsync(
+        CiProviderArtifactObservation artifact,
+        int maximumArchiveBytes = (int)CiTestResultArtifactArchive.DefaultMaximumArchiveBytes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(artifact);
+        if (maximumArchiveBytes <= 0 || maximumArchiveBytes > CiTestResultArtifactArchive.DefaultMaximumArchiveBytes ||
+            artifact.ArchiveSizeBytes is <= 0 || artifact.ArchiveSizeBytes > maximumArchiveBytes)
+            throw new ArgumentOutOfRangeException(nameof(maximumArchiveBytes));
+
+        var parts = artifact.Repository.Split('/');
+        var expectedPath = $"/repos/{parts[0]}/{parts[1]}/actions/artifacts/{artifact.ArtifactId}/zip";
+        var uri = artifact.ArchiveDownloadUrl;
+        if (uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort ||
+            !string.Equals(uri.Host, "api.github.com", StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(uri.AbsolutePath, expectedPath, StringComparison.OrdinalIgnoreCase) ||
+            !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment))
+            throw new InvalidDataException("Provider archive URL no longer identifies the observed artifact.");
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.UserAgent.ParseAdd("TheSingularityWorkshop-CiAi/0.1");
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+        if (_token is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+
+        using var response = await _httpClient.SendAsync(
+            request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var finalUri = response.RequestMessage?.RequestUri;
+        if (finalUri is null || finalUri.Scheme != Uri.UriSchemeHttps || !finalUri.IsDefaultPort ||
+            !string.IsNullOrEmpty(finalUri.UserInfo) || !string.IsNullOrEmpty(finalUri.Fragment) ||
+            System.Net.IPAddress.TryParse(finalUri.Host, out _))
+            throw new InvalidDataException("Provider archive redirect did not resolve to a safe HTTPS destination.");
+        if (response.Content.Headers.ContentLength is long declaredLength &&
+            declaredLength != artifact.ArchiveSizeBytes)
+            throw new InvalidDataException("Downloaded provider archive content length differs from GitHub metadata.");
+
+        await using var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var buffer = new MemoryStream((int)artifact.ArchiveSizeBytes);
+        var chunk = new byte[81920];
+        while (true)
+        {
+            var read = await input.ReadAsync(chunk, cancellationToken).ConfigureAwait(false);
+            if (read == 0) break;
+            if (buffer.Length + read > maximumArchiveBytes)
+                throw new InvalidDataException("Downloaded provider archive exceeds the configured byte limit.");
+            buffer.Write(chunk, 0, read);
+        }
+
+        var bytes = buffer.ToArray();
+        if (bytes.LongLength != artifact.ArchiveSizeBytes)
+            throw new InvalidDataException("Downloaded provider archive size differs from GitHub metadata.");
+        var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        if (!string.Equals(digest, artifact.ProviderArchiveDigest, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Downloaded provider archive digest differs from GitHub metadata.");
+        return bytes;
     }
 
     private static string RequiredString(JsonElement root, string property)
