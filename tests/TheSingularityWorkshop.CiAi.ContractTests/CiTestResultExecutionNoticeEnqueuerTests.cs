@@ -115,7 +115,7 @@ internal static class CiTestResultExecutionNoticeEnqueuerTests
 
     private sealed class FakePublisher(
         Func<CiTestResultReport, CiAiArtifactDeliveryIdentity, ReadOnlyMemory<byte>, ArtifactManifest> createManifest)
-        : ICiTestResultArtifactPublisher
+        : ICiTestResultDispatchBoundArtifactPublisher
     {
         public byte[]? PublishedBytes { get; private set; }
         public int PublishCount { get; private set; }
