@@ -7,7 +7,7 @@ namespace TheSingularityWorkshop.CiAi;
 /// Host-owned publisher for the exact canonical ciai.test-results.v1 UTF-8 bytes.
 /// Implementations must persist these bytes unchanged and return the provider's immutable manifest.
 /// </summary>
-public interface ICiTestResultArtifactPublisher
+public interface ICiTestResultDispatchBoundArtifactPublisher
 {
     Task<ArtifactManifest> PublishAsync(
         CiTestResultReport report,
@@ -26,11 +26,11 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
     public const string CapabilityVersion = "1";
     public const string MediaType = "application/json";
 
-    private readonly ICiTestResultArtifactPublisher _publisher;
+    private readonly ICiTestResultDispatchBoundArtifactPublisher _publisher;
     private readonly FileExecutionArtifactReadyNoticeOutbox _outbox;
 
     public CiTestResultExecutionNoticeEnqueuer(
-        ICiTestResultArtifactPublisher publisher,
+        ICiTestResultDispatchBoundArtifactPublisher publisher,
         FileExecutionArtifactReadyNoticeOutbox outbox)
     {
         ArgumentNullException.ThrowIfNull(publisher);
