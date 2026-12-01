@@ -47,7 +47,7 @@ public sealed record CiAiArtifactDeliveryIdentity(
     }
 }
 
-/// <summary>One exact v1 packet paired with the original host-approved dispatch identity.</summary>
+/// <summary>One exact initial packet paired with the original host-approved dispatch identity.</summary>
 public sealed record CiWorkflowEvidenceDelivery : ICiWorkflowEvidenceDelivery
 {
     public CiWorkflowEvidenceDelivery(
@@ -99,7 +99,7 @@ public enum CiWorkflowEvidenceEnqueueOutcome
 }
 
 /// <summary>
-/// The single append-only outbox for canonical v1 evidence packets. It preserves the exact
+/// The single append-only outbox for canonical initial evidence packets. It preserves the exact
 /// request, operation, and idempotency identities supplied by the host's persisted dispatch
 /// mapping. Packet bytes have a separate SHA-256 digest; reload never restores host trust.
 /// </summary>
