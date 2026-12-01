@@ -3,6 +3,18 @@ using System.Security.Cryptography;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
+/// Legacy Foundry publisher contract for canonical ciai.test-results.v1 report bytes.
+/// Kept separate from the dispatch-bound FSM_Execution publisher contract.
+/// </summary>
+public interface ICiTestResultArtifactPublisher
+{
+    Task<ArtifactManifest> PublishAsync(
+        CiTestResultReport report,
+        ReadOnlyMemory<byte> canonicalReportBytes,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// Publishes a canonical report, verifies the returned artifact manifest against that report,
 /// and durably enqueues the metadata-only Foundry notice before any network send.
 /// </summary>
