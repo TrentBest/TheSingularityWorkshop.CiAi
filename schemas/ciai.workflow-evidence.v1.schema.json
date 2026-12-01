@@ -1,20 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.CiAi/development/schemas/ciai.workflow-evidence.v1.schema.json",
-  "title": "CiAi canonical workflow evidence v1",
+  "$id": "https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.CiAi/development/schemas/ciai.workflow-evidence.schema.json",
+  "title": "CiAi initial workflow evidence contract",
   "description": "One exact-run envelope containing unversioned provider observations, independently validated workflow/event/checkout provenance, and the host-registered required-check observations. Host workflow trust is re-evaluated on every load and is never serialized as authority.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "contractVersion",
     "schema",
     "observedRun",
     "provenance",
     "requiredChecks"
   ],
   "properties": {
-    "contractVersion": { "const": 1 },
-    "schema": { "const": "ciai.workflow-evidence.v1" },
+    "schema": { "const": "ciai.workflow-evidence" },
     "observedRun": {
       "type": "object",
       "description": "Unversioned provider-observed run/job facts for exactly one run attempt.",
@@ -25,7 +23,7 @@
       "additionalProperties": false,
       "required": ["schema", "repository", "runId", "runAttempt", "workflow", "event", "checkout"],
       "properties": {
-        "schema": { "const": "ciai.workflow-provenance.v1" },
+        "schema": { "const": "ciai.workflow-provenance" },
         "repository": { "type": "string", "minLength": 3, "maxLength": 200 },
         "runId": { "type": "integer", "minimum": 1 },
         "runAttempt": { "type": "integer", "minimum": 1 },
