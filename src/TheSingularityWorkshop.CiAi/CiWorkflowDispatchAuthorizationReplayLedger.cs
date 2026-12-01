@@ -56,7 +56,7 @@ public sealed class FileCiWorkflowDispatchAuthorizationReplayLedger : ICiWorkflo
         var previousDigest = records.Length == 0 ? InitialDigest : records[^1].RecordDigest;
         var entry = new LedgerRecord(
             CurrentSchema,
-            authorization.SchemaVersion,
+            authorization.Schema,
             authorization.AuthorizationId,
             authorization.AuthorityIdentity,
             authorization.RequestId,
@@ -136,7 +136,7 @@ public sealed class FileCiWorkflowDispatchAuthorizationReplayLedger : ICiWorkflo
 
     private static void ValidateAuthorization(CiWorkflowDispatchAuthorization authorization, DateTimeOffset consumedAtUtc)
     {
-        if (!string.Equals(authorization.SchemaVersion,
+        if (!string.Equals(authorization.Schema,
                 CiWorkflowDispatchAuthorizationEvaluator.ExpectedAuthorizationSchema, StringComparison.Ordinal))
             throw new ArgumentException("Authorization schema is unsupported.", nameof(authorization));
         if (string.IsNullOrWhiteSpace(authorization.AuthorizationId) || authorization.AuthorizationId.Length > 128)
@@ -176,8 +176,8 @@ public sealed class FileCiWorkflowDispatchAuthorizationReplayLedger : ICiWorkflo
 
     private static void ValidateRecord(LedgerRecord record)
     {
-        if (!string.Equals(record.LedgerSchemaVersion, CurrentSchema, StringComparison.Ordinal) ||
-            !string.Equals(record.AuthorizationSchemaVersion,
+        if (!string.Equals(record.LedgerSchema, CurrentSchema, StringComparison.Ordinal) ||
+            !string.Equals(record.AuthorizationSchema,
                 CiWorkflowDispatchAuthorizationEvaluator.ExpectedAuthorizationSchema, StringComparison.Ordinal))
             throw new InvalidDataException("Dispatch replay ledger schema is unsupported.");
         if (string.IsNullOrWhiteSpace(record.AuthorizationId) || record.AuthorizationId.Length > 128 ||
@@ -199,8 +199,8 @@ public sealed class FileCiWorkflowDispatchAuthorizationReplayLedger : ICiWorkflo
     private static string ComputeRecordDigest(LedgerRecord record)
     {
         var canonical = string.Join("\n",
-            record.LedgerSchemaVersion,
-            record.AuthorizationSchemaVersion,
+            record.LedgerSchema,
+            record.AuthorizationSchema,
             record.AuthorizationId,
             record.AuthorityIdentity,
             record.RequestId,
@@ -229,8 +229,8 @@ public sealed class FileCiWorkflowDispatchAuthorizationReplayLedger : ICiWorkflo
         value is { Length: 40 } && value.All(Uri.IsHexDigit);
 
     private sealed record LedgerRecord(
-        string LedgerSchemaVersion,
-        string AuthorizationSchemaVersion,
+        string LedgerSchema,
+        string AuthorizationSchema,
         string AuthorizationId,
         string AuthorityIdentity,
         string RequestId,
