@@ -49,7 +49,7 @@ public sealed record CiRequiredJobDefinition
 
 /// <summary>
 /// CiAi-owned policy that maps exact workflow paths and job keys to observed job names, then
-/// derives required-check status from the validated v1 workflow-evidence packet.
+/// derives required-check status from the validated initial workflow-evidence packet.
 /// </summary>
 public sealed class CiRequiredJobPolicy
 {
