@@ -192,14 +192,14 @@ jobs:
             "$TARGET_REPOSITORY" "$TARGET_SHA" artifacts/commit-observation.json
           expected=".github/workflows/ci.yml#$SOURCE_RUN_ID#$SOURCE_RUN_ATTEMPT"
           jq -e --arg repo "$TARGET_REPOSITORY" --arg sha "$TARGET_SHA" --arg expected "$expected" '
-            .schema == "ciai.commit-observation.v1" and
+            .schema == "ciai.commit-observation" and
             .repository == $repo and
             .headSha == $sha and
             .discoveryComplete == true and
             .exactRunBindingConfigured == true and
             .exactRunBindingValid == true and
             .workflowProvenanceValid == true and
-            .workflowEvidence.schema == "ciai.workflow-evidence.v1" and
+            .workflowEvidence.schema == "ciai.workflow-evidence" and
             .workflowEvidenceSha256 != null and
             .workflowEvidenceComplete == true and
             .workflowEvidenceSuccessful == true and
