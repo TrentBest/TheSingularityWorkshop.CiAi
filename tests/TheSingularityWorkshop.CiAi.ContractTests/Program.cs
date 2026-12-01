@@ -667,6 +667,7 @@ Check("Markdown release report escapes table delimiters in provider diagnostics"
         "diagnostic was able to break the Markdown table");
 });
 
+await RunSuiteAsync("CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests", () => CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests.RunAsync());
 await RunSuiteAsync("GitHubActionsRunClientTests", () => GitHubActionsRunClientTests.RunAsync());
 await RunSuiteAsync("GitHubActionsWorkflowRunCollectorTests", () => GitHubActionsWorkflowRunCollectorTests.RunAsync());
 RunSuite("CiExactWorkflowRunBindingEvaluatorTests", () => CiExactWorkflowRunBindingEvaluatorTests.Run());
