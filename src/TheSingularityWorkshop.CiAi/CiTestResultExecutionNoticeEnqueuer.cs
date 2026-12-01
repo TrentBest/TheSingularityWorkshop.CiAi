@@ -23,7 +23,7 @@ public interface ICiTestResultArtifactPublisher
 public sealed class CiTestResultExecutionNoticeEnqueuer
 {
     public const string CapabilityId = "ciai.test-results";
-    public const string CapabilityVersion = "1";
+    public const string CapabilityVersion = "initial";
     public const string MediaType = "application/json";
 
     private readonly ICiTestResultArtifactPublisher _publisher;
