@@ -11,13 +11,13 @@ public enum CiWorkflowEvidenceReceiptOutcome
     Rejected
 }
 
-/// <summary>A remote acknowledgement bound to the exact serialized v1 delivery.</summary>
+/// <summary>A remote acknowledgement bound to the exact serialized initial delivery.</summary>
 public sealed record CiWorkflowEvidenceRemoteReceipt
 {
-    public const int CurrentContractVersion = 1;
+    public const string CurrentSchema = "ciai.workflow-evidence-receipt";
 
     public CiWorkflowEvidenceRemoteReceipt(
-        int contractVersion,
+        string schema,
         string remoteReceiptId,
         string deliveryId,
         string idempotencyKey,
@@ -26,8 +26,8 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         DateTimeOffset receivedAt,
         string? rejectionCode = null)
     {
-        if (contractVersion != CurrentContractVersion)
-            throw new ArgumentOutOfRangeException(nameof(contractVersion));
+        if (!string.Equals(schema, CurrentSchema, StringComparison.Ordinal))
+            throw new ArgumentException("Unsupported initial receipt schema.", nameof(schema));
         RequireText(remoteReceiptId, nameof(remoteReceiptId), 200);
         RequireText(deliveryId, nameof(deliveryId), 200);
         RequireText(idempotencyKey, nameof(idempotencyKey), 71);
@@ -45,7 +45,7 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         else if (rejectionCode is not null)
             throw new ArgumentException("Accepted and duplicate receipts cannot carry a rejection code.", nameof(rejectionCode));
 
-        ContractVersion = contractVersion;
+        Schema = schema;
         RemoteReceiptId = remoteReceiptId;
         DeliveryId = deliveryId;
         IdempotencyKey = idempotencyKey;
@@ -55,7 +55,7 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         RejectionCode = rejectionCode;
     }
 
-    public int ContractVersion { get; }
+    public string Schema { get; }
     public string RemoteReceiptId { get; }
     public string DeliveryId { get; }
     public string IdempotencyKey { get; }
@@ -96,7 +96,7 @@ public enum CiWorkflowEvidenceReceiptRecordOutcome
 }
 
 /// <summary>
-/// Separate durable v1 receipt ledger. Only exact Accepted or Duplicate receipts suppress replay;
+/// Separate durable initial receipt ledger. Only exact Accepted or Duplicate receipts suppress replay;
 /// Rejected receipts remain durable but do not acknowledge the delivery.
 /// </summary>
 public sealed class FileCiWorkflowEvidenceReceiptLedger
@@ -118,7 +118,7 @@ public sealed class FileCiWorkflowEvidenceReceiptLedger
         ArgumentNullException.ThrowIfNull(delivery);
         var errors = receipt.VerifyAgainst(delivery);
         if (errors.Count != 0)
-            throw new ArgumentException("Receipt does not match the exact v1 delivery: " +
+            throw new ArgumentException("Receipt does not match the exact initial delivery: " +
                 string.Join(", ", errors), nameof(receipt));
 
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
