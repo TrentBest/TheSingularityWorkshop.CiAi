@@ -4,7 +4,7 @@ using System.Text;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Host-owned publisher for the exact canonical ciai.test-results.v1 UTF-8 bytes.
+/// Host-owned publisher for the exact canonical initial ciai.test-results UTF-8 bytes.
 /// Implementations must persist these bytes unchanged and return the provider's immutable manifest.
 /// </summary>
 public interface ICiTestResultArtifactPublisher
