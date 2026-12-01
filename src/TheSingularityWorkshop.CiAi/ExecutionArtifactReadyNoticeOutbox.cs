@@ -188,7 +188,9 @@ public sealed class FileExecutionArtifactIngressReceiptLedger
             !string.Equals(receipt.IdempotencyKey, delivery.IdempotencyKey, StringComparison.Ordinal) ||
             string.IsNullOrWhiteSpace(receipt.ReceiptId) || receipt.ReceiptId.Length > 200 ||
             receipt.ReceiptId.Any(char.IsControl) ||
-            receipt.Outcome is not ("accepted" or "duplicate"))
+            receipt.Outcome is not ("accepted" or "duplicate") ||
+            receipt.AcceptedAt < delivery.Notice.NotifiedAt ||
+            receipt.AcceptedAt >= delivery.Notice.Manifest.ExpiresAt)
             throw new ArgumentException("FSM_Execution receipt does not match the exact durable notice delivery.", nameof(receipt));
 
         using var fileLock = AcquireFileLock();
@@ -238,7 +240,10 @@ public sealed class FileExecutionArtifactIngressReceiptLedger
             !string.Equals(existing.NoticeSha256, delivery.PayloadSha256, StringComparison.Ordinal))
             return false;
         var original = JsonSerializer.Deserialize<ExecutionArtifactIngressReceipt>(existing.ReceiptJson);
-        return original is not null && original.AcceptedAt == receipt.AcceptedAt;
+        return original is not null &&
+            string.Equals(original.Contract, receipt.Contract, StringComparison.Ordinal) &&
+            string.Equals(original.Outcome, receipt.Outcome, StringComparison.Ordinal) &&
+            original.AcceptedAt == receipt.AcceptedAt;
     }
 
     private FileStream AcquireFileLock()
@@ -281,7 +286,8 @@ public sealed class FileExecutionArtifactIngressReceiptLedger
                 !string.Equals(item.NoticeId, receipt.NoticeId, StringComparison.Ordinal) ||
                 !string.Equals(item.IdempotencyKey, receipt.IdempotencyKey, StringComparison.Ordinal) ||
                 !string.Equals(receipt.Contract, ExecutionArtifactReadyNoticeClient.Contract, StringComparison.Ordinal) ||
-                receipt.Outcome is not ("accepted" or "duplicate"))
+                receipt.Outcome is not ("accepted" or "duplicate") ||
+                receipt.AcceptedAt == default)
                 throw new InvalidDataException("FSM_Execution receipt ledger identity or integrity validation failed.");
             records.Add(item);
         }
