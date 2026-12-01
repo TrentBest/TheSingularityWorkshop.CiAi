@@ -234,7 +234,7 @@ try
             });
         Directory.CreateDirectory("artifacts");
         await File.WriteAllTextAsync(
-            "artifacts/commit-observation.workflow-evidence-v1.json",
+            "artifacts/commit-observation.workflow-evidence.json",
             workflowEvidence.ToJson());
         var requiredJob = requiredJobCollection.Jobs.Single(job =>
             job.RunId == sourceRunId && job.RunAttempt == sourceRunAttempt &&
@@ -284,7 +284,7 @@ try
 
     var report = new
     {
-        schema = "ciai.commit-observation.v1",
+        schema = "ciai.commit-observation",
         reportType = "read-only-workflow-observation",
         observerProfile = observerProfile.Id,
         repository,
