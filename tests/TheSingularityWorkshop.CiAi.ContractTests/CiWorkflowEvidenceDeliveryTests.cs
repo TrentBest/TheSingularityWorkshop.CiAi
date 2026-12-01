@@ -286,7 +286,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
             !evidenceReceiptLedger.ReadAcknowledgedDeliveryIds().Contains(mismatchedDelivery.DeliveryId),
             "a notice receipt with a mismatched artifact digest incorrectly acknowledged evidence");
 
-        return 7;
+        return 10;
     }
 
     private static ArtifactManifest CreateManifest(
