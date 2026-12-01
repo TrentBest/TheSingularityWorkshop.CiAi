@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Host-owned publisher for the exact canonical ciai.workflow-evidence.v1 UTF-8 packet.
+/// Host-owned publisher for the exact canonical initial ciai.workflow-evidence UTF-8 packet.
 /// The publisher must persist immutable bytes and return their provider manifest.
 /// </summary>
 public interface ICiWorkflowEvidenceArtifactPublisher
@@ -15,7 +15,7 @@ public interface ICiWorkflowEvidenceArtifactPublisher
 }
 
 /// <summary>
-/// Publishes a durable v1 evidence-outbox entry and enqueues a metadata-only FSM_Execution
+/// Publishes a durable evidence-outbox entry and enqueues a metadata-only FSM_Execution
 /// ready notice. Workflow evidence and test-result diagnostics remain separate artifacts.
 /// </summary>
 public sealed class CiWorkflowEvidenceExecutionNoticeEnqueuer
@@ -51,9 +51,8 @@ public sealed class CiWorkflowEvidenceExecutionNoticeEnqueuer
             throw new ArgumentException("Notice timestamp is required.", nameof(notifiedAt));
 
         var packet = delivery.Packet;
-        if (!string.Equals(packet.Schema, CiWorkflowEvidencePacket.CurrentSchema, StringComparison.Ordinal) ||
-            packet.ContractVersion != CiWorkflowEvidencePacket.CurrentContractVersion)
-            throw new InvalidDataException("Only canonical ciai.workflow-evidence.v1 packets can be published.");
+        if (!string.Equals(packet.Schema, CiWorkflowEvidencePacket.CurrentSchema, StringComparison.Ordinal))
+            throw new InvalidDataException("Only the canonical ciai.workflow-evidence packet can be published.");
 
         var bytes = System.Text.Encoding.UTF8.GetBytes(delivery.Payload);
         var digest = SHA256.HashData(bytes);
