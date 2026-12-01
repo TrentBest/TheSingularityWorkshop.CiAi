@@ -199,14 +199,122 @@ internal static class CiWorkflowEvidenceDeliveryTests
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:11:00Z"), "not.allowed"));
 
-            Console.WriteLine("PASS: 30 CI workflow evidence initial delivery and receipt checks.");
-            return 30;
+            var reconciliationChecks = RunReceiptReconciliation(root);
+            Console.WriteLine($"PASS: {30 + reconciliationChecks} CI workflow evidence initial delivery and receipt checks.");
+            return 30 + reconciliationChecks;
         }
         finally
         {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
     }
+
+    private static int RunReceiptReconciliation(string root)
+    {
+        var reconciliationRoot = Path.Combine(root, "receipt-reconciliation");
+        Directory.CreateDirectory(reconciliationRoot);
+        var evidenceOutbox = new FileCiWorkflowEvidenceOutbox(Path.Combine(reconciliationRoot, "evidence.jsonl"));
+        var evidenceReceiptLedger = new FileCiWorkflowEvidenceReceiptLedger(
+            Path.Combine(reconciliationRoot, "evidence-receipts.jsonl"));
+        var noticeOutbox = new FileExecutionArtifactReadyNoticeOutbox(
+            Path.Combine(reconciliationRoot, "notices.jsonl"));
+        var ingressReceiptLedger = new FileExecutionArtifactIngressReceiptLedger(
+            Path.Combine(reconciliationRoot, "ingress-receipts.jsonl"));
+
+        var delivery = new CiWorkflowEvidenceDelivery(
+            new CiAiArtifactDeliveryIdentity("reconcile-request-1", "reconcile-operation-1", "reconcile-key-1"),
+            CreatePacket(runId: 42));
+        Assert(evidenceOutbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
+            "receipt reconciliation evidence delivery was not durably enqueued");
+
+        var createdAt = DateTimeOffset.Parse("2026-10-31T01:10:00Z");
+        var expiresAt = createdAt.AddDays(1);
+        var manifest = CreateManifest(delivery, createdAt, expiresAt, delivery.PayloadSha256);
+        var notice = new ArtifactReadyNotice(
+            ArtifactReadyNotice.SupportedContractVersion,
+            "notice-reconcile-1", "execution-production", manifest, createdAt.AddMinutes(1));
+        var noticeDelivery = new ExecutionArtifactReadyNoticeDelivery(notice);
+        Assert(noticeOutbox.Enqueue(noticeDelivery) == ExecutionArtifactNoticeEnqueueOutcome.Enqueued,
+            "receipt reconciliation notice was not durably enqueued");
+
+        var remoteReceipt = new ExecutionArtifactIngressReceipt(
+            ExecutionArtifactReadyNoticeClient.Contract, "ingress-receipt-1", notice.NoticeId,
+            delivery.IdempotencyKey, "accepted", createdAt.AddMinutes(2));
+        Assert(ingressReceiptLedger.Record(remoteReceipt, noticeDelivery) ==
+            ExecutionArtifactIngressReceiptRecordOutcome.Recorded,
+            "authenticated notice receipt was not durably recorded before capability reconciliation");
+
+        // Simulate process restart: a fresh coordinator discovers the already-persisted
+        // remote receipt and closes the remote-accept/local-ack crash window.
+        var restarted = new CiWorkflowEvidenceReceiptReconciliationCoordinator(
+            new FileCiWorkflowEvidenceOutbox(Path.Combine(reconciliationRoot, "evidence.jsonl")),
+            new FileCiWorkflowEvidenceReceiptLedger(Path.Combine(reconciliationRoot, "evidence-receipts.jsonl")),
+            new FileExecutionArtifactReadyNoticeOutbox(Path.Combine(reconciliationRoot, "notices.jsonl")),
+            new FileExecutionArtifactIngressReceiptLedger(Path.Combine(reconciliationRoot, "ingress-receipts.jsonl")));
+        var reconciled = restarted.Reconcile(RequiredChecks);
+        Assert(reconciled.AcknowledgementsRecorded == 1 &&
+            evidenceReceiptLedger.ReadAcknowledgedDeliveryIds().Contains(delivery.DeliveryId),
+            "restart reconciliation did not persist the exact evidence delivery acknowledgement");
+        Assert(evidenceOutbox.ReadPending(RequiredChecks, evidenceReceiptLedger.ReadAcknowledgedDeliveryIds()).Count == 0,
+            "accepted notice receipt did not suppress the exact evidence outbox delivery");
+
+        var replayed = restarted.Reconcile(RequiredChecks);
+        Assert(replayed.DuplicateAcknowledgements == 1,
+            "reconciling the same persisted remote receipt was not idempotent");
+
+        var mismatchedDelivery = new CiWorkflowEvidenceDelivery(
+            new CiAiArtifactDeliveryIdentity("reconcile-request-mismatch", "reconcile-operation-mismatch", "reconcile-key-mismatch"),
+            CreatePacket(runId: 43));
+        Assert(evidenceOutbox.Enqueue(mismatchedDelivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
+            "mismatched-digest evidence delivery was not enqueued for the negative test");
+        var mismatchedManifest = CreateManifest(
+            mismatchedDelivery, createdAt, expiresAt, new string('0', 64));
+        var mismatchedNotice = new ArtifactReadyNotice(
+            ArtifactReadyNotice.SupportedContractVersion,
+            "notice-reconcile-mismatch", "execution-production", mismatchedManifest, createdAt.AddMinutes(1));
+        var mismatchedNoticeDelivery = new ExecutionArtifactReadyNoticeDelivery(mismatchedNotice);
+        Assert(noticeOutbox.Enqueue(mismatchedNoticeDelivery) == ExecutionArtifactNoticeEnqueueOutcome.Enqueued,
+            "mismatched-digest notice was not enqueued for the negative test");
+        Assert(ingressReceiptLedger.Record(new ExecutionArtifactIngressReceipt(
+            ExecutionArtifactReadyNoticeClient.Contract, "ingress-receipt-mismatch",
+            mismatchedNotice.NoticeId, mismatchedDelivery.IdempotencyKey, "accepted",
+            createdAt.AddMinutes(2)), mismatchedNoticeDelivery) == ExecutionArtifactIngressReceiptRecordOutcome.Recorded,
+            "mismatched-digest notice receipt was not recorded by the generic authenticated ledger");
+
+        var mismatchResult = restarted.Reconcile(RequiredChecks);
+        Assert(mismatchResult.Conflicts == 1 &&
+            !evidenceReceiptLedger.ReadAcknowledgedDeliveryIds().Contains(mismatchedDelivery.DeliveryId),
+            "a notice receipt with a mismatched artifact digest incorrectly acknowledged evidence");
+
+        return 7;
+    }
+
+    private static ArtifactManifest CreateManifest(
+        CiWorkflowEvidenceDelivery delivery,
+        DateTimeOffset createdAt,
+        DateTimeOffset expiresAt,
+        string digest) =>
+        new(
+            delivery.DeliveryId,
+            delivery.OperationId,
+            delivery.IdempotencyKey,
+            delivery.Packet.ObservedRun.Repository,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            delivery.Packet.Provenance.WorkflowSha,
+            "workflow-evidence-" + delivery.Packet.ObservedRun.RunId,
+            "artifact-1",
+            delivery.Packet.CandidateSha,
+            "SHA-256",
+            digest,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType,
+            Encoding.UTF8.GetByteCount(delivery.Payload),
+            new Uri("https://artifacts.example.test/workflow-evidence"),
+            createdAt,
+            expiresAt,
+            "ci-evidence",
+            "execution-production",
+            delivery.Packet.ObservedRun.RunId);
 
     private static CiWorkflowEvidencePacket CreatePacket(long runId = 42, string workflowName = "CI")
     {
