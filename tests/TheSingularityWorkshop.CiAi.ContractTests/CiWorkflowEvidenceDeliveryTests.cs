@@ -9,48 +9,48 @@ internal static class CiWorkflowEvidenceDeliveryTests
         { new("build", "build") };
     public static int Run()
     {
-        var root = Path.Combine(Path.GetTempPath(), "ciai-v1-delivery-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "ciai-initial-delivery-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
             var packet = CreatePacket();
             var identity = new CiAiArtifactDeliveryIdentity(
-                "v1-delivery-1", "operation-1", "idempotency-1");
+                "initial-delivery-1", "operation-1", "idempotency-1");
             var delivery = new CiWorkflowEvidenceDelivery(identity, packet);
             Assert(delivery.DeliveryId == identity.RequestId &&
                 delivery.OperationId == identity.OperationId &&
                 delivery.IdempotencyKey == identity.DeriveIdempotencyKey(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId),
-                "v1 delivery did not preserve the host-persisted dispatch identity");
+                "initial delivery did not preserve the host-persisted dispatch identity");
             Assert(new CiWorkflowEvidenceDelivery(
-                new CiAiArtifactDeliveryIdentity("v1-delivery-1", "operation-1", "idempotency-1"),
+                new CiAiArtifactDeliveryIdentity("initial-delivery-1", "operation-1", "idempotency-1"),
                 packet).IdempotencyKey == delivery.IdempotencyKey,
                 "same dispatch idempotency identity was not preserved across delivery projections");
-            var outboxPath = Path.Combine(root, "v1-outbox.jsonl");
+            var outboxPath = Path.Combine(root, "initial-outbox.jsonl");
             var outbox = new FileCiWorkflowEvidenceOutbox(outboxPath);
             Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
-                "first v1 enqueue was not persisted");
+                "first initial enqueue was not persisted");
             Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Duplicate,
-                "identical v1 delivery retry was not deduplicated");
+                "identical initial delivery retry was not deduplicated");
             var separateRequest = new CiWorkflowEvidenceDelivery(
-                new CiAiArtifactDeliveryIdentity("v1-delivery-alias", "operation-1", "idempotency-1"), packet);
+                new CiAiArtifactDeliveryIdentity("initial-delivery-alias", "operation-1", "idempotency-1"), packet);
             Assert(separateRequest.IdempotencyKey != delivery.IdempotencyKey &&
                 outbox.Enqueue(separateRequest) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
                 "distinct persisted request identities incorrectly shared a capability idempotency key");
 
-            var replay = new FileCiWorkflowEvidenceOutbox(Path.Combine(root, "v1-outbox.jsonl")).ReadPending(RequiredChecks);
+            var replay = new FileCiWorkflowEvidenceOutbox(Path.Combine(root, "initial-outbox.jsonl")).ReadPending(RequiredChecks);
             Assert(replay.Count == 2 && replay[0].PayloadSha256 == delivery.PayloadSha256 &&
                 replay[0].IdempotencyKey == delivery.IdempotencyKey,
-                "v1 outbox did not replay the exact payload and provenance identity");
+                "initial outbox did not replay the exact payload and provenance identity");
             Assert(!replay[0].Packet.WorkflowDefinitionTrusted && !replay[0].Packet.IsSuccessful,
-                "v1 durable reload improperly restored host workflow trust");
+                "initial durable reload improperly restored host workflow trust");
 
             var persistedOutbox = File.ReadAllText(outboxPath);
-            var invalidKeyPath = Path.Combine(root, "v1-outbox-uppercase.jsonl");
+            var invalidKeyPath = Path.Combine(root, "initial-outbox-uppercase.jsonl");
             File.WriteAllText(invalidKeyPath, persistedOutbox.Replace(
                 delivery.IdempotencyKey, "invalid key", StringComparison.Ordinal));
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceOutbox(invalidKeyPath).ReadPending(RequiredChecks));
-            var nullKeyPath = Path.Combine(root, "v1-outbox-null-key.jsonl");
+            var nullKeyPath = Path.Combine(root, "initial-outbox-null-key.jsonl");
             File.WriteAllText(nullKeyPath, persistedOutbox.Replace(
                 "\"IdempotencyKey\":\"" + delivery.IdempotencyKey + "\"",
                 "\"IdempotencyKey\":null", StringComparison.Ordinal));
@@ -62,43 +62,43 @@ internal static class CiWorkflowEvidenceDeliveryTests
             Assert(outbox.Enqueue(conflict) == CiWorkflowEvidenceEnqueueOutcome.Conflict,
                 "changed payload for the same workflow/checkout attempt did not conflict");
 
-            var ledgerPath = Path.Combine(root, "v1-receipts.jsonl");
+            var ledgerPath = Path.Combine(root, "initial-receipts.jsonl");
             var ledger = new FileCiWorkflowEvidenceReceiptLedger(ledgerPath);
             var accepted = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:00:00Z"));
             Assert(ledger.Record(accepted, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
-                "matching v1 acceptance receipt was not recorded");
+                "matching initial acceptance receipt was not recorded");
             Assert(ledger.Record(accepted, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Duplicate,
-                "identical v1 receipt retry was not idempotent");
+                "identical initial receipt retry was not idempotent");
             Assert(ledger.ReadAcknowledgedDeliveryIds().Contains(delivery.DeliveryId),
-                "accepted v1 receipt did not acknowledge the exact delivery");
-            var pendingAfterAcceptance = new FileCiWorkflowEvidenceOutbox(Path.Combine(root, "v1-outbox.jsonl"))
+                "accepted initial receipt did not acknowledge the exact delivery");
+            var pendingAfterAcceptance = new FileCiWorkflowEvidenceOutbox(Path.Combine(root, "initial-outbox.jsonl"))
                 .ReadPending(RequiredChecks, ledger.ReadAcknowledgedDeliveryIds());
             Assert(pendingAfterAcceptance.Count == 1 &&
                 pendingAfterAcceptance[0].DeliveryId == separateRequest.DeliveryId,
-                "accepted v1 receipt did not suppress only its exact delivery while preserving the unacknowledged request");
+                "accepted initial receipt did not suppress only its exact delivery while preserving the unacknowledged request");
 
             var rejectedDelivery = new CiWorkflowEvidenceDelivery(
-                new CiAiArtifactDeliveryIdentity("v1-delivery-rejected", "operation-rejected", "idempotency-rejected"),
+                new CiAiArtifactDeliveryIdentity("initial-delivery-rejected", "operation-rejected", "idempotency-rejected"),
                 CreatePacket(runId: 43));
             var rejected = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-2", rejectedDelivery.DeliveryId, rejectedDelivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-2", rejectedDelivery.DeliveryId, rejectedDelivery.IdempotencyKey,
                 rejectedDelivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Rejected,
                 DateTimeOffset.Parse("2026-10-31T02:01:00Z"), "policy.incomplete");
             Assert(ledger.Record(rejected, rejectedDelivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
-                "v1 rejection receipt was not durably recorded");
+                "initial rejection receipt was not durably recorded");
             Assert(!ledger.ReadAcknowledgedDeliveryIds().Contains(rejectedDelivery.DeliveryId),
-                "v1 rejection incorrectly acknowledged and suppressed replay");
+                "initial rejection incorrectly acknowledged and suppressed replay");
 
             // Reload must fail closed if a damaged journal contains two distinct terminal
             // acceptances for the same delivery, even if each individual receipt is valid.
-            var conflictingLedgerPath = Path.Combine(root, "v1-receipts-conflicting.jsonl");
+            var conflictingLedgerPath = Path.Combine(root, "initial-receipts-conflicting.jsonl");
             File.Copy(ledgerPath, conflictingLedgerPath);
             var conflictingReceiptJson = JsonSerializer.Serialize(new
             {
-                contractVersion = 1,
+                schema = CiWorkflowEvidenceRemoteReceipt.CurrentSchema,
                 remoteReceiptId = "remote-receipt-forged-second-acceptance",
                 deliveryId = delivery.DeliveryId,
                 idempotencyKey = delivery.IdempotencyKey,
@@ -118,21 +118,21 @@ internal static class CiWorkflowEvidenceDeliveryTests
                 new FileCiWorkflowEvidenceReceiptLedger(conflictingLedgerPath).ReadAcknowledgedDeliveryIds());
             AssertThrows<ArgumentException>(() => ledger.Record(
                 new CiWorkflowEvidenceRemoteReceipt(
-                    1, "remote-receipt-3", delivery.DeliveryId, delivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-3", delivery.DeliveryId, delivery.IdempotencyKey,
                     new string('0', 64), CiWorkflowEvidenceReceiptOutcome.Accepted,
                     DateTimeOffset.Parse("2026-10-31T02:02:00Z")), delivery));
             AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-invalid-key", delivery.DeliveryId, "invalid key",
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-invalid-key", delivery.DeliveryId, "invalid key",
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:03:00Z")));
             AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-overlong-key", delivery.DeliveryId,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-overlong-key", delivery.DeliveryId,
                 new string('x', 129), delivery.PayloadSha256,
                 CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:04:00Z")));
 
             var receiptIdentityConflict = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:06:00Z"));
             Assert(ledger.Record(receiptIdentityConflict, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Conflict,
@@ -141,7 +141,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
                 "receipt ledger did not reload both accepted and rejected receipt records");
 
             var mismatch = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-mismatch", "different-delivery", delivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-mismatch", "different-delivery", delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:07:00Z"));
             Assert(mismatch.VerifyAgainst(delivery).Contains("deliveryId.mismatch"),
@@ -149,10 +149,10 @@ internal static class CiWorkflowEvidenceDeliveryTests
             AssertThrows<ArgumentException>(() => ledger.Record(mismatch, delivery));
 
             var rejectionThenAcceptance = new CiWorkflowEvidenceDelivery(
-                new CiAiArtifactDeliveryIdentity("v1-delivery-rejection-retry", "operation-rejection-retry", "idempotency-rejection-retry"),
+                new CiAiArtifactDeliveryIdentity("initial-delivery-rejection-retry", "operation-rejection-retry", "idempotency-rejection-retry"),
                 CreatePacket(runId: 44));
             var firstRejection = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-rejection-retry", rejectionThenAcceptance.DeliveryId,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-rejection-retry", rejectionThenAcceptance.DeliveryId,
                 rejectionThenAcceptance.IdempotencyKey, rejectionThenAcceptance.PayloadSha256,
                 CiWorkflowEvidenceReceiptOutcome.Rejected, DateTimeOffset.Parse("2026-10-31T02:08:00Z"),
                 "policy.retryable");
@@ -161,7 +161,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
             Assert(ledger.Record(firstRejection, rejectionThenAcceptance) == CiWorkflowEvidenceReceiptRecordOutcome.Duplicate,
                 "identical rejection retry was not idempotent");
             var laterAcceptance = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-later-acceptance", rejectionThenAcceptance.DeliveryId,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-later-acceptance", rejectionThenAcceptance.DeliveryId,
                 rejectionThenAcceptance.IdempotencyKey, rejectionThenAcceptance.PayloadSha256,
                 CiWorkflowEvidenceReceiptOutcome.Accepted, DateTimeOffset.Parse("2026-10-31T02:09:00Z"));
             Assert(ledger.Record(laterAcceptance, rejectionThenAcceptance) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
@@ -169,37 +169,37 @@ internal static class CiWorkflowEvidenceDeliveryTests
             Assert(ledger.ReadAcknowledgedDeliveryIds().Contains(rejectionThenAcceptance.DeliveryId),
                 "later acceptance after rejection did not acknowledge the delivery");
 
-            var blankLineLedgerPath = Path.Combine(root, "v1-receipts-blank-line.jsonl");
+            var blankLineLedgerPath = Path.Combine(root, "initial-receipts-blank-line.jsonl");
             File.WriteAllText(blankLineLedgerPath, File.ReadAllText(ledgerPath) + "\n");
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceReceiptLedger(blankLineLedgerPath).ReadReceipts());
 
-            var invalidUtf8LedgerPath = Path.Combine(root, "v1-receipts-invalid-utf8.jsonl");
+            var invalidUtf8LedgerPath = Path.Combine(root, "initial-receipts-invalid-utf8.jsonl");
             var validLedgerBytes = File.ReadAllBytes(ledgerPath);
             File.WriteAllBytes(invalidUtf8LedgerPath, validLedgerBytes[..^1].Concat(new byte[] { 0xFF, (byte)'\n' }).ToArray());
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceReceiptLedger(invalidUtf8LedgerPath).ReadReceipts());
 
-            var tornLedgerPath = Path.Combine(root, "v1-receipts-torn.jsonl");
+            var tornLedgerPath = Path.Combine(root, "initial-receipts-torn.jsonl");
             File.WriteAllText(tornLedgerPath, File.ReadAllText(ledgerPath).TrimEnd() + "{");
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceReceiptLedger(tornLedgerPath).ReadReceipts());
-            var duplicateReceiptIdPath = Path.Combine(root, "v1-receipts-duplicate-id.jsonl");
+            var duplicateReceiptIdPath = Path.Combine(root, "initial-receipts-duplicate-id.jsonl");
             var validReceiptRecord = File.ReadLines(ledgerPath).First();
             File.WriteAllText(duplicateReceiptIdPath, validReceiptRecord + "\n" + validReceiptRecord + "\n");
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceReceiptLedger(duplicateReceiptIdPath).ReadReceipts());
 
             AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-rejection-without-code", delivery.DeliveryId, delivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-rejection-without-code", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Rejected,
                 DateTimeOffset.Parse("2026-10-31T02:10:00Z")));
             AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-receipt-accepted-with-code", delivery.DeliveryId, delivery.IdempotencyKey,
+                CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-accepted-with-code", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:11:00Z"), "not.allowed"));
 
-            Console.WriteLine("PASS: 30 CI workflow evidence v1 delivery and receipt checks.");
+            Console.WriteLine("PASS: 30 CI workflow evidence initial delivery and receipt checks.");
             return 30;
         }
         finally
