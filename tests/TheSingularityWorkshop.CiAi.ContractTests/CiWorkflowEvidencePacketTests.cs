@@ -22,18 +22,21 @@ internal static class CiWorkflowEvidencePacketTests
         };
         var trusted = CiWorkflowEvidencePacket.FromValidatedProvenance(
             CreateObservedRun(), provenance, workflowDefinitionTrusted: true, requiredCheckBindings);
-        Assert(trusted.ContractVersion == 1 && trusted.Schema == CiWorkflowEvidencePacket.CurrentSchema,
-            "v1 contract identity was not emitted");
+        Assert(trusted.Schema == CiWorkflowEvidencePacket.CurrentSchema,
+            "initial contract identity was not emitted");
         Assert(trusted.Provenance.WorkflowSha == WorkflowSha &&
             trusted.Provenance.EventSha == EventSha &&
             trusted.Provenance.CheckoutSha == CheckoutSha &&
             trusted.CandidateSha == CheckoutSha && trusted.CheckoutVerified && trusted.IsSuccessful &&
             trusted.RequiredChecks.Single().State == "observed",
-            "v1 did not preserve independent workflow, event, checkout, and required-check identities");
+            "initial did not preserve independent workflow, event, checkout, and required-check identities");
 
         var serialized = trusted.ToJson();
         using (var document = System.Text.Json.JsonDocument.Parse(serialized))
         {
+            Assert(!document.RootElement.TryGetProperty("contractVersion", out _) &&
+                document.RootElement.GetProperty("schema").GetString() == CiWorkflowEvidencePacket.CurrentSchema,
+                "initial envelope emitted a numbered contract marker or wrong schema identity");
             var observedRun = document.RootElement.GetProperty("observedRun");
             Assert(!observedRun.TryGetProperty("schema", out _) &&
                 !observedRun.TryGetProperty("contractVersion", out _),
@@ -41,7 +44,7 @@ internal static class CiWorkflowEvidencePacketTests
             Assert(observedRun.TryGetProperty("jobs", out _) &&
                 observedRun.TryGetProperty("runId", out _) &&
                 document.RootElement.TryGetProperty("requiredChecks", out _),
-                "canonical v1 envelope omitted raw observations or registered required checks");
+                "canonical initial envelope omitted raw observations or registered required checks");
         }
         var serializedBytes = Encoding.UTF8.GetBytes(serialized);
         var packetDigest = Convert.ToHexString(SHA256.HashData(serializedBytes));
@@ -72,7 +75,7 @@ internal static class CiWorkflowEvidencePacketTests
         Assert(roundTrip.IsSuccessful && roundTrip.Provenance.WorkflowSha == WorkflowSha &&
             roundTrip.CandidateSha == CheckoutSha && roundTrip.PullRequestIdentityVerified &&
             roundTrip.RequiredChecks.SequenceEqual(trusted.RequiredChecks),
-            "v1 durable round-trip lost host-issued trust, PR identity, or required-check observations");
+            "initial durable round-trip lost host-issued trust, PR identity, or required-check observations");
 
         var (runCollection, jobCollection) = CreateCollections();
         var factoryPacket = CiWorkflowEvidencePacket.FromCollections(
@@ -84,7 +87,7 @@ internal static class CiWorkflowEvidencePacketTests
                 EventSha, new[] { ProviderHeadSha, "dddddddddddddddddddddddddddddddddddddddd" }));
         Assert(factoryPacket.IsSuccessful && factoryPacket.Provenance.WorkflowSha == WorkflowSha &&
             factoryPacket.RequiredChecks.Single().State == "observed",
-            "v1 collection factory did not preserve workflow provenance and registered required checks");
+            "initial collection factory did not preserve workflow provenance and registered required checks");
 
         var reloadedWithoutTrust = CiWorkflowEvidencePacket.FromJson(
             factoryPacket.ToJson(indented: false), "TrentBest/CiAi", 42, 2,
@@ -92,7 +95,7 @@ internal static class CiWorkflowEvidencePacketTests
         Assert(!reloadedWithoutTrust.IsSuccessful &&
             !reloadedWithoutTrust.WorkflowDefinitionTrusted &&
             reloadedWithoutTrust.RequiredChecks.SequenceEqual(factoryPacket.RequiredChecks),
-            "durable v1 reload restored workflow trust or changed required-check observations");
+            "durable initial reload restored workflow trust or changed required-check observations");
 
         var missingRequiredCheck = CiWorkflowEvidencePacket.FromValidatedProvenance(
             CreateObservedRun(), provenance, workflowDefinitionTrusted: false,
@@ -100,7 +103,7 @@ internal static class CiWorkflowEvidencePacketTests
         Assert(!missingRequiredCheck.EvidenceComplete && !missingRequiredCheck.IsSuccessful &&
             missingRequiredCheck.RequiredChecks.Single().State == "missing" &&
             missingRequiredCheck.BlockingReasons.Contains("required-check.missing"),
-            "v1 missing required-check evidence did not fail closed");
+            "initial missing required-check evidence did not fail closed");
 
         var actionableFailure = CiWorkflowEvidencePacket.FromValidatedProvenance(
             CreateObservedRun(runConclusion: CiRunConclusion.Failure, jobConclusion: "failure"),
@@ -117,7 +120,7 @@ internal static class CiWorkflowEvidencePacketTests
             nonActionableFailure.BlockingReasons.Contains("required-check.non-success"),
             "non-test infrastructure failure was incorrectly classified as actionable diagnostics");
 
-        var outboxDirectory = Path.Combine(Path.GetTempPath(), "ciai-v1-outbox-" + Guid.NewGuid().ToString("N"));
+        var outboxDirectory = Path.Combine(Path.GetTempPath(), "ciai-initial-outbox-" + Guid.NewGuid().ToString("N"));
         try
         {
             var outbox = new FileCiWorkflowEvidenceOutbox(Path.Combine(outboxDirectory, "evidence.jsonl"));
@@ -127,12 +130,12 @@ internal static class CiWorkflowEvidencePacketTests
                 factoryPacket);
             Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued &&
                 outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Duplicate,
-                "v1 outbox did not durably deduplicate the exact delivery");
+                "initial outbox did not durably deduplicate the exact delivery");
             var pending = outbox.ReadPending(requiredCheckBindings);
             Assert(pending.Count == 1 && !pending[0].Packet.WorkflowDefinitionTrusted &&
                 pending[0].Packet.RequiredChecks.SequenceEqual(factoryPacket.RequiredChecks) &&
                 outbox.ReadPending(requiredCheckBindings, new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
-                "v1 outbox reload restored trust, lost required checks, or ignored acknowledgement filtering");
+                "initial outbox reload restored trust, lost required checks, or ignored acknowledgement filtering");
         }
         finally
         {
@@ -244,7 +247,7 @@ internal static class CiWorkflowEvidencePacketTests
         Assert(!mismatchedCheckoutPacket.CheckoutVerified && !mismatchedCheckoutPacket.IsSuccessful,
             "mismatched PR checkout SHA was not retained as non-actionable evidence");
 
-        Console.WriteLine("PASS: 24 CI workflow evidence packet v1 contract checks.");
+        Console.WriteLine("PASS: 24 CI workflow evidence packet initial contract checks.");
         return 24;
     }
 
