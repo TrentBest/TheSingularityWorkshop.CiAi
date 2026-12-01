@@ -189,7 +189,7 @@ public sealed class FileExecutionArtifactIngressReceiptLedger
             string.IsNullOrWhiteSpace(receipt.ReceiptId) || receipt.ReceiptId.Length > 200 ||
             receipt.ReceiptId.Any(char.IsControl) ||
             receipt.Outcome is not ("accepted" or "duplicate") ||
-            receipt.AcceptedAt < delivery.Notice.NotifiedAt ||
+            receipt.AcceptedAt < delivery.Notice.Manifest.CreatedAt ||
             receipt.AcceptedAt >= delivery.Notice.Manifest.ExpiresAt)
             throw new ArgumentException("FSM_Execution receipt does not match the exact durable notice delivery.", nameof(receipt));
 
