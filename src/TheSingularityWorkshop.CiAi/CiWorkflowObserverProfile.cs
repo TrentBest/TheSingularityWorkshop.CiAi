@@ -103,7 +103,7 @@ public sealed record CiWorkflowObserverProfile
         "contract");
 
     public static CiWorkflowObserverProfile RaWWar { get; } = new(
-        "rawwar-contracts-v1",
+        "rawwar-contracts",
         ".github/workflows/build.yml",
         "rawwar-workflow-provenance-{runId}-{attempt}",
         "rawwar-contract-results-{runId}-{attempt}",
@@ -114,7 +114,7 @@ public sealed record CiWorkflowObserverProfile
         "build-and-contracts");
 
     public static CiWorkflowObserverProfile AnyApp { get; } = new(
-        "anyapp-development-v1",
+        "anyapp-development",
         ".github/workflows/dotnet.yml",
         "ciai-workflow-provenance-{runId}-{attempt}",
         "ciai-test-results-{runId}-{attempt}-build",
@@ -130,8 +130,8 @@ public sealed record CiWorkflowObserverProfile
         return id switch
         {
             "ciai-default" => CiAiDefault,
-            "rawwar-contracts-v1" => RaWWar,
-            "anyapp-development-v1" => AnyApp,
+            "rawwar-contracts" => RaWWar,
+            "anyapp-development" => AnyApp,
             _ => throw new InvalidDataException($"Unknown built-in CiAi observer profile '{id}'.")
         };
     }
