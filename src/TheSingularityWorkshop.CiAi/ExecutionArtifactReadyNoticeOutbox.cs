@@ -166,6 +166,10 @@ public enum ExecutionArtifactIngressReceiptRecordOutcome
 /// It verifies correlation to the exact persisted notice; it does not cryptographically authenticate
 /// a response. Callers must record only receipts returned by the authenticated HTTPS sender.
 /// </summary>
+public sealed record ExecutionArtifactIngressReceiptBinding(
+    ExecutionArtifactIngressReceipt Receipt,
+    string NoticePayloadSha256);
+
 public sealed class FileExecutionArtifactIngressReceiptLedger
 {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -219,12 +223,28 @@ public sealed class FileExecutionArtifactIngressReceiptLedger
         return new HashSet<string>(ReadRecords().Select(item => item.NoticeId), StringComparer.Ordinal);
     }
 
-    public IReadOnlyList<ExecutionArtifactIngressReceipt> ReadReceipts()
+    public IReadOnlyList<ExecutionArtifactIngressReceipt> ReadReceipts() =>
+        Array.AsReadOnly(ReadReceiptBindings().Select(binding => binding.Receipt).ToArray());
+
+    /// <summary>
+    /// Returns accepted receipts together with the exact persisted notice-payload digest they acknowledged.
+    /// This lets a higher-level capability reconcile its own artifact digest after a crash without
+    /// trusting receipt fields that were not bound by this ledger.
+    /// </summary>
+    public IReadOnlyList<ExecutionArtifactIngressReceiptBinding> ReadReceiptBindings()
     {
         using var fileLock = AcquireFileLock();
         return Array.AsReadOnly(ReadRecords().Select(item =>
-            JsonSerializer.Deserialize<ExecutionArtifactIngressReceipt>(item.ReceiptJson)
-            ?? throw new InvalidDataException("FSM_Execution receipt ledger contains an empty receipt.")).ToArray());
+        {
+            var receipt = JsonSerializer.Deserialize<ExecutionArtifactIngressReceipt>(item.ReceiptJson)
+                ?? throw new InvalidDataException("FSM_Execution receipt ledger contains an empty receipt.");
+            if (!string.Equals(item.ReceiptId, receipt.ReceiptId, StringComparison.Ordinal) ||
+                !string.Equals(item.NoticeId, receipt.NoticeId, StringComparison.Ordinal) ||
+                !string.Equals(item.IdempotencyKey, receipt.IdempotencyKey, StringComparison.Ordinal) ||
+                item.NoticeSha256.Length != 64 || !item.NoticeSha256.All(Uri.IsHexDigit))
+                throw new InvalidDataException("FSM_Execution receipt ledger binding does not match its receipt identity.");
+            return new ExecutionArtifactIngressReceiptBinding(receipt, item.NoticeSha256);
+        }).ToArray());
     }
 
     private static bool IsSameReceiptIdentity(
