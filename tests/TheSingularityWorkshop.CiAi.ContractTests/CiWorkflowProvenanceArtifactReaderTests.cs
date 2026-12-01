@@ -88,7 +88,7 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             WorkflowSha, "push", "refs/heads/development"));
 
         var raWWarArchive = Convert.FromBase64String(
-            "UEsDBBQACAAIAElPdV0AAAAAAAAAAAAAAAAYAAAAd29ya2Zsb3ctcHJvdmVuYW5jZS5qc29urZI9b9swEIZ3/QpCc2zxUxI9Jd26FgUyFvw4WUQkUqFIB0Hg/15IlRID9ZiFw+G9e54j+VEgVM6mh1GVJ1Qap9zxLcSXbghvhymGC3jlDRwvpHxYohGmMLsU4vsS/x3Bpx8wpyqq52cVt0z2P215Qpy3kmJBJW/2+lNKME6pPCGylnZUeUIfBUIroLs3uTqeXeqzrvaOudLZDfb4Pg6PEbq5mvIwVARXI8QzrCLLZv26lsVcGGE0Jh3RVIMSALRuSMsIlkrUHdQaW9BlgdB1FYML+PRl5dUIy6AF8ifCa4Y57YzN+PsktrZl1q8NtYssKnnUEJcbxA97rQdlbzJfUs4nOEeVXPCVyin4MIY8HyxcYAjTCD4dJjfB4Pxue2vMGsytpKLVbSskaxmBzpLOypbRRgoqmVRWaVZunddPIa1muCt0Q74DtNZyg7UwwLjlilBJdFO3lGtaiwYToxkFzupPYLGf/17N9GBeQk7/fafv/SHFtfgLUEsHCImv2YZ3AQAAOAMAAFBLAQItAxQACAAIAElPdV2Jr9mGdwEAADgDAAAYAAAAAAAAAAAAIACkgQAAAAB3b3JrZmxvdy1wcm92ZW5hbmNlLmpzb25QSwUGAAAAAAEAAQBGAAAAvQEAAAAA");
+            "UEsDBBQAAAAIAEUsgV0uMYhycAEAADQDAAAYAAAAd29ya2Zsb3ctcHJvdmVuYW5jZS5qc29urZLLTsMwEEX3/Yoq67bxM4lZATu2CIkl8mPSWiR2cGwqhPrvOCWBSnTJJlLGc+eea8/nar0uRn2AXhY360JbaXdHH17bzh+3Q/Dv4KTTUGymvgCDH2304WPqfQrg4j2MsQzy+VmGuSe5B5OPGWsEQZwIVi/1uxihH2I+xOfS4pMLn/n/bNBem1zu9jYekioXxViqZDuz++i726wZyyF1XYlR2UPYf8NOsQ7nTAYxrrlWCLdYEQWSA5Cqxg3FSEhetVApZEAVWXU6g0FOHX+pnOxhGjSZvAR4S5ls8ZiJ/w9ilk2zHmerBWRCSb2CMN0g2iy1A0hz0fMLZV2EfZDRelfKFL3zvU/j1uR4nR/6nHE72AE66xbaS2JaI2YE4Y1qGi5oBoXW4NaIhpJa5IelQhqpaDErTz9ASo5wFejC+YqhMYZppLgGygyTmAis6qohTJGK1whrRQkwWv0Yrpbv96vlJdavPsU/6/S/G7I6fQFQSwECFAMUAAAACABFLIFdLjGIcnABAAA0AwAAGAAAAAAAAAAAAAAAgAEAAAAAd29ya2Zsb3ctcHJvdmVuYW5jZS5qc29uUEsFBgAAAAABAAEARgAAAKYBAAAAAA==");
         var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
         var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
         var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
@@ -103,8 +103,8 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
                 {
                   "id": 14701779950,
                   "name": "rawwar-workflow-provenance-44892052947-1",
-                  "size_in_bytes": 537,
-                  "digest": "sha256:ee855a4bf0bb934d4baee8dd47e3c0419bd065dce6b2e986047e35542f29fe20",
+                  "size_in_bytes": 514,
+                  "digest": "sha256:0dde71a5589ef329283d7242bf167b5099660eed2c50b8ad21713a844d063555",
                   "expired": false,
                   "created_at": "2026-11-21T09:58:19Z",
                   "expires_at": "2099-12-31T00:00:00Z",
@@ -132,7 +132,7 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             raWWarEvidence.Provenance.PullRequest?.BaseSha == raWWarBase &&
             raWWarEvidence.PullRequestHeadBaseVerified &&
             raWWarEvidence.ProviderArtifact.ArtifactId == 14701779950,
-            "real raWWar PR provenance fixture did not preserve source, merge, and provider head/base identities");
+            "normalized raWWar PR provenance fixture did not preserve source, merge, and provider head/base identities");
 
         // A trusted workflow_dispatch may run from development while checking out a separate
         // candidate feature branch. Event ref and checkout ref are distinct provenance facts.
