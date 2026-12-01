@@ -6,15 +6,14 @@ using System.Text.Json.Serialization;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Canonical v1 evidence envelope. This contract requires a separately parsed,
+/// Canonical initial evidence envelope. This contract requires a separately parsed,
 /// repository/run/attempt-bound workflow provenance artifact. Raw provider run/job observations
 /// remain unversioned facts nested inside this single envelope; workflow/candidate identity is
 /// authoritative only in the separately validated provenance artifact.
 /// </summary>
 public sealed record CiWorkflowEvidencePacket
 {
-    public const int CurrentContractVersion = 1;
-    public const string CurrentSchema = "ciai.workflow-evidence.v1";
+    public const string CurrentSchema = "ciai.workflow-evidence";
 
     private CiWorkflowEvidencePacket(
         CiWorkflowRunEvidenceObservation observedRun,
@@ -35,13 +34,13 @@ public sealed record CiWorkflowEvidencePacket
     }
 
     /// <summary>
-    /// Creates v1 only from exact-run provenance already parsed by the trusted artifact retriever.
+    /// Creates initial only from exact-run provenance already parsed by the trusted artifact retriever.
     /// The host must set workflowDefinitionTrusted only after independently matching WorkflowRef
     /// and WorkflowSha against its protected control-plane policy. This flag is not a substitute
     /// for that host-side verification.
     /// </summary>
     /// <summary>
-    /// Builds v1 from the exact collected run/job attempt and a separately validated provenance
+    /// Builds initial from the exact collected run/job attempt and a separately validated provenance
     /// artifact. The caller must obtain provenance through the trusted provider artifact boundary
     /// and apply protected workflow-definition policy before setting the trust argument.
     /// </summary>
@@ -258,7 +257,7 @@ public sealed record CiWorkflowEvidencePacket
                 throw new InvalidDataException("Candidate checkout evidence does not match the independently recorded checkout ref and SHA.");
 
             // The internal job observation is used only to corroborate the named resolution and
-            // verification steps. The actual ref/SHA comes exclusively from the v1 provenance artifact.
+            // verification steps. The actual ref/SHA comes exclusively from the initial provenance artifact.
             checkoutVerified = observedRun.CandidateCheckoutVerified;
         }
         else
@@ -281,7 +280,6 @@ public sealed record CiWorkflowEvidencePacket
             observedRun, provenance, workflowDefinitionTrusted, checkoutVerified, requiredCheckObservations);
     }
 
-    public int ContractVersion => CurrentContractVersion;
     public string Schema => CurrentSchema;
     public CiWorkflowRunEvidenceObservation ObservedRun { get; }
     public CiWorkflowProvenanceRecord Provenance { get; }
@@ -346,7 +344,7 @@ public sealed record CiWorkflowEvidencePacket
     public IReadOnlyList<string> BlockingReasons { get; }
 
     /// <summary>
-    /// Serializes the v1 envelope without persisting the host's workflow-trust decision.
+    /// Serializes the initial envelope without persisting the host's workflow-trust decision.
     /// Trust must be re-evaluated by the host whenever the durable packet is reloaded.
     /// </summary>
     public string ToJson(bool indented = true)
@@ -376,7 +374,6 @@ public sealed record CiWorkflowEvidencePacket
         var observedRun = JsonSerializer.SerializeToElement(ObservedRun, ObservationJsonOptions);
         var envelope = new
         {
-            contractVersion = CurrentContractVersion,
             schema = CurrentSchema,
             observedRun,
             provenance,
@@ -397,7 +394,7 @@ public sealed record CiWorkflowEvidencePacket
     }
 
     /// <summary>
-    /// Reloads v1 evidence after revalidating the embedded provenance payload. The caller must
+    /// Reloads initial evidence after revalidating the embedded provenance payload. The caller must
     /// independently re-check protected workflow-definition policy and supply that result;
     /// the trust decision is deliberately not serialized as self-authenticating evidence.
     /// </summary>
@@ -421,7 +418,7 @@ public sealed record CiWorkflowEvidencePacket
         var actualPacketDigest = SHA256.HashData(jsonBytes);
         if (!CryptographicOperations.FixedTimeEquals(
             actualPacketDigest, Convert.FromHexString(expectedPacketSha256)))
-            throw new InvalidDataException("Evidence packet v1 content digest does not match the trusted durable-store value.");
+            throw new InvalidDataException("Evidence packet initial content digest does not match the trusted durable-store value.");
 
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -429,13 +426,10 @@ public sealed record CiWorkflowEvidencePacket
         ValidateKnownProperties(root,
             new HashSet<string>(StringComparer.Ordinal)
             {
-                "contractVersion", "schema", "observedRun", "provenance", "requiredChecks"
+                "schema", "observedRun", "provenance", "requiredChecks"
             },
-            "Evidence packet v1 envelope");
+            "Evidence packet initial envelope");
         if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty("contractVersion", out var version) ||
-            !version.TryGetInt32(out var parsedVersion) ||
-            parsedVersion != CurrentContractVersion ||
             !root.TryGetProperty("schema", out var schema) ||
             schema.ValueKind != JsonValueKind.String ||
             !string.Equals(schema.GetString(), CurrentSchema, StringComparison.Ordinal) ||
@@ -445,13 +439,13 @@ public sealed record CiWorkflowEvidencePacket
             provenanceElement.ValueKind != JsonValueKind.Object ||
             !root.TryGetProperty("requiredChecks", out var requiredChecksElement) ||
             requiredChecksElement.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("Evidence packet v1 contract version or schema is unsupported.");
+            throw new InvalidDataException("Evidence packet initial contract version or schema is unsupported.");
 
         ValidateProvenanceProperties(provenanceElement);
 
         var observedRun = JsonSerializer.Deserialize<CiWorkflowRunEvidenceObservation>(
             observedRunElement.GetRawText(), ObservationJsonOptions)
-            ?? throw new InvalidDataException("Evidence packet v1 observed-run data produced no observation.");
+            ?? throw new InvalidDataException("Evidence packet initial observed-run data produced no observation.");
         var provenanceBytes = JsonSerializer.SerializeToUtf8Bytes(provenanceElement);
         var provenance = CiWorkflowProvenanceRecord.ParseAndValidate(
             provenanceBytes,
@@ -462,9 +456,9 @@ public sealed record CiWorkflowEvidencePacket
 
         var serializedRequiredChecks = JsonSerializer.Deserialize<CiWorkflowRequiredCheckObservation[]>(
             requiredChecksElement.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new InvalidDataException("Evidence packet v1 required-check observations are invalid.");
+            ?? throw new InvalidDataException("Evidence packet initial required-check observations are invalid.");
         if (serializedRequiredChecks.Any(check => check is null))
-            throw new InvalidDataException("Evidence packet v1 contains a null required-check observation.");
+            throw new InvalidDataException("Evidence packet initial contains a null required-check observation.");
         foreach (var checkElement in requiredChecksElement.EnumerateArray())
             ValidateKnownProperties(checkElement,
                 new HashSet<string>(StringComparer.Ordinal)
@@ -472,17 +466,17 @@ public sealed record CiWorkflowEvidencePacket
                     "key", "jobName", "state", "jobId", "status", "conclusion",
                     "evidenceUrl", "startedAt", "completedAt"
                 },
-                "Evidence packet v1 required-check observation");
+                "Evidence packet initial required-check observation");
         var serializedBindings = serializedRequiredChecks.Select(check =>
             new CiWorkflowRequiredCheckBinding(check.Key, check.JobName)).ToArray();
         try { ValidateRequiredCheckBindings(serializedBindings); }
         catch (ArgumentException exception)
         {
-            throw new InvalidDataException("Evidence packet v1 contains invalid required-check identities.", exception);
+            throw new InvalidDataException("Evidence packet initial contains invalid required-check identities.", exception);
         }
         if (!trustedRequiredChecks.OrderBy(item => item.Key, StringComparer.Ordinal)
                 .SequenceEqual(serializedBindings.OrderBy(item => item.Key, StringComparer.Ordinal)))
-            throw new InvalidDataException("Evidence packet v1 required-check set does not match the trusted host registration.");
+            throw new InvalidDataException("Evidence packet initial required-check set does not match the trusted host registration.");
 
         var packet = FromValidatedProvenance(
             observedRun,
@@ -491,7 +485,7 @@ public sealed record CiWorkflowEvidencePacket
             trustedRequiredChecks,
             observedRun.CandidateCheckoutEvidence);
         if (!packet.RequiredChecks.SequenceEqual(serializedRequiredChecks))
-            throw new InvalidDataException("Evidence packet v1 required-check observations do not match provider-observed jobs.");
+            throw new InvalidDataException("Evidence packet initial required-check observations do not match provider-observed jobs.");
         return packet;
     }
 
@@ -535,7 +529,7 @@ public sealed record CiWorkflowEvidencePacket
             foreach (var property in element.EnumerateObject())
             {
                 if (!names.Add(property.Name))
-                    throw new InvalidDataException($"Evidence packet v1 contains duplicate property '{property.Name}'.");
+                    throw new InvalidDataException($"Evidence packet initial contains duplicate property '{property.Name}'.");
                 ValidateNoDuplicateProperties(property.Value);
             }
         }
@@ -550,7 +544,7 @@ public sealed record CiWorkflowEvidencePacket
     {
         foreach (var reason in ObservedRun.BlockingReasons)
         {
-            // the observation's candidate checkout bit is not authoritative for v1; replace it with
+            // the observation's candidate checkout bit is not authoritative for initial; replace it with
             // the independently checked provenance result below.
             if (!string.Equals(reason, "candidate.checkout-unverified", StringComparison.Ordinal))
                 yield return reason;
@@ -580,47 +574,47 @@ public sealed record CiWorkflowEvidencePacket
             {
                 "schema", "repository", "runId", "runAttempt", "workflow", "event", "checkout"
             },
-            "Evidence packet v1 provenance");
+            "Evidence packet initial provenance");
         if (!provenance.TryGetProperty("schema", out var schema) ||
             schema.ValueKind != JsonValueKind.String ||
             !string.Equals(schema.GetString(), CiWorkflowProvenanceRecord.CurrentSchema, StringComparison.Ordinal))
-            throw new InvalidDataException("Evidence packet v1 provenance schema is unsupported.");
+            throw new InvalidDataException("Evidence packet initial provenance schema is unsupported.");
 
         var workflow = RequiredObject(provenance, "workflow");
         ValidateKnownProperties(workflow, new HashSet<string>(StringComparer.Ordinal) { "ref", "sha" },
-            "Evidence packet v1 workflow definition");
+            "Evidence packet initial workflow definition");
         var eventElement = RequiredObject(provenance, "event");
         ValidateKnownProperties(eventElement,
             new HashSet<string>(StringComparer.Ordinal) { "name", "ref", "sha", "pullRequest" },
-            "Evidence packet v1 triggering event");
+            "Evidence packet initial triggering event");
         var checkout = RequiredObject(provenance, "checkout");
         ValidateKnownProperties(checkout, new HashSet<string>(StringComparer.Ordinal) { "ref", "sha" },
-            "Evidence packet v1 candidate checkout");
+            "Evidence packet initial candidate checkout");
 
         if (!eventElement.TryGetProperty("pullRequest", out var pullRequest))
-            throw new InvalidDataException("Evidence packet v1 event is missing its pull-request identity field.");
+            throw new InvalidDataException("Evidence packet initial event is missing its pull-request identity field.");
         if (pullRequest.ValueKind == JsonValueKind.Object)
         {
             ValidateKnownProperties(pullRequest,
                 new HashSet<string>(StringComparer.Ordinal) { "number", "head", "base" },
-                "Evidence packet v1 pull-request identity");
+                "Evidence packet initial pull-request identity");
             var head = RequiredObject(pullRequest, "head");
             var @base = RequiredObject(pullRequest, "base");
             ValidateKnownProperties(head, new HashSet<string>(StringComparer.Ordinal) { "ref", "sha" },
-                "Evidence packet v1 pull-request head");
+                "Evidence packet initial pull-request head");
             ValidateKnownProperties(@base, new HashSet<string>(StringComparer.Ordinal) { "ref", "sha" },
-                "Evidence packet v1 pull-request base");
+                "Evidence packet initial pull-request base");
         }
         else if (pullRequest.ValueKind != JsonValueKind.Null)
         {
-            throw new InvalidDataException("Evidence packet v1 pull-request identity must be an object or null.");
+            throw new InvalidDataException("Evidence packet initial pull-request identity must be an object or null.");
         }
     }
 
     private static JsonElement RequiredObject(JsonElement parent, string propertyName)
     {
         if (!parent.TryGetProperty(propertyName, out var value) || value.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException($"Evidence packet v1 provenance is missing object '{propertyName}'.");
+            throw new InvalidDataException($"Evidence packet initial provenance is missing object '{propertyName}'.");
         return value;
     }
 
@@ -675,13 +669,13 @@ public sealed record CiWorkflowEvidencePacket
     private static void ValidateRequiredCheckObservations(IReadOnlyList<CiWorkflowRequiredCheckObservation> checks)
     {
         if (checks.Any(check => check is null))
-            throw new InvalidDataException("Evidence packet v1 contains a null required-check observation.");
+            throw new InvalidDataException("Evidence packet initial contains a null required-check observation.");
         ValidateRequiredCheckBindings(checks.Select(check =>
             new CiWorkflowRequiredCheckBinding(check.Key, check.JobName)).ToArray());
         foreach (var check in checks)
         {
             if (check.State is not ("observed" or "missing" or "ambiguous"))
-                throw new InvalidDataException("Evidence packet v1 contains an unknown required-check observation state.");
+                throw new InvalidDataException("Evidence packet initial contains an unknown required-check observation state.");
             if (check.State == "observed")
             {
                 if (check.JobId is not > 0 || check.Status is null ||
@@ -689,7 +683,7 @@ public sealed record CiWorkflowEvidencePacket
                     check.EvidenceUrl is null || !IsSafeGitHubUrl(check.EvidenceUrl) ||
                     !check.StartedAt.HasValue || !check.CompletedAt.HasValue ||
                     check.CompletedAt.Value < check.StartedAt.Value)
-                    throw new InvalidDataException("Evidence packet v1 contains malformed provider job evidence.");
+                    throw new InvalidDataException("Evidence packet initial contains malformed provider job evidence.");
             }
             else if (check.JobId.HasValue || check.Status is not null || check.Conclusion is not null ||
                 check.EvidenceUrl is not null || check.StartedAt.HasValue || check.CompletedAt.HasValue)
