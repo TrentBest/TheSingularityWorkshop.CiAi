@@ -71,9 +71,8 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
         ArgumentException.ThrowIfNullOrWhiteSpace(noticeId);
         if (notifiedAt == default)
             throw new ArgumentException("Notice timestamp is required.", nameof(notifiedAt));
-        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal) ||
-            report.ContractVersion != CiTestResultReport.CurrentContractVersion)
-            throw new InvalidDataException("Only the canonical ciai.test-results.v1 report can be published to FSM_Execution.");
+        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal))
+            throw new InvalidDataException("Only the canonical initial ciai.test-results report can be published to FSM_Execution.");
 
         var reportBytes = report.ToCanonicalUtf8Bytes();
         var reportDigest = SHA256.HashData(reportBytes);
