@@ -39,12 +39,12 @@ public sealed record CiWorkflowDispatchHostObservation(
     bool WorkflowDispatchEnabled,
     DateTimeOffset ObservedAtUtc)
 {
-    public const string SchemaVersion = "ciai.workflow-dispatch-observation";
+    public const string Schema = "ciai.workflow-dispatch-observation";
 
     public string ComputeDigest()
     {
         var canonical = string.Join("\n",
-            SchemaVersion,
+            Schema,
             Repository,
             WorkflowPath,
             WorkflowDefinitionRef,
@@ -64,7 +64,7 @@ public sealed record CiWorkflowDispatchHostObservation(
 /// App private key, PAT, or other credential. Authority authentication happens outside this record.
 /// </summary>
 public sealed record CiWorkflowDispatchAuthorization(
-    string SchemaVersion,
+    string Schema,
     string AuthorizationId,
     string AuthorityIdentity,
     string RequestId,
@@ -239,7 +239,7 @@ public static class CiWorkflowDispatchAuthorizationEvaluator
 
     private static void ValidateAuthorizationShape(CiWorkflowDispatchAuthorization authorization, List<string> errors)
     {
-        if (!string.Equals(authorization.SchemaVersion, ExpectedAuthorizationSchema, StringComparison.Ordinal))
+        if (!string.Equals(authorization.Schema, ExpectedAuthorizationSchema, StringComparison.Ordinal))
             errors.Add("dispatch.authorization-schema-unsupported");
         if (string.IsNullOrWhiteSpace(authorization.AuthorizationId) || authorization.AuthorizationId.Length > 128)
             errors.Add("dispatch.authorization-id-invalid");
