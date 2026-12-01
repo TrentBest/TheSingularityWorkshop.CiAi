@@ -101,9 +101,8 @@ internal static class CiWorkflowEvidencePacketTests
             Assert(pending.Count == 1 && !pending[0].Packet.WorkflowEvidence.WorkflowDefinitionTrusted &&
                 outbox.ReadPending(requiredCheckBindings, new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
                 "v2 outbox reload restored trust or ignored the acknowledged-delivery filter");
-            AssertThrows<InvalidDataException>(() => outbox.ReadPending(
-                new[] { new CiWorkflowRequiredCheckBinding("changed-policy", "different required job") }),
-                "v2 outbox accepted a persisted packet against a changed host required-check registration");
+            Throws<InvalidDataException>(() => outbox.ReadPending(
+                new[] { new CiWorkflowRequiredCheckBinding("changed-policy", "different required job") }));
         }
         finally
         {
