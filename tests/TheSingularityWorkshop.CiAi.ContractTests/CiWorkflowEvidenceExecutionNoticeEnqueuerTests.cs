@@ -34,7 +34,7 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
             Assert(pending.Count == 1, "evidence notice was not durably persisted");
             var notice = pending[0].Notice;
             Assert(notice.Manifest.CapabilityId == CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId &&
-                notice.Manifest.CapabilityVersion == "1" &&
+                notice.Manifest.CapabilityVersion == "initial" &&
                 notice.Manifest.IdempotencyKey == delivery.IdempotencyKey &&
                 notice.Manifest.Digest == delivery.PayloadSha256,
                 "notice did not preserve the evidence capability, idempotency key, and exact packet digest");
