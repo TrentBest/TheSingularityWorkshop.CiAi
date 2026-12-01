@@ -1,7 +1,7 @@
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Transport-neutral identity for the one canonical v1 workflow-evidence payload. Receipts acknowledge
+/// Transport-neutral identity for the one canonical initial workflow-evidence payload. Receipts acknowledge
 /// exact delivery bytes but never treat the payload as authorization.
 /// </summary>
 public interface ICiWorkflowEvidenceDelivery
