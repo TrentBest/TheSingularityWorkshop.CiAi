@@ -96,8 +96,11 @@ public sealed class FileCiWorkflowEvidenceV2Outbox
     }
 
     public IReadOnlyList<CiWorkflowEvidenceV2Delivery> ReadPending(
+        IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
         IReadOnlySet<string>? acknowledgedDeliveryIds = null)
     {
+        ArgumentNullException.ThrowIfNull(expectedRequiredChecks);
+        var trustedRequiredChecks = expectedRequiredChecks.ToArray();
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         using var fileLock = AcquireFileLock();
         var pending = ReadRecords()
@@ -107,7 +110,7 @@ public sealed class FileCiWorkflowEvidenceV2Outbox
             {
                 var packet = CiWorkflowEvidencePacketV2.FromJson(
                     record.Payload, record.Repository, record.RunId, record.RunAttempt,
-                    record.PayloadSha256, record.RequiredChecks, workflowDefinitionTrusted: false);
+                    record.PayloadSha256, trustedRequiredChecks, workflowDefinitionTrusted: false);
                 var delivery = new CiWorkflowEvidenceV2Delivery(record.DeliveryId, packet);
                 if (!string.Equals(delivery.IdempotencyKey, record.IdempotencyKey, StringComparison.Ordinal) ||
                     !string.Equals(delivery.PayloadSha256, record.PayloadSha256, StringComparison.Ordinal))
