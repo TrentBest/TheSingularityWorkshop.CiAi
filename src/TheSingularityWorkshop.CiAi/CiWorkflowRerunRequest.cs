@@ -75,7 +75,6 @@ public sealed record CiWorkflowDispatchInputContract
 /// </summary>
 public sealed record CiWorkflowRerunRequest
 {
-    public const int CurrentContractVersion = 1;
     public const int MaximumAllowedAdditionalAttempts = 3;
     public static readonly TimeSpan MaximumRequestLifetime = TimeSpan.FromDays(7);
 
@@ -115,7 +114,6 @@ public sealed record CiWorkflowRerunRequest
         RequestDigest = ComputeDigest();
     }
 
-    public int ContractVersion => CurrentContractVersion;
     public string RequestId { get; }
     public string IdempotencyKey { get; }
     public string CorrelationId { get; }
@@ -133,7 +131,7 @@ public sealed record CiWorkflowRerunRequest
     {
         var canonical = string.Join("\n", new[]
         {
-            "ciai.workflow-rerun-request.v1",
+            "ciai.workflow-rerun-request",
             RequestId,
             IdempotencyKey,
             CorrelationId,
