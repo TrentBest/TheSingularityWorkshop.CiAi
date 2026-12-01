@@ -61,7 +61,7 @@ internal static class CiTestResultReportTests
         var actionable = CiTestResultReport.ParseAndValidate(
             failedTrx, failedPacket, failedSource, RequiredPolicy, ObservedAt);
         Assert(actionable.WorkflowEvidenceSha256 == failedPacket.PayloadSha256,
-            "test-result verdict is not bound to the exact canonical v1 workflow-evidence payload digest");
+            "test-result verdict is not bound to the exact canonical initial workflow-evidence payload digest");
 
         // Exercise the complete trust path: provider ZIP digest -> bounded archive extraction ->
         // embedded provenance digest/identity -> trusted run evidence -> normalized test verdict.
