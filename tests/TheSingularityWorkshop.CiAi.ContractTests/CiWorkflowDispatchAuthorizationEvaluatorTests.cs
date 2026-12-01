@@ -23,7 +23,7 @@ internal static class CiWorkflowDispatchAuthorizationEvaluatorTests
         Check("unsupported authorization schema is denied", () =>
         {
             var (subject, authorization, observation) = CreateValid(now);
-            var unsupported = authorization with { SchemaVersion = "ciai.workflow-dispatch-authorization.unrecognized" };
+            var unsupported = authorization with { Schema = "ciai.workflow-dispatch-authorization.unrecognized" };
             var decision = Evaluate(subject, unsupported, observation, now);
             AssertDenied(decision, "dispatch.authorization-schema-unsupported");
         });
