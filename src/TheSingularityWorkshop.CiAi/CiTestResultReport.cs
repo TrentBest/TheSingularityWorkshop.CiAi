@@ -229,8 +229,7 @@ public sealed record CiTestResultArtifactSource
 /// </summary>
 public sealed record CiTestResultReport
 {
-    public const int CurrentContractVersion = 1;
-    public const string CurrentSchema = "ciai.test-results.v1";
+    public const string CurrentSchema = "ciai.test-results";
     public const long DefaultMaximumPayloadBytes = 16 * 1024 * 1024;
     public const int MaximumTestResults = 10_000;
     private const int MaximumMessageLength = 4_000;
@@ -264,7 +263,6 @@ public sealed record CiTestResultReport
         IReadOnlyList<CiTestResultRecord> results,
         DateTimeOffset observedAt)
     {
-        ContractVersion = CurrentContractVersion;
         Schema = CurrentSchema;
         Repository = evidence.Provenance.Repository;
         CandidateRef = evidence.CandidateRef;
@@ -312,13 +310,12 @@ public sealed record CiTestResultReport
         ObservedAt = observedAt;
     }
 
-    public int ContractVersion { get; }
     public string Schema { get; }
     public string Repository { get; }
     public string CandidateRef { get; }
     public string CandidateSha { get; }
     public string WorkflowPath { get; }
-    /// <summary>Digest of the exact canonical ciai.workflow-evidence.v1 envelope used to assess this report.</summary>
+    /// <summary>Digest of the exact canonical ciai.workflow-evidence envelope used to assess this report.</summary>
     public string WorkflowEvidenceSha256 { get; }
     public string WorkflowDefinitionRef { get; }
     public int? PullRequestNumber { get; }
@@ -568,7 +565,7 @@ public sealed record CiTestResultReport
             requiredChecks[0].State != "observed" ||
             requiredChecks[0].JobId != source.JobId ||
             !string.Equals(requiredChecks[0].JobName, source.JobName, StringComparison.Ordinal))
-            throw new InvalidDataException("Test artifact job is not the exact host-registered required check in the v1 evidence envelope.");
+            throw new InvalidDataException("Test artifact job is not the exact host-registered required check in the initial evidence envelope.");
 
         var jobs = evidence.ObservedRun.Jobs.Where(item =>
             item.JobId == source.JobId &&
