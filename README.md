@@ -31,7 +31,7 @@ Observe every matching workflow run, its exact attempt, jobs, and steps for one 
 dotnet run --project samples/TheSingularityWorkshop.CiAi.ObserveRun -- TrentBest/TheSingularityWorkshop.CiAi <full-40-character-commit-sha> artifacts/commit-observation.json
 ```
 
-Use a real 40-character SHA in place of the placeholder. The observer uses bounded pagination and writes raw run/job evidence. To evaluate a policy, configure `CIAI_REQUIRED_WORKFLOW_PATHS` as a semicolon-separated list of exact workflow paths. Missing, duplicate, non-terminal, unsuccessful, or incomplete required evidence fails closed. The report separates API discovery completeness, required-evidence completeness, terminality, and success. Without a configured required-workflow policy, `complete` is false. The report is a raw, read-only observation—not a release verdict or publication approval. The observer emits one `ciai.workflow-evidence.v1` envelope containing provider observations, provenance, and host-registered required checks. Its companion `ciai.test-results.v1` report owns the stable test verdict (`CompletePass`, `ActionableFailure`, `IncompleteOrUntrusted`, or `NonActionableFailure`) and reason codes.
+Use a real 40-character SHA in place of the placeholder. The observer uses bounded pagination and writes raw run/job evidence. To evaluate a policy, configure `CIAI_REQUIRED_WORKFLOW_PATHS` as a semicolon-separated list of exact workflow paths. Missing, duplicate, non-terminal, unsuccessful, or incomplete required evidence fails closed. The report separates API discovery completeness, required-evidence completeness, terminality, and success. Without a configured required-workflow policy, `complete` is false. The report is a raw, read-only observation—not a release verdict or publication approval. The observer emits one `ciai.workflow-evidence` envelope containing provider observations, provenance, and host-registered required checks. Its companion `ciai.test-results` report owns the stable test verdict (`CompletePass`, `ActionableFailure`, `IncompleteOrUntrusted`, or `NonActionableFailure`) and reason codes.
 
 ## 02 — Agentic development: CODE RED
 
@@ -50,7 +50,7 @@ The shared host boundary and metadata-only evidence handoff are documented in [t
 
 The first CODE RED failure fixture is **raWWar**. Its opt-in `workflow_dispatch` fixture is designed to produce a deterministic contract-test failure with exact-SHA provenance and TRX evidence; it has not yet been dispatched. The proof must carry that exact failure through CiAi validation, a bounded HeadlessAi diagnosis/proposal, CommandAi validation, explicit host authorization and human approval, a least-privilege FSM_Execution operation, an exact candidate rerun, and independent green verification of the new SHA. The result must be a reviewable draft PR with a complete audit trail. No model output authorizes itself, and no autonomous merge, publish, release, or deployment is permitted. raWWar's PRs #14 and #15 are still draft/open; this is a planned acceptance path, not a completed end-to-end run.
 
-**Implementation status:** the repository has the canonical `ciai.workflow-evidence.v1` envelope, provenance validation, required-check binding, and `ciai.test-results.v1` diagnostics/verdict slices; CommandAi has a separate generic proposal contract; the execution-host repository has draft ingress, report-consumer, and secure-transport foundations. These are not yet a live connected pipeline. The AiCi proposal builder and clean-CI CommandAi source dependency are still being established. No end-to-end red → repair → green CODE RED run is claimed.
+**Implementation status:** the repository has the canonical `ciai.workflow-evidence` envelope, provenance validation, required-check binding, and `ciai.test-results` diagnostics/verdict slices; CommandAi has a separate generic proposal contract; the execution-host repository has draft ingress, report-consumer, and secure-transport foundations. These are not yet a live connected pipeline. The AiCi proposal builder and clean-CI CommandAi source dependency are still being established. No end-to-end red → repair → green CODE RED run is claimed.
 
 Track the coordinated acceptance path:
 - [CODE RED umbrella and acceptance criteria](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/27)
@@ -92,8 +92,8 @@ ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritativ
 
 - [CI semantic stack](docs/CI_SEMANTIC_STACK.md) — typed workflow vocabulary and protocol/grammar cross-reference validation.
 
-- [Test-result evidence v1](docs/TEST_RESULT_EVIDENCE_V1.md) — exact-run TRX provenance, required-job policy, bounded archive verification, and diagnostics.
-- [Workflow rerun request v1](docs/WORKFLOW_RERUN_REQUEST_V1.md) — exact-source, bounded, idempotent rerun intent and the host authorization boundary.
+- [Test-result evidence v1](docs/TEST_RESULT_EVIDENCE.md) — exact-run TRX provenance, required-job policy, bounded archive verification, and diagnostics.
+- [Workflow rerun request v1](docs/WORKFLOW_RERUN_REQUEST.md) — exact-source, bounded, idempotent rerun intent and the host authorization boundary.
 - [Development capability evidence v1](docs/DEVELOPMENT_CAPABILITY_EVIDENCE_V1.md) — source-bound capability claims and verification.
 - [Composite pipeline gates](docs/COMPOSITE_PIPELINE_GATES.md) and [dependency readiness policy](docs/DEPENDENCY_READINESS_POLICY.md) — fail-closed dependency and gate composition.
 
