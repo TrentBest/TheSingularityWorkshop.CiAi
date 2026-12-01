@@ -3,12 +3,12 @@
 
 # CiWorkflowEvidencePacket
 
-**Contract:** `ciai.workflow-evidence.v1`  
-**Schema:** [`schemas/ciai.workflow-evidence.v1.schema.json`](../../schemas/ciai.workflow-evidence.v1.schema.json)
+**Contract:** `ciai.workflow-evidence`  
+**Schema:** [`schemas/ciai.workflow-evidence.schema.json`](../../schemas/ciai.workflow-evidence.schema.json)
 
 ## Purpose
 
-`CiWorkflowEvidencePacket` is the single canonical envelope for one exact GitHub Actions workflow run attempt. It binds unversioned provider-observed run/job facts, a separately validated `ciai.workflow-provenance.v1` record, and the trusted host-registered required-check observations. It is not a release authorization and it does not turn an LLM proposal into permission to write to a repository.
+`CiWorkflowEvidencePacket` is the single canonical envelope for one exact GitHub Actions workflow run attempt. It binds unversioned provider-observed run/job facts, a separately validated `ciai.workflow-provenance` record, and the trusted host-registered required-check observations. It is not a release authorization and it does not turn an LLM proposal into permission to write to a repository.
 
 ## Identity boundaries
 
@@ -30,7 +30,7 @@ Use `FromCollections` when run and job facts were collected from GitHub, supplyi
 
 The host supplies stable `CiWorkflowRequiredCheckBinding` values before dispatch and supplies the same expected set again when reloading the packet. CiAi matches each exact provider job name: one match is `observed`, no match is `missing`, and multiple matches are `ambiguous`. Missing/ambiguous checks remain explicit and make the packet incomplete. `HasActionableDiagnostics` and `DiagnosticsFingerprint` summarize a complete trusted failed run at the required-job level; the separate `CiTestResultReport` retains normalized test-case diagnostics and its own stable verdict.
 
-`PayloadSha256` is the SHA-256 of the exact compact UTF-8 v1 envelope.
+`PayloadSha256` is the SHA-256 of the exact compact UTF-8 initial envelope.
 
 ## Durable reload
 
