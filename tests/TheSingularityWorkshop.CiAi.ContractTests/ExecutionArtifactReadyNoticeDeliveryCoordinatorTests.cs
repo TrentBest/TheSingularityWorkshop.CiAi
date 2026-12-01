@@ -37,7 +37,7 @@ internal static class ExecutionArtifactReadyNoticeDeliveryCoordinatorTests
             AssertThrows<ArgumentException>(() => receiptTimeLedger.Record(
                 new ExecutionArtifactIngressReceipt(ExecutionArtifactReadyNoticeClient.Contract,
                     "receipt-before-notice", second.NoticeId, second.IdempotencyKey, "accepted",
-                    second.Notice.NotifiedAt.AddTicks(-1)), second));
+                    second.Notice.Manifest.CreatedAt.AddTicks(-1)), second));
             AssertThrows<ArgumentException>(() => receiptTimeLedger.Record(
                 new ExecutionArtifactIngressReceipt(ExecutionArtifactReadyNoticeClient.Contract,
                     "receipt-after-expiry", second.NoticeId, second.IdempotencyKey, "accepted",
