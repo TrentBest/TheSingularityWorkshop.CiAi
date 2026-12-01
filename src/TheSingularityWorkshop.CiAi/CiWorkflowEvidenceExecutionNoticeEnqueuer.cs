@@ -21,7 +21,7 @@ public interface ICiWorkflowEvidenceArtifactPublisher
 public sealed class CiWorkflowEvidenceExecutionNoticeEnqueuer
 {
     public const string CapabilityId = "ciai.workflow-evidence";
-    public const string CapabilityVersion = "1";
+    public const string CapabilityVersion = "initial";
     public const string MediaType = "application/json";
 
     private readonly ICiWorkflowEvidenceArtifactPublisher _publisher;
