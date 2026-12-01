@@ -19,6 +19,30 @@ internal static class ExecutionArtifactReadyNoticeDeliveryCoordinatorTests
                 outbox.Enqueue(second) == ExecutionArtifactNoticeEnqueueOutcome.Enqueued,
                 "test notices were not durably enqueued");
 
+            var receiptIdentityLedger = new FileExecutionArtifactIngressReceiptLedger(
+                Path.Combine(root, "receipt-identity.jsonl"));
+            var identityReceipt = new ExecutionArtifactIngressReceipt(
+                ExecutionArtifactReadyNoticeClient.Contract, "receipt-identity-1",
+                first.NoticeId, first.IdempotencyKey, "accepted",
+                first.Notice.NotifiedAt.AddMinutes(1));
+            Assert(receiptIdentityLedger.Record(identityReceipt, first) ==
+                ExecutionArtifactIngressReceiptRecordOutcome.Recorded,
+                "valid receiver receipt was not recorded");
+            Assert(receiptIdentityLedger.Record(identityReceipt with { Outcome = "duplicate" }, first) ==
+                ExecutionArtifactIngressReceiptRecordOutcome.Conflict,
+                "receipt replay with a changed outcome was incorrectly treated as an identical duplicate");
+
+            var receiptTimeLedger = new FileExecutionArtifactIngressReceiptLedger(
+                Path.Combine(root, "receipt-time.jsonl"));
+            AssertThrows<ArgumentException>(() => receiptTimeLedger.Record(
+                new ExecutionArtifactIngressReceipt(ExecutionArtifactReadyNoticeClient.Contract,
+                    "receipt-before-notice", second.NoticeId, second.IdempotencyKey, "accepted",
+                    second.Notice.NotifiedAt.AddTicks(-1)), second));
+            AssertThrows<ArgumentException>(() => receiptTimeLedger.Record(
+                new ExecutionArtifactIngressReceipt(ExecutionArtifactReadyNoticeClient.Contract,
+                    "receipt-after-expiry", second.NoticeId, second.IdempotencyKey, "accepted",
+                    second.Notice.Manifest.ExpiresAt), second));
+
             var sendCount = 0;
             using (var http = new HttpClient(new StubHandler(async (request, cancellationToken) =>
             {
@@ -175,8 +199,8 @@ internal static class ExecutionArtifactReadyNoticeDeliveryCoordinatorTests
                 Assert(policySendCount == 2, "coordinator did not continue after a notice-specific rejection");
             }
 
-            Console.WriteLine("PASS: 21 FSM_Execution notice delivery coordinator checks.");
-            return 21;
+            Console.WriteLine("PASS: 25 FSM_Execution notice delivery coordinator checks.");
+            return 25;
         }
         finally
         {
