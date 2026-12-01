@@ -11,7 +11,7 @@ public enum CiWorkflowEvidenceReceiptOutcome
     Rejected
 }
 
-/// <summary>A remote acknowledgement bound to the exact serialized v1 delivery.</summary>
+/// <summary>A remote acknowledgement bound to the exact serialized workflow-evidence delivery.</summary>
 public sealed record CiWorkflowEvidenceRemoteReceipt
 {
     public const int CurrentContractVersion = 1;
@@ -64,7 +64,7 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
     public DateTimeOffset ReceivedAt { get; }
     public string? RejectionCode { get; }
 
-    public IReadOnlyList<string> VerifyAgainst(CiWorkflowEvidenceDelivery? delivery)
+    public IReadOnlyList<string> VerifyAgainst(ICiWorkflowEvidenceDelivery? delivery)
     {
         if (delivery is null) return new[] { "delivery.required" };
         var errors = new List<string>();
@@ -96,7 +96,7 @@ public enum CiWorkflowEvidenceReceiptRecordOutcome
 }
 
 /// <summary>
-/// Separate durable v1 receipt ledger. Only exact Accepted or Duplicate receipts suppress replay;
+/// Shared durable receipt ledger for versioned workflow-evidence deliveries. Only exact Accepted or Duplicate receipts suppress replay;
 /// Rejected receipts remain durable but do not acknowledge the delivery.
 /// </summary>
 public sealed class FileCiWorkflowEvidenceReceiptLedger
@@ -112,13 +112,13 @@ public sealed class FileCiWorkflowEvidenceReceiptLedger
 
     public CiWorkflowEvidenceReceiptRecordOutcome Record(
         CiWorkflowEvidenceRemoteReceipt receipt,
-        CiWorkflowEvidenceDelivery delivery)
+        ICiWorkflowEvidenceDelivery delivery)
     {
         ArgumentNullException.ThrowIfNull(receipt);
         ArgumentNullException.ThrowIfNull(delivery);
         var errors = receipt.VerifyAgainst(delivery);
         if (errors.Count != 0)
-            throw new ArgumentException("Receipt does not match the exact v1 delivery: " +
+            throw new ArgumentException("Receipt does not match the exact workflow-evidence delivery: " +
                 string.Join(", ", errors), nameof(receipt));
 
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
