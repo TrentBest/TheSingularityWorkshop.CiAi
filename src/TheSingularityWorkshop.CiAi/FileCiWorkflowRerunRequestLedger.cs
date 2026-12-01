@@ -126,7 +126,6 @@ public sealed class FileCiWorkflowRerunRequestLedger
 
     private sealed record StoredRequest(
         int StorageSchemaVersion,
-        int ContractVersion,
         string RequestId,
         string IdempotencyKey,
         string CorrelationId,
@@ -145,7 +144,6 @@ public sealed class FileCiWorkflowRerunRequestLedger
     {
         public static StoredRequest From(CiWorkflowRerunRequest request) => new(
             CurrentStorageSchemaVersion,
-            request.ContractVersion,
             request.RequestId,
             request.IdempotencyKey,
             request.CorrelationId,
@@ -164,8 +162,6 @@ public sealed class FileCiWorkflowRerunRequestLedger
 
         public CiWorkflowRerunRequest ToRequest()
         {
-            if (ContractVersion != CiWorkflowRerunRequest.CurrentContractVersion)
-                throw new InvalidDataException("Stored rerun request contract version is unsupported.");
             return new CiWorkflowRerunRequest(
                 RequestId,
                 IdempotencyKey,
