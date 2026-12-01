@@ -122,14 +122,14 @@ public sealed class CiWorkflowEvidenceReceiptReconciliationCoordinator
                 string.Equals(manifest.ProviderRepository, delivery.Packet.ObservedRun.Repository, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(manifest.CapabilityVersion, CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion, StringComparison.Ordinal) &&
                 string.Equals(manifest.ImplementationRevision, delivery.Packet.Provenance.WorkflowSha, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(manifest.ArtifactVersion, "1", StringComparison.Ordinal) &&
                 string.Equals(manifest.SourceSha, delivery.Packet.CandidateSha, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(manifest.DigestAlgorithm, "SHA-256", StringComparison.Ordinal) &&
                 string.Equals(manifest.Digest, delivery.PayloadSha256, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(manifest.MediaType, CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType, StringComparison.OrdinalIgnoreCase) &&
                 manifest.SizeBytes == Encoding.UTF8.GetByteCount(delivery.Payload) &&
                 string.Equals(manifest.ClientIdentity, notice.Notice.RecipientIdentity, StringComparison.Ordinal) &&
-                manifest.ProviderRunId == delivery.Packet.ObservedRun.RunId;
+                manifest.ProviderRunId == delivery.Packet.ObservedRun.RunId &&
+                receipt.AcceptedAt >= manifest.CreatedAt && receipt.AcceptedAt < manifest.ExpiresAt;
 
             if (!identityMatches)
             {
