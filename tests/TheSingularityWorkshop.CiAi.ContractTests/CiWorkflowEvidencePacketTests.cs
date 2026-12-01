@@ -97,10 +97,13 @@ internal static class CiWorkflowEvidencePacketTests
             Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceV2EnqueueOutcome.Enqueued &&
                 outbox.Enqueue(delivery) == CiWorkflowEvidenceV2EnqueueOutcome.Duplicate,
                 "v2 outbox did not durably deduplicate the exact delivery");
-            var pending = outbox.ReadPending();
+            var pending = outbox.ReadPending(requiredCheckBindings);
             Assert(pending.Count == 1 && !pending[0].Packet.WorkflowEvidence.WorkflowDefinitionTrusted &&
-                outbox.ReadPending(new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
+                outbox.ReadPending(requiredCheckBindings, new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
                 "v2 outbox reload restored trust or ignored the acknowledged-delivery filter");
+            AssertThrows<InvalidDataException>(() => outbox.ReadPending(
+                new[] { new CiWorkflowRequiredCheckBinding("changed-policy", "different required job") }),
+                "v2 outbox accepted a persisted packet against a changed host required-check registration");
         }
         finally
         {
