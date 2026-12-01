@@ -25,10 +25,10 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
             var outcome = await enqueuer.PublishAndEnqueueAsync(
                 delivery, Recipient, "evidence-notice-42-1", notifiedAt.AddMinutes(1));
             Assert(outcome == ExecutionArtifactNoticeEnqueueOutcome.Enqueued,
-                "canonical V1 evidence did not enqueue an Execution ready notice");
+                "canonical initial evidence did not enqueue an Execution ready notice");
             Assert(publisher.PublishedBytes is not null &&
                 publisher.PublishedBytes.SequenceEqual(Encoding.UTF8.GetBytes(delivery.Payload)),
-                "publisher did not receive the exact canonical V1 packet bytes");
+                "publisher did not receive the exact canonical initial packet bytes");
 
             var pending = outbox.ReadPending();
             Assert(pending.Count == 1, "evidence notice was not durably persisted");
@@ -83,7 +83,7 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
 
             Assert(outbox.ReadPending().Count == 1,
                 "rejected manifests created additional notices");
-            Console.WriteLine("PASS: 12 canonical V1 evidence-to-Execution artifact notice checks.");
+            Console.WriteLine("PASS: 12 canonical initial evidence-to-Execution artifact notice checks.");
             return 12;
         }
         finally
