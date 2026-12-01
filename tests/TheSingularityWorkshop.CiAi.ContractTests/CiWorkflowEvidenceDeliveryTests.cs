@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Net;
 using TheSingularityWorkshop.CiAi;
 
 internal static class CiWorkflowEvidenceDeliveryTests
@@ -200,8 +201,10 @@ internal static class CiWorkflowEvidenceDeliveryTests
                 DateTimeOffset.Parse("2026-10-31T02:11:00Z"), "not.allowed"));
 
             var reconciliationChecks = RunReceiptReconciliation(root);
-            Console.WriteLine($"PASS: {30 + reconciliationChecks} CI workflow evidence initial delivery and receipt checks.");
-            return 30 + reconciliationChecks;
+            var handoffChecks = RunHandoffCycle(root);
+            var totalChecks = 30 + reconciliationChecks + handoffChecks;
+            Console.WriteLine($"PASS: {totalChecks} CI workflow evidence initial delivery and receipt checks.");
+            return totalChecks;
         }
         finally
         {
@@ -315,6 +318,139 @@ internal static class CiWorkflowEvidenceDeliveryTests
             "ci-evidence",
             "execution-production",
             delivery.Packet.ObservedRun.RunId);
+
+    private static int RunHandoffCycle(string root)
+    {
+        var handoffRoot = Path.Combine(root, "handoff-cycle");
+        Directory.CreateDirectory(handoffRoot);
+        var evidenceOutbox = new FileCiWorkflowEvidenceOutbox(Path.Combine(handoffRoot, "evidence.jsonl"));
+        var evidenceReceipts = new FileCiWorkflowEvidenceReceiptLedger(Path.Combine(handoffRoot, "evidence-receipts.jsonl"));
+        var noticeOutbox = new FileExecutionArtifactReadyNoticeOutbox(Path.Combine(handoffRoot, "notices.jsonl"));
+        var ingressReceipts = new FileExecutionArtifactIngressReceiptLedger(Path.Combine(handoffRoot, "ingress-receipts.jsonl"));
+        var delivery = new CiWorkflowEvidenceDelivery(
+            new CiAiArtifactDeliveryIdentity("handoff-request-1", "handoff-operation-1", "handoff-key-1"),
+            CreatePacket(runId: 45));
+        Assert(evidenceOutbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
+            "handoff-cycle evidence delivery was not durably enqueued");
+
+        var recipient = "execution-production";
+        var notifiedAt = DateTimeOffset.Parse("2026-10-31T01:20:00Z");
+        var publisher = new TestEvidencePublisher(recipient, notifiedAt);
+        var enqueuer = new CiWorkflowEvidenceExecutionNoticeEnqueuer(publisher, noticeOutbox);
+        var handler = new AcceptingNoticeHandler();
+        using var httpClient = new HttpClient(handler);
+        var noticeClient = new ExecutionArtifactReadyNoticeClient(
+            httpClient,
+            new Uri("https://execution.example.test" + ExecutionArtifactReadyNoticeClient.EndpointPath),
+            new TestIngressCredentials());
+        var noticeDelivery = new ExecutionArtifactReadyNoticeDeliveryCoordinator(
+            noticeOutbox, ingressReceipts, noticeClient);
+        var receiptReconciliation = new CiWorkflowEvidenceReceiptReconciliationCoordinator(
+            evidenceOutbox, evidenceReceipts, noticeOutbox, ingressReceipts);
+        var handoff = new CiWorkflowEvidenceHandoffCoordinator(
+            evidenceOutbox, evidenceReceipts, enqueuer, noticeDelivery, receiptReconciliation);
+
+        var first = handoff.RunOnceAsync(RequiredChecks, recipient, notifiedAt).GetAwaiter().GetResult();
+        Assert(first.Enqueued.Enqueued == 1,
+            "handoff cycle did not publish and enqueue exactly one evidence notice");
+        Assert(first.NoticeDelivery.Acknowledged == 1 && handler.Calls == 1,
+            "handoff cycle did not obtain and persist one authenticated receiver acknowledgement");
+        Assert(first.ReceiptReconciliation.AcknowledgementsRecorded == 1 &&
+            first.RemainingEvidenceDeliveries == 0,
+            "handoff cycle did not bridge the receiver receipt into the evidence outbox acknowledgement");
+        Assert(evidenceOutbox.ReadPending(RequiredChecks, evidenceReceipts.ReadAcknowledgedDeliveryIds()).Count == 0,
+            "completed handoff left its exact evidence delivery pending");
+
+        var second = handoff.RunOnceAsync(RequiredChecks, recipient, notifiedAt.AddMinutes(1)).GetAwaiter().GetResult();
+        Assert(second.PriorReceiptReconciliation.DuplicateAcknowledgements == 1,
+            "restarted handoff cycle did not idempotently reconcile the persisted remote receipt");
+        Assert(second.Enqueued.Attempted == 0 && second.NoticeDelivery.Attempted == 0 &&
+            second.RemainingEvidenceDeliveries == 0 && handler.Calls == 1,
+            "replayed handoff cycle republished or resent an already acknowledged evidence delivery");
+
+        return 9;
+    }
+
+    private sealed class TestEvidencePublisher(
+        string recipientIdentity,
+        DateTimeOffset notifiedAt) : ICiWorkflowEvidenceArtifactPublisher
+    {
+        public Task<ArtifactManifest> PublishAsync(
+            CiWorkflowEvidenceDelivery delivery,
+            ReadOnlyMemory<byte> canonicalPacketBytes,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var packet = delivery.Packet;
+            var digest = Convert.ToHexString(SHA256.HashData(canonicalPacketBytes.Span)).ToLowerInvariant();
+            var createdAt = notifiedAt.AddMinutes(-1);
+            var manifest = new ArtifactManifest(
+                delivery.DeliveryId,
+                delivery.OperationId,
+                delivery.IdempotencyKey,
+                packet.ObservedRun.Repository,
+                CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
+                CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+                packet.Provenance.WorkflowSha,
+                "workflow-evidence-" + packet.ObservedRun.RunId,
+                "artifact-" + digest[..12],
+                packet.CandidateSha,
+                "SHA-256",
+                digest,
+                CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType,
+                canonicalPacketBytes.Length,
+                new Uri("https://artifacts.example.test/workflow-evidence/" + packet.ObservedRun.RunId),
+                createdAt,
+                notifiedAt.AddDays(1),
+                "ci-evidence",
+                recipientIdentity,
+                packet.ObservedRun.RunId);
+            return Task.FromResult(manifest);
+        }
+    }
+
+    private sealed class TestIngressCredentials : IExecutionIngressCredentialProvider
+    {
+        public ValueTask<string> GetBearerTokenAsync(CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult("test-ingress-token");
+    }
+
+    private sealed class AcceptingNoticeHandler : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Calls++;
+            if (request.Method != HttpMethod.Post ||
+                request.Headers.Authorization?.Scheme != "Bearer" ||
+                request.Headers.Authorization.Parameter != "test-ingress-token")
+                throw new HttpRequestException("Notice sender did not use the host-supplied ingress credential.");
+
+            var payload = await request.Content!.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            var noticeId = root.GetProperty("noticeId").GetString()
+                ?? throw new InvalidDataException("Notice ID is missing.");
+            var idempotencyKey = root.GetProperty("manifest").GetProperty("idempotencyKey").GetString()
+                ?? throw new InvalidDataException("Notice idempotency key is missing.");
+            var responseJson = JsonSerializer.Serialize(new
+            {
+                contract = ExecutionArtifactReadyNoticeClient.Contract,
+                receiptId = "ingress-receipt-" + noticeId,
+                noticeId,
+                idempotencyKey,
+                outcome = "accepted",
+                acceptedAt = "2026-10-31T01:21:00Z"
+            });
+            return new HttpResponseMessage(HttpStatusCode.Accepted)
+            {
+                Content = new StringContent(responseJson, Encoding.UTF8, "application/json")
+            };
+        }
+    }
 
     private static CiWorkflowEvidencePacket CreatePacket(long runId = 42, string workflowName = "CI")
     {
