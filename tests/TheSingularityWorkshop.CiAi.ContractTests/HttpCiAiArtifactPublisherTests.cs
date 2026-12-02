@@ -70,14 +70,18 @@ internal static class HttpCiAiArtifactPublisherTests
             Recipient, "ci-evidence");
 
         var manifest = await publisher.PublishAsync(delivery, bytes);
-        Assert(handler.UploadedBytes is not null && handler.UploadedBytes.SequenceEqual(bytes),
+        var uploadedBytes = handler.UploadedBytes ??
+            throw new InvalidOperationException("HTTP publisher did not send an artifact body.");
+        var sentRequest = handler.Request ??
+            throw new InvalidOperationException("HTTP publisher did not send an HTTP request.");
+        Assert(uploadedBytes.SequenceEqual(bytes),
             "HTTP publisher did not upload the exact canonical packet bytes");
-        Assert(handler.Request?.Method == HttpMethod.Post &&
-            handler.Request.RequestUri!.AbsolutePath ==
+        Assert(sentRequest.Method == HttpMethod.Post &&
+            sentRequest.RequestUri!.AbsolutePath ==
                 HttpCiAiArtifactPublisher.EndpointPath + "/" + RequestId,
             "HTTP publisher used an unexpected upload route");
-        Assert(handler.Request.Headers.Authorization?.Scheme == "Bearer" &&
-            handler.Request.Headers.Authorization.Parameter == "test-upload-token",
+        Assert(sentRequest.Headers.Authorization?.Scheme == "Bearer" &&
+            sentRequest.Headers.Authorization.Parameter == "test-upload-token",
             "HTTP publisher did not use the host-supplied bearer credential");
         Assert(manifest.RequestId == RequestId &&
             manifest.OperationId == delivery.OperationId &&
