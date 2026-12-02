@@ -66,7 +66,7 @@ The 22-family workflow catalog remains a vocabulary inventory. A family appearin
 
 Implemented on the isolated CiAi candidate branch in draft PR #92 and consumed by FSM_Execution PR #50. The initial identities are unnumbered: `ciai.workflow-evidence`, `ciai.workflow-provenance`, `ciai.test-results`, and `ciai.workflow-rerun-request`. The receipt schema is also unnumbered. The request binds the canonical repository, workflow YAML path, trusted `refs/heads/development` workflow-definition ref and exact workflow SHA, isolated candidate feature ref and exact candidate SHA, source run/attempt, correlation ID, idempotency key, expiry, and a maximum of three additional attempts. The ledger is append-only, digest-verified, bounded, and idempotent.
 
-Request intent alone does not dispatch. The host independently verifies that the trusted workflow revision is approved, that the workflow is registered for manual dispatch, and that the candidate feature ref still resolves to the candidate SHA before each dispatch. The FSM_Execution gate and replay ledger are implemented and tested; a live provider dispatch remains unexercised.
+Request intent alone does not dispatch. The host independently verifies that the trusted workflow revision is approved, that the workflow is registered for manual dispatch, and that the candidate isolated branch still resolves to the candidate SHA before each dispatch. FSM_Execution supplies the authorization gate, replay ledger, and exact run-marker observer. ServerApp's `ServerAppCiAiDispatchHost` persists the intent before calling the authorization-gated dispatcher and later reconciles only from the exact run/attempt marker artifact. raWWar's protected build workflow now accepts the exact candidate and request inputs, verifies the ref/SHA, and emits that marker. A live provider dispatch remains unexercised until the host's authorization context/observation providers and GitHub credentials are configured.
 
 ### 2. Repository enrollment and README badges
 
@@ -76,7 +76,7 @@ The intended feature is a deterministic, idempotent managed README region with c
 
 ### 3. External observer profiles
 
-The `CiWorkflowObserverProfile` contract is present. CiAi's self-observer and the raWWar observer are implemented and validated on draft branches. AnyApp remains the next source-based consumer. Each profile must bind the exact workflow path, required job, artifact templates, provider metadata, and protected workflow revision. A green repository-contract badge is not trusted test evidence and does not authorize autonomous repair.
+The `CiWorkflowObserverProfile` contract is present. CiAi's self-observer and the raWWar observer are implemented and validated on draft branches. The raWWar profile binds the exact candidate-ref resolution and checkout-verification step names, and the runtime observer rejects mappings that name different steps. AnyApp remains the next source-based consumer. Each profile must bind the exact workflow path, required job, artifact templates, provider metadata, candidate proof steps, and protected workflow revision. A green repository-contract badge is not trusted test evidence and does not authorize autonomous repair.
 
 ### 4. FSM_Execution and ServerApp runtime integration
 
