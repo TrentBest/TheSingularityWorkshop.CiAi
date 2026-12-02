@@ -111,7 +111,9 @@ public sealed record CiWorkflowObserverProfile
         "results.trx",
         "GitHub Actions",
         "build-and-contracts",
-        "build-and-contracts");
+        "build-and-contracts",
+        "Resolve CiAi candidate ref",
+        "Verify CiAi candidate checkout");
 
     public static CiWorkflowObserverProfile AnyApp { get; } = new(
         "anyapp-development",
