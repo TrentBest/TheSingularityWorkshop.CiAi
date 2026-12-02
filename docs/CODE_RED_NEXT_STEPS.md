@@ -53,9 +53,10 @@ The 22-family workflow catalog remains a vocabulary inventory. A family appearin
 
 ## Branch and review status
 
-- FSM_Execution PR #50 is based on current `development` and is reported mergeable/clean.
-- CiAi PR #92 has a stale base and is currently reported `mergeable=false`, `dirty`; it must be updated against current `development` and revalidated.
-- ServerApp PR #24 and raWWar PR #15 have stale base snapshots and are reported `unstable`; refresh and rerun exact-head validation before merge.
+- FSM_Execution PR #50 candidate `aa9b69a7e222c341508a2eea5dacdb46cd7b2679` is based on `development`; the exact build/evidence workflow and permanent branch-policy checks pass.
+- CiAi PR #92 candidate `1b8c941098bfcf19d845f3874fe60110080589a9` passes its exact-head contract workflow, but its base remains stale and GitHub reports `mergeable=false`; update against current `development` and revalidate before merge.
+- ServerApp PR #24 candidate `612563880442ab3f00dcf8dd1861d12afd6320e4` passed its exact-head build/contract workflow. The subsequent pin update to FSM_Execution `aa9b69a7...` and documentation update are under exact-head revalidation. Its base remains stale.
+- raWWar PR #15 has a stale base and its permanent branch-policy check remains blocked by extra branches. Its exact .NET 10 build/contracts and observer workflow validation passed; the controlled failure fixture remains undispatched.
 - Permanent Sith Policy checks fail in CiAi, ServerApp, and raWWar because extra branches remain. FSM_Execution's exact-two-branch check passes.
 - Branch cleanup belongs to the repository owner. No branch was deleted or rewritten by the assistant.
 
@@ -79,7 +80,18 @@ The `CiWorkflowObserverProfile` contract is present. CiAi's self-observer and th
 
 ### 4. FSM_Execution and ServerApp runtime integration
 
-The producer and consumer contracts, dispatch authorization gate, receiver, and deterministic receipt reconciliation are implemented on coordinated draft branches. The remaining production integration is the real host-supplied artifact publisher/transport, credentials, receiver authentication, and invocation wiring. The host owns execution, resource isolation, credentials, cleanup, and authorization. CiAi owns evidence validation and gate policy. HeadlessAi may assess validated evidence, but model output cannot change the verdict. Human approval remains authoritative for introducing a repair candidate and for merge, NuGet publication, release, and deployment.
+The concrete artifact-transfer slice is now implemented on coordinated draft branches:
+
+- CiAi PR #92 provides `HttpCiAiArtifactPublisher`, implementing both workflow-evidence and test-results publisher contracts. It uploads exact canonical bytes using a host-supplied credential provider and validates the server receipt before producing the unnumbered initial manifest. Both publisher paths pass the CiAi contract suite.
+- FSM_Execution PR #50 provides authenticated ASP.NET Core upload/retrieval routes, a request-bound immutable storage envelope over the existing content-addressed file store, a scoped ClaimsPrincipal authenticator adapter, and optional host-supplied credentials in the pinned HTTPS retrieval transport. Its exact-head build/evidence workflow passes.
+- ServerApp PR #24 composes the store, coordinator, pinned transport, and routes through `ServerAppCiAiArtifactRuntime`; it also maps the artifact-ready notice into the authoritative workflow-evidence/task lifecycle and registers the built-in raWWar observer profile. Its exact-head build/contract workflow passed before the newest dependency-pin/documentation commits; those latest commits are being revalidated.
+- ServerApp's artifact hosting contract and remaining gates are documented in `docs/CIAI_ARTIFACT_HOSTING.md`.
+
+The live service is **not yet operational**. Remaining host-owned work is a running ServerApp ASP.NET Core listener, production JWT issuer/audience/signature validation and identity/scope configuration, producer and receiver credential providers, GitHub read credentials and approved artifact redirect origins, durable task/request/lease creation and protected-workflow dispatch composition, storage retention/garbage collection, and the configured HeadlessAi/operation-policy/human-approval runtime. No credentials were added to source.
+
+WebApp's `development` branch does contain an ASP.NET Core/Blazor Server host, but WebApp's documented responsibility is AnyApp for the web—an independent browser Experience host. It is not the right owner for privileged CiAi artifact/evidence endpoints; keep those in ServerApp.
+
+The host owns execution, resource isolation, credentials, cleanup, and authorization. CiAi owns evidence validation and gate policy. HeadlessAi may assess validated evidence, but model output cannot change the verdict. Human approval remains authoritative for introducing a repair candidate and for merge, NuGet publication, release, and deployment.
 
 ### 5. Gauntlet and adversarial execution
 
