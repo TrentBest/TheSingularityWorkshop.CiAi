@@ -33,12 +33,13 @@ internal static class HttpCiAiArtifactPublisherTests
             UploadedBytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             var digest = Convert.ToHexString(SHA256.HashData(UploadedBytes)).ToLowerInvariant();
             var responseDigest = CorruptDigest ? new string('f', 64) : digest;
+            var artifactId = new string('e', 64);
             var retrievalUri = "https://artifacts.example.test" +
-                HttpCiAiArtifactPublisher.EndpointPath + "/" + RequestId + "/" + digest;
+                HttpCiAiArtifactPublisher.EndpointPath + "/" + RequestId + "/" + artifactId;
             var receipt = JsonSerializer.Serialize(new
             {
                 requestId = RequestId,
-                artifactId = digest,
+                artifactId,
                 artifactVersion = HttpCiAiArtifactPublisher.ArtifactVersion,
                 digestAlgorithm = "SHA-256",
                 digest = responseDigest,
@@ -90,7 +91,7 @@ internal static class HttpCiAiArtifactPublisherTests
             "HTTP publisher lost the canonical evidence provenance");
         Assert(manifest.Digest == delivery.PayloadSha256 &&
             manifest.SizeBytes == bytes.Length &&
-            manifest.RetrievalUri.AbsolutePath.EndsWith("/" + manifest.Digest, StringComparison.Ordinal),
+            manifest.RetrievalUri.AbsolutePath.EndsWith("/" + manifest.ArtifactId, StringComparison.Ordinal),
             "HTTP publisher manifest does not bind the exact uploaded bytes");
 
         var badHandler = new UploadHandler { CorruptDigest = true };
