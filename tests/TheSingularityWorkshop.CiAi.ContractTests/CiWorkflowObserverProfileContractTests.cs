@@ -44,6 +44,10 @@ internal static class CiWorkflowObserverProfileContractTests
             "build",
             "Build",
             "Resolve candidate"));
+        Assert(CiWorkflowObserverProfile.RaWWar.WorkflowPath == ".github/workflows/build.yml" &&
+            CiWorkflowObserverProfile.RaWWar.ResolutionStepName == "Resolve CiAi candidate ref" &&
+            CiWorkflowObserverProfile.RaWWar.VerificationStepName == "Verify CiAi candidate checkout",
+            "raWWar profile did not bind its trusted workflow and exact candidate checkout steps");
     }
 
     private static void Assert(bool condition, string message)
