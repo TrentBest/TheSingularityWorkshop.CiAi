@@ -205,7 +205,7 @@ public sealed class HttpCiAiArtifactPublisher :
         var expiresAt = RequiredTimestamp(root, "expiresAt");
 
         if (!string.Equals(receiptRequestId, requestId, StringComparison.Ordinal) ||
-            !string.Equals(artifactId, expectedDigest, StringComparison.Ordinal) ||
+            artifactId.Length != 64 || !artifactId.All(Uri.IsHexDigit) ||
             !string.Equals(digest, expectedDigest, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(digestAlgorithm, "SHA-256", StringComparison.Ordinal) ||
             !string.Equals(artifactVersion, ArtifactVersion, StringComparison.Ordinal) ||
@@ -221,7 +221,7 @@ public sealed class HttpCiAiArtifactPublisher :
                 _artifactOrigin.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("CiAi artifact upload receipt returned a retrieval URI outside the registered HTTPS origin.");
 
-        var expectedPath = EndpointPath + "/" + Uri.EscapeDataString(requestId) + "/" + expectedDigest;
+        var expectedPath = EndpointPath + "/" + Uri.EscapeDataString(requestId) + "/" + artifactId;
         if (!string.Equals(retrievalUri.AbsolutePath, expectedPath, StringComparison.Ordinal))
             throw new InvalidDataException("CiAi artifact retrieval URI does not identify the exact uploaded request and content digest.");
 
