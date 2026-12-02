@@ -25,6 +25,8 @@ internal static class HttpCiAiArtifactPublisherTests
         public byte[]? UploadedBytes { get; private set; }
         public bool CorruptDigest { get; init; }
         public HttpStatusCode StatusCode { get; init; } = HttpStatusCode.Created;
+        public DateTimeOffset CreatedAt { get; init; } = ObservedAt.AddSeconds(-30);
+        public DateTimeOffset ExpiresAt { get; init; } = ObservedAt.AddHours(24);
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
@@ -34,11 +36,12 @@ internal static class HttpCiAiArtifactPublisherTests
             var digest = Convert.ToHexString(SHA256.HashData(UploadedBytes)).ToLowerInvariant();
             var responseDigest = CorruptDigest ? new string('f', 64) : digest;
             var artifactId = new string('e', 64);
+            var requestId = request.RequestUri!.AbsolutePath.Split('/').Last();
             var retrievalUri = "https://artifacts.example.test" +
-                HttpCiAiArtifactPublisher.EndpointPath + "/" + RequestId + "/" + artifactId;
+                HttpCiAiArtifactPublisher.EndpointPath + "/" + requestId + "/" + artifactId;
             var receipt = JsonSerializer.Serialize(new
             {
-                requestId = RequestId,
+                requestId,
                 artifactId,
                 artifactVersion = HttpCiAiArtifactPublisher.ArtifactVersion,
                 digestAlgorithm = "SHA-256",
@@ -46,8 +49,8 @@ internal static class HttpCiAiArtifactPublisherTests
                 mediaType = HttpCiAiArtifactPublisher.MediaType,
                 sizeBytes = UploadedBytes.Length,
                 retrievalUri,
-                createdAt = ObservedAt.AddSeconds(-30),
-                expiresAt = ObservedAt.AddHours(24)
+                createdAt = CreatedAt,
+                expiresAt = ExpiresAt
             });
             return new HttpResponseMessage(StatusCode)
             {
@@ -112,8 +115,40 @@ internal static class HttpCiAiArtifactPublisherTests
             Recipient, "ci-evidence");
         await AssertThrowsAsync<InvalidDataException>(() => redirectPublisher.PublishAsync(delivery, bytes));
 
-        Console.WriteLine("PASS: 8 HTTP CiAi artifact publisher checks.");
-        return 8;
+        var report = CiTestResultReportTests.CreateSampleReport();
+        var reportIdentity = new CiAiArtifactDeliveryIdentity(
+            "report-request-42-1", "report-operation-42-1", "report-idempotency-42-1");
+        var reportBytes = report.ToCanonicalUtf8Bytes();
+        var reportHandler = new UploadHandler
+        {
+            CreatedAt = report.ObservedAt.AddSeconds(-30),
+            ExpiresAt = report.ObservedAt.AddHours(24)
+        };
+        using var reportHttp = new HttpClient(reportHandler);
+        var reportPublisher = new HttpCiAiArtifactPublisher(
+            reportHttp, new Uri("https://artifacts.example.test/"), new FixedCredentials(),
+            "foundry-host", "ci-diagnostics");
+        var reportManifest = await reportPublisher.PublishAsync(report, reportIdentity, reportBytes);
+        Assert(reportHandler.UploadedBytes is not null &&
+            reportHandler.UploadedBytes.SequenceEqual(reportBytes),
+            "HTTP publisher did not upload exact canonical test-results bytes");
+        Assert(reportManifest.RequestId == reportIdentity.RequestId &&
+            reportManifest.OperationId == reportIdentity.OperationId &&
+            reportManifest.IdempotencyKey == reportIdentity.DeriveIdempotencyKey(CiTestResultExecutionNoticeEnqueuer.CapabilityId),
+            "test-results publisher changed the dispatch identity or capability-scoped idempotency key");
+        Assert(reportManifest.CapabilityId == CiTestResultExecutionNoticeEnqueuer.CapabilityId &&
+            reportManifest.CapabilityVersion == "initial" &&
+            reportManifest.SourceSha == report.CandidateSha &&
+            reportManifest.ProviderRunId == report.RunId &&
+            reportManifest.ImplementationRevision == report.WorkflowDefinitionSha,
+            "test-results publisher lost candidate, run, or workflow provenance");
+        Assert(reportManifest.Digest == report.ReportSha256 &&
+            reportManifest.SizeBytes == reportBytes.Length &&
+            reportManifest.ArtifactId != reportManifest.Digest,
+            "test-results publisher did not separate request-bound object ID from payload digest");
+
+        Console.WriteLine("PASS: 14 HTTP CiAi artifact publisher checks.");
+        return 14;
     }
 
     private static CiWorkflowEvidencePacket CreatePacket()
