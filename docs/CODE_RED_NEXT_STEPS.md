@@ -55,8 +55,8 @@ The 22-family workflow catalog remains a vocabulary inventory. A family appearin
 
 - FSM_Execution PR #50 candidate `7706e2071ea914b96982f3e52c10772f61695e49` is based on current `development`; the exact build/evidence workflow and permanent branch-policy checks **PASS**.
 - CiAi PR #92 candidate `59814da0c4c01fd9ece4f75edc783ba7758ab8dd` passes its exact-head contract workflow, but its base remains stale/dirty and its permanent branch-policy check is blocked by extra branches.
-- ServerApp PR #24 candidate `40777e49bdda13215e9278be1e07b340ac43ceea` is under exact-head build/contract validation with the latest FSM_Execution pin. The previous source/contract head passed; its permanent branch-policy check is blocked by extra branches and its base remains stale.
-- raWWar PR #15 candidate `913da3d3b71cdec3635a67f9061b0ce129892b3e` passes exact .NET 10 build/contracts and observer workflow validation with candidate-dispatch inputs and marker artifact. Its base and permanent branch-policy check remain blocked by stale base/extra branches; the controlled failure fixture remains undispatched.
+- ServerApp PR #24 candidate `1510b1546327f87498c52d7d69a9228034c2c549` passes exact-head build/contract validation with CiAi `59814da0...` and FSM_Execution `7706e207...` pinned. Its permanent branch-policy check is blocked by extra branches and its base remains stale.
+- raWWar PR #15 candidate `3c711d5ecbe5cf1d7cd9a1e7b449e0217f12ebb8` passes the static CiAi workflow-contract/observer validation; its exact .NET 10 build/contracts run is in progress (the preceding producer candidate passed). Its base and permanent branch-policy check remain blocked by stale base/extra branches; the controlled failure fixture remains undispatched.
 - Permanent Sith Policy checks fail in CiAi, ServerApp, and raWWar because extra branches remain. FSM_Execution's exact-two-branch check passes.
 - Branch cleanup belongs to the repository owner. No branch was deleted or rewritten by the assistant.
 
