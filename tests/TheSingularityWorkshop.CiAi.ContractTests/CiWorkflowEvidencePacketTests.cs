@@ -68,39 +68,39 @@ internal static class CiWorkflowEvidencePacketTests
         {
             new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test")
         };
-        var v2Packet = CiWorkflowEvidencePacketV2.FromPacket(factoryPacket, requiredCheckBindings);
-        Assert(v2Packet.Schema == CiWorkflowEvidencePacketV2.CurrentSchema &&
-            v2Packet.EvidenceComplete && v2Packet.IsSuccessful &&
-            v2Packet.RequiredChecks.Single().State == "observed",
-            "v2 did not bind the registered required check to exact provider-observed job evidence");
+        var boundPacket = factoryPacket.WithRequiredChecks(requiredCheckBindings);
+        Assert(boundPacket.Schema == CiWorkflowEvidencePacket.CurrentSchema &&
+            boundPacket.EvidenceComplete && boundPacket.IsSuccessful &&
+            boundPacket.RequiredChecks.Single().State == "observed",
+            "canonical v1 did not bind the registered required check to exact provider-observed job evidence");
 
-        var v2Json = v2Packet.ToJson(indented: false);
-        var v2Reloaded = CiWorkflowEvidencePacketV2.FromJson(
-            v2Json, "TrentBest/CiAi", 42, 2, v2Packet.PayloadSha256,
-            requiredCheckBindings, workflowDefinitionTrusted: false);
-        Assert(v2Reloaded.RequiredChecks.SequenceEqual(v2Packet.RequiredChecks) &&
-            !v2Reloaded.WorkflowEvidence.WorkflowDefinitionTrusted && !v2Reloaded.IsSuccessful,
-            "v2 durable round-trip restored workflow trust or changed required-check observations");
+        var boundJson = boundPacket.ToJson(indented: false);
+        var boundReloaded = CiWorkflowEvidencePacket.FromJson(
+            boundJson, "TrentBest/CiAi", 42, 2, boundPacket.PayloadSha256,
+            workflowDefinitionTrusted: false, expectedRequiredChecks: requiredCheckBindings);
+        Assert(boundReloaded.RequiredChecks.SequenceEqual(boundPacket.RequiredChecks) &&
+            !boundReloaded.WorkflowDefinitionTrusted && !boundReloaded.IsSuccessful,
+            "v1 durable round-trip restored workflow trust or changed required-check observations");
 
-        var missingRequiredCheck = CiWorkflowEvidencePacketV2.FromPacket(
-            factoryPacket,
+        var missingRequiredCheck = factoryPacket.WithRequiredChecks(
             new[] { new CiWorkflowRequiredCheckBinding("required-build", "required-build") });
         Assert(!missingRequiredCheck.EvidenceComplete && !missingRequiredCheck.IsSuccessful &&
             missingRequiredCheck.RequiredChecks.Single().State == "missing",
-            "v2 missing required-check evidence did not fail closed");
+            "v1 missing required-check evidence did not fail closed");
 
-        var outboxDirectory = Path.Combine(Path.GetTempPath(), "ciai-v2-outbox-" + Guid.NewGuid().ToString("N"));
+        var outboxDirectory = Path.Combine(Path.GetTempPath(), "ciai-v1-outbox-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var outbox = new FileCiWorkflowEvidenceV2Outbox(Path.Combine(outboxDirectory, "evidence.jsonl"));
-            var delivery = new CiWorkflowEvidenceV2Delivery("run-42-attempt-2", v2Packet);
-            Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceV2EnqueueOutcome.Enqueued &&
-                outbox.Enqueue(delivery) == CiWorkflowEvidenceV2EnqueueOutcome.Duplicate,
-                "v2 outbox did not durably deduplicate the exact delivery");
+            var outbox = new FileCiWorkflowEvidenceOutbox(Path.Combine(outboxDirectory, "evidence.jsonl"));
+            var delivery = new CiWorkflowEvidenceDelivery("run-42-attempt-2", boundPacket);
+            Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued &&
+                outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Duplicate,
+                "v1 outbox did not durably deduplicate the exact delivery");
             var pending = outbox.ReadPending(requiredCheckBindings);
-            Assert(pending.Count == 1 && !pending[0].Packet.WorkflowEvidence.WorkflowDefinitionTrusted &&
-                outbox.ReadPending(requiredCheckBindings, new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
-                "v2 outbox reload restored trust or ignored the acknowledged-delivery filter");
+            Assert(pending.Count == 1 && !pending[0].Packet.WorkflowDefinitionTrusted &&
+                outbox.ReadPending(requiredCheckBindings,
+                    new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
+                "v1 outbox reload restored trust or ignored the acknowledged-delivery filter");
             Throws<InvalidDataException>(() => outbox.ReadPending(
                 new[] { new CiWorkflowRequiredCheckBinding("changed-policy", "different required job") }));
         }
