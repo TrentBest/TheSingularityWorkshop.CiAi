@@ -251,7 +251,11 @@ internal static class CiWorkflowEvidenceDeliveryTests
             Array.AsReadOnly(new[]
             {
                 new CiWorkflowStepObservation(1, "Build and test", "completed", "success", "2026-10-31T01:00:00Z")
-            }));
+            }))
+        {
+            StartedAt = DateTimeOffset.Parse("2026-10-31T01:00:00Z"),
+            CompletedAt = DateTimeOffset.Parse("2026-10-31T01:01:00Z")
+        };
         var observed = new CiWorkflowRunEvidenceObservation(
             "TrentBest/SimpleDemos", ".github/workflows/ci.yml", runId, 1,
             "refs/heads/development", eventSha, "push", workflowName,
