@@ -17,7 +17,7 @@ internal static class AdpRepositoryAdmissionContractTests
         Assert(Evaluate("Owner/Repo5", four).Outcome == CiAiRepositoryAdmissionOutcome.Admitted, "fifth repository should be eligible");
         var sixth = Evaluate("Owner/Repo6", five);
         Assert(sixth.Outcome == CiAiRepositoryAdmissionOutcome.UpgradeRequired &&
-            sixth.ResultCode == "CIAI_LICENSE_REPOSITORY_LIMIT_EXCEEDED" && sixth.NoWorkStarted,
+            sixth.ResultCode == "CIAI_LICENSE_REPOSITORY_LIMIT_EXCEEDED" && !sixth.MayProceedToReservation,
             "sixth repository must be refused before work");
         var duplicate = Evaluate("owner/repo1", five);
         Assert(duplicate.Outcome == CiAiRepositoryAdmissionOutcome.Admitted &&
@@ -33,7 +33,7 @@ internal static class AdpRepositoryAdmissionContractTests
             now.AddDays(-1), now.AddDays(30), CiAiEntitlementVerificationStatus.Unavailable);
         Assert(Evaluate("Owner/New", four, unavailable).Outcome == CiAiRepositoryAdmissionOutcome.EntitlementUnavailable,
             "unverifiable entitlement must fail closed");
-        Assert(Evaluate("Owner/New", four).NoWorkStarted == false, "eligible admission should not be reported as denied");
+        Assert(Evaluate("Owner/New", four).MayProceedToReservation, "eligible admission should proceed to atomic reservation");
         var enrollment = new AdpRepositoryEnrollment(new AdpId("adp-1"), "profile-owner", 123456,
             "Owner/Repo1", "profile-actor", AdpRepositoryEnrollmentState.Active, "github-permission-check:abc",
             now, 1);
