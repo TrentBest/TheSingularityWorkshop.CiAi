@@ -278,6 +278,8 @@ public sealed record CiWorkflowEvidencePacket
     public string CandidateSha { get; }
     public bool CheckoutVerified { get; }
     public IReadOnlyList<CiWorkflowRequiredCheckObservation> RequiredChecks { get; }
+    public string PayloadSha256 => Convert.ToHexString(SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(ToJson(indented: false)))).ToLowerInvariant();
     public DateTimeOffset StartedAt => RequiredChecks.Where(check => check.StartedAt.HasValue)
         .Select(check => check.StartedAt!.Value).DefaultIfEmpty(ObservedRun.ObservedAt).Min();
     public bool PullRequestIdentityVerified => Provenance.PullRequest is null ||
