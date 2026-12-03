@@ -7,42 +7,47 @@ instructions. It is parsed into the existing immutable
 
 ## Supported fields
 
+The one pre-release schema is `ciai.repository.v1`. It includes:
+
 - `schema`: must be `ciai.repository.v1`.
 - `repository`: canonical `owner/repository` identity.
 - `observerProfile`: optional built-in profile ID (`ciai-default`,
   `rawwar-contracts-v1`, or `anyapp-development-v1`).
-- `badges`: live workflow badge declarations.
+- `badges`: provider-neutral badge declarations. Workflow-backed badges
+  remain supported; other renderers can declare provider, renderer, output,
+  alt text, evidence source, unknown-state, target URL, and image URL.
 - `dependencies`: direct repository dependencies with optional capability
   labels.
 - `extensions`: declarative extension IDs and versions.
+- `relationships`: optional directed repository relationships with explicit
+  source, target, artifact kind, and authority repository. Supported kinds:
+  `ContentContribution`, `CanonicalContentConsumption`,
+  `ExperienceValidation`, and `BuildDependency`.
+- `adp`: optional bounded settings (`maximumRepairAttempts` and
+  `requireHumanApprovalForWrites`). Omitted or null does not enable ADP.
 
-Unknown properties, duplicate JSON properties, unknown observer profiles,
-invalid identities, and self-dependencies are rejected. The parser does not
-execute extension content or infer package adoption.
+Older v1 manifests may omit `relationships` and `adp`, and may use the
+workflow-only badge fields. The parser preserves those inputs while the
+canonical serializer writes the complete single v1 shape. Unknown properties,
+duplicate JSON properties, unknown observer profiles, invalid identities,
+self-dependencies, duplicate relationship IDs, and invalid ADP bounds are
+rejected. The parser does not execute extension content or infer package
+adoption.
 
-## Version 2: ADP relationship graph
+CiAi's own `.ciai/repository.json` declares the raWWar/SURPS feedback edges.
+Its `adp` value is intentionally null: the graph is enrolled, but durable
+event delivery and authorized execution are not yet operational.
 
-Manifest v2 uses `ciai.repository.v2` and adds a required `relationships` array plus optional `adp` settings. Each relationship is a directed, versioned edge with explicit source, target, artifact kind, and authority repository. Supported kinds are:
-
-- `ContentContribution`
-- `CanonicalContentConsumption`
-- `ExperienceValidation`
-- `BuildDependency`
-
-The v2 parser validates each edge and rejects duplicate relationship IDs, malformed endpoints, unsupported kinds, unknown properties, and invalid ADP bounds. The optional `adp` object contains `maximumRepairAttempts` and `requireHumanApprovalForWrites`. Omitting it or setting it to null enrolls relationship metadata without enabling autonomous execution.
-
-CiAi's own `.ciai/repository.json` now declares the three raWWar/SURPS feedback edges. Its `adp` value is intentionally null: the graph is enrolled, but durable event delivery and authorized execution are not yet operational.
-
-Schema: [ciai.repository.v2.schema.json](../schemas/ciai.repository.v2.schema.json).
+Schema: [ciai.repository.v1.schema.json](../schemas/ciai.repository.v1.schema.json).
 
 ## Version boundary
 
-Manifest v1 intentionally serializes direct repository dependencies only.
-The fluent builder can also express ordered fallback dependencies and ADP
-pipeline/allocation declarations, but those richer declarations are not
-silently flattened into this schema. `ToJson()` rejects a definition that
-contains dependency expressions v1 cannot represent. A later schema revision
-must encode those concepts explicitly and preserve their order and bounds.
+This is the only repository-manifest schema before the first official release.
+The fluent builder can also express ordered fallback dependencies and
+LLM-allocation declarations, but those richer declarations are not silently
+flattened into the manifest. `ToJson()` rejects definitions it cannot
+represent. Add those concepts to this same v1 shape while it remains
+pre-release; a successor schema is not justified merely by adding fields.
 
 ## Observer profiles
 
