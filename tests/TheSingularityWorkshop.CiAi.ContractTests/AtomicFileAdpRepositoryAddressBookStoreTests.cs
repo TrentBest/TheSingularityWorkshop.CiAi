@@ -86,7 +86,17 @@ internal static class AtomicFileAdpRepositoryAddressBookStoreTests
             Assert(emptyProof.Outcome == AdpRepositoryEnrollmentOutcome.InvalidRequest,
                 "empty signed entitlement proof must be rejected before verification");
 
-            return 17;
+            var concurrentStore = new AtomicFileAdpRepositoryAddressBookStore(
+                Path.Combine(root, "concurrent"), verifier, time);
+            var concurrentResults = await Task.WhenAll(Enumerable.Range(1, 12).Select(index =>
+                concurrentStore.TryEnrollAsync(
+                    Enrollment(100 + index, "Concurrent", string.Concat("Repo", index),
+                        index % 2 == 0 ? "adp-even" : "adp-odd"), proof).AsTask()));
+            Assert(concurrentResults.Count(item => item.Outcome == AdpRepositoryEnrollmentOutcome.Enrolled) == 5 &&
+                concurrentResults.Count(item => item.Outcome == AdpRepositoryEnrollmentOutcome.UpgradeRequired) == 7,
+                "concurrent enrollment across ADPs must serialize at the licensee-wide five-repository boundary");
+
+            return 18;
         }
         finally
         {
@@ -107,9 +117,13 @@ internal static class AtomicFileAdpRepositoryAddressBookStoreTests
     private sealed class FixedEntitlementVerifier(CiAiRepositoryEntitlement? entitlement)
         : ICiAiRepositoryEntitlementProofVerifier
     {
-        public ValueTask<CiAiRepositoryEntitlement?> VerifyAsync(
-            ReadOnlyMemory<byte> signedEntitlementProof, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult(entitlement);
+        public async ValueTask<CiAiRepositoryEntitlement?> VerifyAsync(
+            ReadOnlyMemory<byte> signedEntitlementProof, CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            cancellationToken.ThrowIfCancellationRequested();
+            return entitlement;
+        }
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
