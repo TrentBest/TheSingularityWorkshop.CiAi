@@ -103,6 +103,8 @@ public sealed class HttpCiAiArtifactPublisher :
         identity.Validate();
         if (!string.Equals(delivery.Packet.Schema, CiWorkflowEvidencePacket.CurrentSchema, StringComparison.Ordinal))
             throw new InvalidDataException("Only the canonical ciai.workflow-evidence.v1 envelope can be published.");
+        if (delivery.Packet.RequiredChecks.Count == 0 || !delivery.Packet.EvidenceComplete)
+            throw new InvalidDataException("Dispatch-bound workflow evidence requires complete host-registered required-check observations.");
         var expectedBytes = System.Text.Encoding.UTF8.GetBytes(delivery.Payload);
         if (!canonicalEvidenceBytes.Span.SequenceEqual(expectedBytes))
             throw new InvalidDataException("Workflow evidence publisher received bytes that differ from the exact canonical outbox payload.");
