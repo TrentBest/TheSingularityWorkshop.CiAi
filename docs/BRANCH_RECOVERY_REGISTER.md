@@ -49,3 +49,12 @@ A non-policy branch is eligible for retirement only after all of the following a
 - The owner has reviewed the recovery disposition and explicitly authorized deletion.
 
 Until that gate is satisfied, preserve the branch. Branch count is not the goal; a small, understandable, rebuildable development line is. Recoverability and evidence come first.
+
+
+### #92 — compare against current development, not the old merge base
+
+A fresh direct content inspection found that several files shown as additions in the branch's historical compare are **not unique additions today**: current `development` already contains `CiWorkflowDispatchAuthorizationEvaluator.cs`, `CiWorkflowDispatchAuthorizationReplayLedger.cs`, `CiWorkflowRerunRequest.cs`, and `FileCiWorkflowRerunRequestLedger.cs`, but their blob SHAs differ from the branch versions. These are competing revisions of existing current-development components, not safe copy-as-new files. Their behavior must be compared semantically before any recovery.
+
+One concrete producer-side hidden gem remains absent from current `development`: `HttpCiAiArtifactPublisher.cs` (322 lines) plus `HttpCiAiArtifactPublisherTests.cs` (221 lines). It uploads exact canonical evidence/report bytes to the registered HTTPS artifact origin, requires a host-supplied bearer credential, disables redirects/proxy/cookies in its recommended client, bounds payload/receipt sizes, and validates the returned immutable receipt against request identity, digest, size, media type, artifact version, and same-origin retrieval path. This is a promising recovery candidate for the producer-side publisher gap, but it is not yet integrated or validated against the current development API surface. The branch also consolidates evidence/report publication around the unnumbered `initial` capability contract; reconcile that deliberately with current development's existing packet and capability contracts rather than copying files blindly.
+
+PR #92 currently has 226 commits ahead and 178 behind current `development`, with GitHub reporting it non-mergeable. This reinforces the slice-recovery rule: do not merge or retire the branch wholesale. Recover the publisher and tests only after adapting them to the current contract and running exact-head producer plus ServerApp consumer validation.
