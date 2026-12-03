@@ -97,12 +97,13 @@ public sealed record CiAiRepositoryManifest
 
         }
         if (root.TryGetProperty("adp", out var adp) && adp.ValueKind != JsonValueKind.Null)
-            {
-                RequireObject(adp, "ADP settings");
-                EnsureAllowedProperties(adp, "maximumRepairAttempts", "requireHumanApprovalForWrites");
+        {
+            RequireObject(adp, "ADP settings");
+            EnsureAllowedProperties(adp, "maximumRepairAttempts", "requireHumanApprovalForWrites");
             builder = builder.WithADP(new CiAiAdpSettings(
                 RequiredInt32(adp, "maximumRepairAttempts"),
                 RequiredBoolean(adp, "requireHumanApprovalForWrites")));
+        }
 
         var profile = OptionalString(root, "observerProfile");
         if (profile is not null)
