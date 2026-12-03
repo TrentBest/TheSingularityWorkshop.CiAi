@@ -297,8 +297,9 @@ public sealed record CiWorkflowEvidencePacket
         CheckoutVerified &&
         EvidenceComplete &&
         ObservedRun.Conclusion == CiRunConclusion.Success &&
-        ObservedRun.Jobs.All(job => job.Status == "completed" && job.Conclusion == "success") &&
-        (RequiredChecks.Count == 0 || RequiredChecks.All(check => check.Conclusion == "success"));
+        (RequiredChecks.Count > 0
+            ? RequiredChecks.All(check => check.Conclusion == "success")
+            : ObservedRun.Jobs.All(job => job.Status == "completed" && job.Conclusion == "success"));
     public bool HasActionableDiagnostics =>
         RequiredChecks.Count > 0 && EvidenceComplete && WorkflowDefinitionTrusted && CheckoutVerified &&
         ObservedRun.Status == CiRunStatus.Completed &&
