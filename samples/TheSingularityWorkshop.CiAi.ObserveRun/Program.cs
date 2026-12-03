@@ -164,9 +164,12 @@ try
                     step.CompletedAt
                 })
             }).ToArray();
-        policyEvidence.Add(new CiRequiredWorkflowRunEvidence(
-            observation.WorkflowPath, observation.Run.RunId, observation.RunAttempt,
-            observation.Run.Status, observation.Run.Conclusion, jobsComplete));
+        // Keep optional same-SHA observations in the diagnostic report, but only
+        // feed explicitly selected workflow identities into the required-evidence evaluator.
+        if (requiresJobEvidence)
+            policyEvidence.Add(new CiRequiredWorkflowRunEvidence(
+                observation.WorkflowPath, observation.Run.RunId, observation.RunAttempt,
+                observation.Run.Status, observation.Run.Conclusion, jobsComplete));
         observedRuns.Add(new
         {
             run = new
@@ -268,7 +271,9 @@ try
         requiredWorkflowResults.All(result => result.Successful);
     var workflowProvenanceValid = !provenanceRequired || workflowProvenance is not null;
     var testResultReportValid = !provenanceRequired || testResultReport is not null;
-    var complete = CiRequiredWorkflowEvidenceEvaluator.IsPassing(discoveryComplete, requiredWorkflowResults) &&
+    var requiredEvidenceDiscoveryComplete = CiRequiredWorkflowEvidenceEvaluator.IsPassing(
+        discoveryComplete, requiredWorkflowPaths, requiredWorkflowResults);
+    var complete = requiredEvidenceDiscoveryComplete &&
         exactRunBindingValid && workflowProvenanceValid && testResultReportValid &&
         (!provenanceRequired || workflowEvidenceV2?.EvidenceComplete == true);
     JsonElement? workflowEvidenceV2Json = null;
@@ -297,6 +302,7 @@ try
             returnedRuns = runCollection.Runs.Count
         },
         discoveryComplete,
+        requiredEvidenceDiscoveryComplete,
         requiredWorkflowPolicy = new { configured = requiredWorkflowPaths.Length > 0, workflowIdentities = requiredWorkflowPaths },
         requiredWorkflowResults,
         exactRunBindingConfigured,
