@@ -229,7 +229,6 @@ try
                 new Uri($"https://github.com/{repository}/actions/runs/{sourceRunId}/artifacts/{sourceProviderArtifact.ArtifactId}")
             });
         workflowEvidence = evidencePacket.WithRequiredChecks(
-            evidencePacket,
             new[] { new CiWorkflowRequiredCheckBinding(observerProfile.RequiredJobKey, observerProfile.RequiredJobName) });
         Directory.CreateDirectory("artifacts");
         await File.WriteAllTextAsync(
