@@ -4,12 +4,11 @@ namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
 /// Parsed, immutable repository manifest. It contains declarations only; it grants no CI, network,
-/// LLM, deployment, or repository-write authority. Manifest v2 adds directed ADP relationships and optional bounded execution settings.
+/// LLM, deployment, or repository-write authority. The single pre-release v1 shape includes optional relationships and bounded ADP settings.
 /// </summary>
 public sealed record CiAiRepositoryManifest
 {
     public const string CurrentSchema = "ciai.repository.v1";
-    public const string CurrentSchemaV2 = "ciai.repository.v2";
 
     private CiAiRepositoryManifest(CiAiRepositoryDefinition definition, string? observerProfile, string schema)
     {
@@ -30,13 +29,10 @@ public sealed record CiAiRepositoryManifest
         RequireObject(root, "manifest");
         RejectDuplicateProperties(root);
         var schema = RequiredString(root, "schema");
-        var isV2 = string.Equals(schema, CurrentSchemaV2, StringComparison.Ordinal);
-        if (!isV2 && !string.Equals(schema, CurrentSchema, StringComparison.Ordinal))
+        if (!string.Equals(schema, CurrentSchema, StringComparison.Ordinal))
             throw new InvalidDataException($"Repository manifest schema '{schema}' is not supported.");
-        if (isV2)
-            EnsureAllowedProperties(root, "schema", "repository", "observerProfile", "badges", "dependencies", "extensions", "relationships", "adp");
-        else
-            EnsureAllowedProperties(root, "schema", "repository", "observerProfile", "badges", "dependencies", "extensions");
+        EnsureAllowedProperties(root, "schema", "repository", "observerProfile", "badges", "dependencies",
+            "extensions", "relationships", "adp");
 
         var repository = RequiredString(root, "repository");
         var builder = CiAi.ForRepository(repository);
@@ -46,29 +42,20 @@ public sealed record CiAiRepositoryManifest
             RequireObject(badge, "badge");
             var badgeId = RequiredString(badge, "id");
             var badgeLabel = RequiredString(badge, "label");
-            if (!isV2)
-            {
-                EnsureAllowedProperties(badge, "id", "label", "workflowFile");
-                builder = builder.WithBadge(new CiAiBadgeDefinition(
-                    badgeId, badgeLabel, RequiredString(badge, "workflowFile")));
-            }
-            else
-            {
-                EnsureAllowedProperties(badge, "id", "label", "workflowFile", "providerId", "renderer",
-                    "outputPath", "altText", "evidenceSource", "unknownState", "targetUrl", "imageUrl");
-                builder = builder.WithBadge(new CiAiBadgeDefinition(
-                    badgeId,
-                    badgeLabel,
-                    OptionalString(badge, "providerId") ?? "github-actions",
-                    OptionalString(badge, "renderer") ?? "github-actions-workflow",
-                    OptionalString(badge, "outputPath") ?? ".github/badges/" + badgeId + ".svg",
-                    OptionalString(badge, "altText") ?? badgeLabel + " status badge",
-                    OptionalString(badge, "evidenceSource") ?? "github-actions-workflow",
-                    OptionalString(badge, "unknownState") ?? "unavailable",
-                    OptionalString(badge, "workflowFile"),
-                    OptionalString(badge, "targetUrl"),
-                    OptionalString(badge, "imageUrl")));
-            }
+            EnsureAllowedProperties(badge, "id", "label", "workflowFile", "providerId", "renderer",
+                "outputPath", "altText", "evidenceSource", "unknownState", "targetUrl", "imageUrl");
+            builder = builder.WithBadge(new CiAiBadgeDefinition(
+                badgeId,
+                badgeLabel,
+                OptionalString(badge, "providerId") ?? "github-actions",
+                OptionalString(badge, "renderer") ?? "github-actions-workflow",
+                OptionalString(badge, "outputPath") ?? ".github/badges/" + badgeId + ".svg",
+                OptionalString(badge, "altText") ?? badgeLabel + " status badge",
+                OptionalString(badge, "evidenceSource") ?? "github-actions-workflow",
+                OptionalString(badge, "unknownState") ?? "unavailable",
+                OptionalString(badge, "workflowFile"),
+                OptionalString(badge, "targetUrl"),
+                OptionalString(badge, "imageUrl")));
         }
 
         foreach (var dependency in RequiredArray(root, "dependencies").EnumerateArray())
@@ -87,9 +74,11 @@ public sealed record CiAiRepositoryManifest
                 RequiredString(extension, "id"), RequiredString(extension, "version")));
         }
 
-        if (isV2)
+        if (root.TryGetProperty("relationships", out var relationshipsElement))
         {
-            foreach (var relationship in RequiredArray(root, "relationships").EnumerateArray())
+            if (relationshipsElement.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Repository manifest relationships must be an array.");
+            foreach (var relationship in relationshipsElement.EnumerateArray())
             {
                 RequireObject(relationship, "relationship");
                 EnsureAllowedProperties(relationship, "relationshipId", "contractVersion", "kind", "sourceRepository", "targetRepository", "artifactKind", "authorityRepository");
@@ -106,15 +95,14 @@ public sealed record CiAiRepositoryManifest
                     RequiredString(relationship, "authorityRepository")));
             }
 
-            if (root.TryGetProperty("adp", out var adp) && adp.ValueKind != JsonValueKind.Null)
+        }
+        if (root.TryGetProperty("adp", out var adp) && adp.ValueKind != JsonValueKind.Null)
             {
                 RequireObject(adp, "ADP settings");
                 EnsureAllowedProperties(adp, "maximumRepairAttempts", "requireHumanApprovalForWrites");
-                builder = builder.WithADP(new CiAiAdpSettings(
-                    RequiredInt32(adp, "maximumRepairAttempts"),
-                    RequiredBoolean(adp, "requireHumanApprovalForWrites")));
-            }
-        }
+            builder = builder.WithADP(new CiAiAdpSettings(
+                RequiredInt32(adp, "maximumRepairAttempts"),
+                RequiredBoolean(adp, "requireHumanApprovalForWrites")));
 
         var profile = OptionalString(root, "observerProfile");
         if (profile is not null)
@@ -130,23 +118,10 @@ public sealed record CiAiRepositoryManifest
             throw new InvalidOperationException("Repository manifests serialize direct repository dependencies only; fallback expressions require a later schema version.");
         if (definition.LlmAllocation is not null)
             throw new InvalidOperationException("LLM allocation is not yet part of the repository manifest contract.");
-        if (Schema == CurrentSchema && (definition.Relationships.Count > 0 || definition.AdpSettings is not null))
-            throw new InvalidOperationException("Repository manifest v1 cannot serialize ADP relationships or settings; use schema v2.");
-        if (Schema is not (CurrentSchema or CurrentSchemaV2))
+        if (Schema != CurrentSchema)
             throw new InvalidOperationException($"Unsupported repository manifest schema '{Schema}'.");
 
-        if (Schema == CurrentSchema && definition.Badges.Any(x =>
-            string.IsNullOrEmpty(x.WorkflowFile) || x.ProviderId != "github-actions" ||
-            x.Renderer != "github-actions-workflow" || x.OutputPath != ".github/badges/" + x.Id + ".svg" ||
-            x.AltText != x.Label + " status badge" || x.EvidenceSource != "github-actions-workflow" ||
-            x.UnknownState != "unavailable" || x.StaticTargetUrl is not null || x.StaticImageUrl is not null))
-            throw new InvalidOperationException("Repository manifest v1 supports workflow-backed badges only; use schema v2.");
-
         var badges = definition.Badges.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new
-        {
-            id = x.Id, label = x.Label, workflowFile = x.WorkflowFile
-        }).ToArray();
-        var badgesV2 = definition.Badges.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => new
         {
             id = x.Id,
             label = x.Label,
@@ -171,20 +146,6 @@ public sealed record CiAiRepositoryManifest
         var extensions = definition.Extensions.OrderBy(x => x.Id, StringComparer.Ordinal)
             .Select(x => new { id = x.Id, version = x.Version }).ToArray();
 
-        if (Schema == CurrentSchema)
-        {
-            var payloadV1 = new
-            {
-                schema = CurrentSchema,
-                repository = definition.Repository,
-                observerProfile = ObserverProfile,
-                badges,
-                dependencies,
-                extensions
-            };
-            return JsonSerializer.Serialize(payloadV1, new JsonSerializerOptions { WriteIndented = true }) + "\n";
-        }
-
         var relationships = definition.Relationships.OrderBy(x => x.RelationshipId, StringComparer.Ordinal)
             .Select(x => new
             {
@@ -201,18 +162,18 @@ public sealed record CiAiRepositoryManifest
             maximumRepairAttempts = definition.AdpSettings.MaximumRepairAttempts,
             requireHumanApprovalForWrites = definition.AdpSettings.RequireHumanApprovalForWrites
         };
-        var payloadV2 = new
+        var payload = new
         {
-            schema = CurrentSchemaV2,
+            schema = CurrentSchema,
             repository = definition.Repository,
             observerProfile = ObserverProfile,
-            badges = badgesV2,
+            badges,
             dependencies,
             extensions,
             relationships,
             adp
         };
-        return JsonSerializer.Serialize(payloadV2, new JsonSerializerOptions { WriteIndented = true }) + "\n";
+        return JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }) + "\n";
     }
 
     private sealed record DependencyJson(string repository, string? capability);
