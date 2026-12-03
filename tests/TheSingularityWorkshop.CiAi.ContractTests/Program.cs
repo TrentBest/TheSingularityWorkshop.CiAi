@@ -564,7 +564,7 @@ Check("commit observation Markdown preserves incompleteness and exact identity",
 {
     const string observation = """
     {
-      "schema": "ciai.commit-observation.v2",
+      "schema": "ciai.commit-observation.v1",
       "reportType": "read-only-workflow-observation",
       "repository": "TrentBest/SimpleDemos",
       "headSha": "abcdef0123456789abcdef0123456789abcdef01",
