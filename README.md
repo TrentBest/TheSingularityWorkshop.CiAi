@@ -45,7 +45,8 @@ The intended responsibility split is:
 - **CommandAi:** own the generic versioned atomic command representation and codec. CiAi must consume its public types rather than copy them.
 - **GrammarAi / ProtocolAi:** validate structural form and carry interoperable correlation, provenance, and idempotency. Neither grants authority.
 - **HeadlessAi:** own bounded, resumable LLM/repair turns. Model output remains untrusted input.
-- **FSM_Foundry / host:** independently authenticate and authorize each proposed operation, enforce branch/base-SHA/path/capability/budget limits, and retain human approval at the host boundary.
+- **Authenticated host / ServerApp:** authenticate the initiating GitHub principal, resolve the verified issuer/subject through Profiles to a stable ProfileId, authorize each requested repository operation against current GitHub permissions, enforce ADP admission and scoped capabilities, and retain human approval at the host boundary.
+- **FSM_Execution:** validate and execute only host-authorized work; it does not authenticate people, grant repository access, or decide commercial entitlement.
 - **GitHub Actions:** remain the source of truth for workflow runs, exact checked-out commits, jobs, and test artifacts.
 - [Authoritative responsibility boundaries](docs/RESPONSIBILITY_BOUNDARIES.md) — identity, authentication, verification, entitlement, admission, execution, evidence, and human-approval ownership.
 
@@ -103,6 +104,8 @@ ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritativ
 
 - [Pages publication contract](docs/PAGES_PUBLICATION_CONTRACT.md) — destination-specific approval policy, failure-safe last-known-good experience, operational dashboard, and current implementation status.
 - [Ecosystem Atlas Pages contract](docs/ECOSYSTEM_ATLAS_PAGES_CONTRACT.md) — observed territory, discovery frontier, explicit ADP membership, provenance, and safe build-terrace rules.
+- [ADP repository address book and admission](docs/ADP_REPOSITORY_ADDRESS_BOOK.md) — authoritative ADP ownership, repository enrollment, GitHub permission checks, idempotent membership, capacity reservations, and fail-closed n+1 admission.
+- [CiAi and ADP responsibility boundaries](docs/RESPONSIBILITY_BOUNDARIES.md) — identity, authentication, authorization, entitlement, admission, execution, evidence, and approval ownership.
 - [Repository composition](docs/REPOSITORY_COMPOSITION.md) — the single immutable fluent builder for badges, dependency/fallback declarations, development pipelines, optional ADP, and LLM allocation budgets.
 - [Repository build graph](docs/REPOSITORY_BUILD_GRAPH.md) — the deterministic configuration-graph projection, modifier coverage, and SVG/Markdown rendering contract.
 - [Repository manifest v1/v2](docs/REPOSITORY_MANIFEST.md) — strict JSON declarations, directed ADP relationship graphs, built-in observer profiles, and deterministic validation.
