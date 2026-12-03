@@ -36,20 +36,22 @@ internal static class CiAiRepositoryManifestTests
             Assert(serialized == second.ToJson(), "manifest serialization is not deterministic");
             Assert(second.Definition.DependencyRepositories.Single() == "TrentBest/B", "round-trip lost dependency");
         });
-        Check("manifest v1 preserves its original wire shape", () =>
+        Check("manifest v1 carries optional graph and ADP declarations in the single schema", () =>
         {
             const string json = """{"schema":"ciai.repository.v1","repository":"TrentBest/A","observerProfile":null,"badges":[],"dependencies":[],"extensions":[]}""";
             var serialized = CiAiRepositoryManifest.ParseJson(json).ToJson();
             using var document = System.Text.Json.JsonDocument.Parse(serialized);
-            Assert(!document.RootElement.TryGetProperty("relationships", out _) &&
-                !document.RootElement.TryGetProperty("adp", out _),
-                "v1 serialization leaked v2-only fields");
+            Assert(document.RootElement.TryGetProperty("relationships", out var relationships) &&
+                relationships.ValueKind == System.Text.Json.JsonValueKind.Array &&
+                document.RootElement.TryGetProperty("adp", out var adp) &&
+                adp.ValueKind == System.Text.Json.JsonValueKind.Null,
+                "single v1 serialization did not preserve optional graph and ADP declarations");
         });
-        Check("manifest v2 round-trips provider-neutral badge metadata without downgrading schema", () =>
+        Check("manifest v1 round-trips provider-neutral badge metadata without changing schema", () =>
         {
             const string json = """
             {
-              "schema": "ciai.repository.v2",
+              "schema": "ciai.repository.v1",
               "repository": "TrentBest/FSM_API_Benchmark",
               "observerProfile": null,
               "badges": [{
@@ -73,7 +75,7 @@ internal static class CiAiRepositoryManifestTests
             """;
             var first = CiAiRepositoryManifest.ParseJson(json);
             var badge = first.Definition.Badges.Single();
-            Assert(first.Schema == CiAiRepositoryManifest.CurrentSchemaV2 &&
+            Assert(first.Schema == CiAiRepositoryManifest.CurrentSchema &&
                 badge.ProviderId == "fsm-api" && badge.Renderer == "svg" &&
                 badge.OutputPath == "Documentation/Branding/fsm-api-powered.svg" &&
                 string.IsNullOrEmpty(badge.WorkflowFile) && badge.UnknownState == "unknown",
@@ -84,11 +86,11 @@ internal static class CiAiRepositoryManifestTests
                 second.Definition.Badges.Single().EvidenceSource == "ciai.fsm-api-dependency-observation",
                 "provider-neutral badge metadata did not round-trip deterministically");
         });
-        Check("manifest v2 round-trips the bidirectional raWWar SURPS graph without enabling ADP", () =>
+        Check("manifest v1 round-trips the bidirectional raWWar SURPS graph without enabling ADP", () =>
         {
             const string json = """
             {
-              "schema": "ciai.repository.v2",
+              "schema": "ciai.repository.v1",
               "repository": "TrentBest/TheSingularityWorkshop.CiAi",
               "observerProfile": "ciai-default",
               "badges": [],
@@ -127,7 +129,7 @@ internal static class CiAiRepositoryManifestTests
             }
             """;
             var first = CiAiRepositoryManifest.ParseJson(json);
-            Assert(first.Schema == CiAiRepositoryManifest.CurrentSchemaV2 &&
+            Assert(first.Schema == CiAiRepositoryManifest.CurrentSchema &&
                 first.Definition.Relationships.Count == 3 &&
                 !first.Definition.AutonomousDevelopmentEnabled,
                 "v2 relationship declarations implicitly enabled autonomous execution");
@@ -142,11 +144,11 @@ internal static class CiAiRepositoryManifestTests
                 }),
                 "v2 graph serialization was not deterministic or lost a relationship");
         });
-        Check("manifest v2 requires explicit bounded ADP settings to enable autonomous development", () =>
+        Check("manifest v1 requires explicit bounded ADP settings to enable autonomous development", () =>
         {
             const string json = """
             {
-              "schema": "ciai.repository.v2",
+              "schema": "ciai.repository.v1",
               "repository": "TrentBest/A",
               "observerProfile": null,
               "badges": [],
@@ -167,9 +169,9 @@ internal static class CiAiRepositoryManifestTests
             Assert(CiAiRepositoryManifest.ParseJson(manifest.ToJson()).Definition.AutonomousDevelopmentEnabled,
                 "ADP policy did not survive deterministic serialization");
         });
-        Check("manifest v2 rejects unknown relationship kinds and duplicate relationship IDs", () =>
+        Check("manifest v1 rejects unknown relationship kinds and duplicate relationship IDs", () =>
         {
-            const string prefix = """{"schema":"ciai.repository.v2","repository":"TrentBest/A","badges":[],"dependencies":[],"extensions":[],"relationships":[""";
+            const string prefix = """{"schema":"ciai.repository.v1","repository":"TrentBest/A","badges":[],"dependencies":[],"extensions":[],"relationships":[""";
             const string edge = """{"relationshipId":"edge","contractVersion":1,"kind":"Unknown","sourceRepository":"TrentBest/B","targetRepository":"TrentBest/C","artifactKind":"content","authorityRepository":"TrentBest/C"}""";
             const string suffix = """],"adp":null}""";
             Throws<InvalidDataException>(() => CiAiRepositoryManifest.ParseJson(prefix + edge + suffix));
