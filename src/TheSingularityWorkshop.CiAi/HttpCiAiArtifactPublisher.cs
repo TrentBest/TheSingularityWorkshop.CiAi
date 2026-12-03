@@ -124,7 +124,8 @@ public sealed class HttpCiAiArtifactPublisher :
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(identity);
         identity.Validate();
-        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal))
+        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal) ||
+            report.ContractVersion != CiTestResultReport.CurrentContractVersion)
             throw new InvalidDataException("Only the canonical ciai.test-results.v1 report can be published.");
         var expectedBytes = report.ToCanonicalUtf8Bytes();
         if (!canonicalReportBytes.Span.SequenceEqual(expectedBytes))
