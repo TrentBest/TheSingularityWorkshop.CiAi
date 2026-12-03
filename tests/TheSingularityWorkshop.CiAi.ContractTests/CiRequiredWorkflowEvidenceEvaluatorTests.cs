@@ -9,6 +9,14 @@ internal static class CiRequiredWorkflowEvidenceEvaluatorTests
         const string observer = ".github/workflows/observe.yml";
 
         var pass = new CiRequiredWorkflowRunEvidence(build, 10, 1, CiRunStatus.Completed, CiRunConclusion.Success, true);
+        var exactSelector = build + "#10#1";
+        var exactResults = CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { exactSelector }, new[] { pass });
+        Assert(CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { exactSelector }, exactResults),
+            "exact run/attempt evidence must pass independently of incomplete optional same-SHA inventory");
+        Assert(!CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { build }, 
+            CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { build }, new[] { pass })),
+            "path-only policy must still require complete inventory to rule out missing or duplicate runs");
+
         var unrelatedPending = new CiRequiredWorkflowRunEvidence(observer, 11, 1, CiRunStatus.InProgress, CiRunConclusion.None, false);
         var results = CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { build }, new[] { pass, unrelatedPending });
         Assert(CiRequiredWorkflowEvidenceEvaluator.IsPassing(true, results),
