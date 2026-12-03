@@ -10,8 +10,7 @@ internal static class CiWorkflowEvidenceReceiptLedgerTests
         Directory.CreateDirectory(root);
         try
         {
-            var packet = CreatePacket();
-            var packet = packet.WithRequiredChecks(
+            var packet = CreatePacket().WithRequiredChecks(
                 new[] { new CiWorkflowRequiredCheckBinding("required-contract", "required contract job") });
             var delivery = new CiWorkflowEvidenceDelivery("v1-delivery-1", packet);
             ICiWorkflowEvidenceDelivery sharedDelivery = delivery;
