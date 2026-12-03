@@ -492,6 +492,30 @@ public sealed record CiWorkflowEvidencePacket
         return packet;
     }
 
+    /// <summary>Compatibility overload retaining the host-binding-first argument order.</summary>
+    public static CiWorkflowEvidencePacket FromJson(
+        string json,
+        string expectedRepository,
+        long expectedRunId,
+        int expectedRunAttempt,
+        string expectedPacketSha256,
+        IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
+        bool workflowDefinitionTrusted) =>
+        FromJson(json, expectedRepository, expectedRunId, expectedRunAttempt,
+            expectedPacketSha256, workflowDefinitionTrusted, expectedRequiredChecks);
+
+    /// <summary>Compatibility overload retaining the host-binding-first argument order.</summary>
+    public static CiWorkflowEvidencePacket FromJson(
+        string json,
+        string expectedRepository,
+        long expectedRunId,
+        int expectedRunAttempt,
+        string expectedPacketSha256,
+        IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
+        CiWorkflowDefinitionTrustDecision trustDecision) =>
+        FromJson(json, expectedRepository, expectedRunId, expectedRunAttempt,
+            expectedPacketSha256, trustDecision, expectedRequiredChecks: expectedRequiredChecks);
+
     /// <summary>Reloads evidence using a host-issued protected workflow trust decision.</summary>
     public static CiWorkflowEvidencePacket FromJson(
         string json,
