@@ -80,13 +80,13 @@ public static class CiAiRepositoryAdmissionEvaluator
             return Create(CiAiRepositoryAdmissionOutcome.InvalidRequest, "CIAI_ADMISSION_INVALID_REQUEST", 0, 0);
         foreach (var repository in request.ConfiguredRepositories) configured.Add(repository);
         var count = configured.Count;
-        if (configured.Contains(request.CandidateRepository))
-            return Create(CiAiRepositoryAdmissionOutcome.Admitted, "CIAI_REPOSITORY_ALREADY_ENROLLED", count, count);
         var valid = entitlement.VerificationStatus == CiAiEntitlementVerificationStatus.Verified &&
             request.RequestedAtUtc >= entitlement.ValidFromUtc &&
             (entitlement.ValidUntilUtc is null || request.RequestedAtUtc < entitlement.ValidUntilUtc.Value);
         if (!valid)
             return Create(CiAiRepositoryAdmissionOutcome.EntitlementUnavailable, "CIAI_ENTITLEMENT_UNAVAILABLE", count, count);
+        if (configured.Contains(request.CandidateRepository))
+            return Create(CiAiRepositoryAdmissionOutcome.Admitted, "CIAI_REPOSITORY_ALREADY_ENROLLED", count, count);
         if (count >= entitlement.MaximumConfiguredRepositories)
             return Create(CiAiRepositoryAdmissionOutcome.UpgradeRequired, "CIAI_LICENSE_REPOSITORY_LIMIT_EXCEEDED", count, count);
         return Create(CiAiRepositoryAdmissionOutcome.Admitted, "CIAI_REPOSITORY_ADMISSION_ELIGIBLE", count, count + 1);
