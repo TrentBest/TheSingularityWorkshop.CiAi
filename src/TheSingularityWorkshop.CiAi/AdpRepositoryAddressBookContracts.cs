@@ -49,6 +49,18 @@ public sealed record AdpRepositoryEnrollment
 }
 
 /// <summary>
+/// Verifies issuer-authenticated entitlement bytes. Implementations must validate signature,
+/// issuer, audience, validity, revocation policy, and the licensee binding before returning
+/// a verified snapshot. Return null for invalid, unavailable, or unverifiable evidence.
+/// This verifier is a trusted host/store dependency, never a caller-selected request value.
+/// </summary>
+public interface ICiAiRepositoryEntitlementProofVerifier
+{
+    ValueTask<CiAiRepositoryEntitlement?> VerifyAsync(
+        ReadOnlyMemory<byte> signedEntitlementProof, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// Atomic store boundary. Implementations must validate signed entitlement evidence using a
 /// trusted issuer verifier and enforce repository uniqueness and capacity in one transaction.
 /// A caller-created CiAiRepositoryEntitlement snapshot is not cryptographic proof.
