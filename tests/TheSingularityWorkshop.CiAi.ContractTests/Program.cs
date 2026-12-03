@@ -13,7 +13,7 @@ RunSuite("CiTestResultReportTests", () => CiTestResultReportTests.Run());
 RunSuite("CiWorkflowRerunRequestLedgerTests", () => CiWorkflowRerunRequestLedgerTests.Run());
 RunSuite("CiTestResultArtifactArchiveTests", () => CiTestResultArtifactArchiveTests.Run());
 RunSuite("CiWorkflowEvidenceDeliveryTests", () => CiWorkflowEvidenceDeliveryTests.Run());
-RunSuite("CiWorkflowEvidenceReceiptLedgerV2Tests", () => CiWorkflowEvidenceReceiptLedgerV2Tests.Run());
+RunSuite("CiWorkflowEvidenceReceiptLedgerTests", () => CiWorkflowEvidenceReceiptLedgerTests.Run());
 await RunSuiteAsync("FoundryArtifactReadyNoticeClientTests", () => FoundryArtifactReadyNoticeClientTests.RunAsync());
 RunSuite("FoundryArtifactReadyNoticeOutboxTests", () => FoundryArtifactReadyNoticeOutboxTests.Run());
 await RunSuiteAsync("FoundryArtifactReadyNoticeDeliveryCoordinatorTests", () => FoundryArtifactReadyNoticeDeliveryCoordinatorTests.RunAsync());
@@ -669,7 +669,7 @@ Check("Markdown release report escapes table delimiters in provider diagnostics"
         "diagnostic was able to break the Markdown table");
 });
 
-await RunSuiteAsync("CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests", () => CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests.RunAsync());
+await RunSuiteAsync("CiWorkflowEvidenceExecutionNoticeEnqueuerTests", () => CiWorkflowEvidenceExecutionNoticeEnqueuerTests.RunAsync());
 await RunSuiteAsync("GitHubActionsRunClientTests", () => GitHubActionsRunClientTests.RunAsync());
 await RunSuiteAsync("GitHubActionsWorkflowRunCollectorTests", () => GitHubActionsWorkflowRunCollectorTests.RunAsync());
 RunSuite("CiExactWorkflowRunBindingEvaluatorTests", () => CiExactWorkflowRunBindingEvaluatorTests.Run());
