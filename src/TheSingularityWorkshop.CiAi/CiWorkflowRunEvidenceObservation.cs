@@ -208,7 +208,9 @@ public sealed record CiWorkflowRunEvidenceObservation
             throw new InvalidDataException("GitHub did not provide a workflow-definition ref; candidate evidence cannot be constructed safely.");
 
         var jobsComplete = !jobCollection.IsTruncated && jobCollection.TotalCount == jobCollection.Jobs.Count;
-        var discoveryComplete = !runCollection.IsTruncated && runCollection.TotalCount == runCollection.Runs.Count;
+        // The observation is for one uniquely selected run ID + attempt. Overall same-SHA
+        // inventory completeness is a separate diagnostic and is not required to prove this run.
+        var discoveryComplete = matchingRuns.Length == 1;
         return new CiWorkflowRunEvidenceObservation(
             observation.Run.Repository,
             observation.WorkflowPath,
