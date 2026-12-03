@@ -108,7 +108,7 @@ ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritativ
 - [CiAi and ADP responsibility boundaries](docs/RESPONSIBILITY_BOUNDARIES.md) — identity, authentication, authorization, entitlement, admission, execution, evidence, and approval ownership.
 - [Repository composition](docs/REPOSITORY_COMPOSITION.md) — the single immutable fluent builder for badges, dependency/fallback declarations, development pipelines, optional ADP, and LLM allocation budgets.
 - [Repository build graph](docs/REPOSITORY_BUILD_GRAPH.md) — the deterministic configuration-graph projection, modifier coverage, and SVG/Markdown rendering contract.
-- [Repository manifest v1/v2](docs/REPOSITORY_MANIFEST.md) — strict JSON declarations, directed ADP relationship graphs, built-in observer profiles, and deterministic validation.
+- [Repository manifest v1](docs/REPOSITORY_MANIFEST.md) — strict JSON declarations, directed ADP relationship graphs, built-in observer profiles, and deterministic validation.
 - [Development progress v1](docs/DEVELOPMENT_PROGRESS.md) — weighted, evidence-referenced readiness declarations with explicit unassessed states and a GUI.SVG rendering boundary.
 
 - [Gallery](Gallery.md) — current demonstrations and evidence.
