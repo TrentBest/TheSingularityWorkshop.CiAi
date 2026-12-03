@@ -101,7 +101,7 @@ public sealed class FileCiWorkflowEvidenceOutbox
     /// <summary>Reloads pending packets with host trust deliberately unset; callers must re-evaluate it.</summary>
     public IReadOnlyList<CiWorkflowEvidenceDelivery> ReadPending(
         IReadOnlySet<string>? acknowledgedDeliveryIds = null) =>
-        ReadPendingCore(expectedRequiredChecks: null, acknowledgedDeliveryIds);
+        ReadPendingCore(expectedRequiredChecks: null, acknowledgedDeliveryIds: acknowledgedDeliveryIds);
 
     public IReadOnlyList<CiWorkflowEvidenceDelivery> ReadPending(
         IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
