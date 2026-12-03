@@ -96,7 +96,17 @@ internal static class AtomicFileAdpRepositoryAddressBookStoreTests
                 concurrentResults.Count(item => item.Outcome == AdpRepositoryEnrollmentOutcome.UpgradeRequired) == 7,
                 "concurrent enrollment across ADPs must serialize at the licensee-wide five-repository boundary");
 
-            return 18;
+            var corruptRoot = Path.Combine(root, "corrupt");
+            Directory.CreateDirectory(corruptRoot);
+            var corruptSnapshot = Path.Combine(corruptRoot, "address-book.json");
+            File.Copy(Path.Combine(root, "address-book.json"), corruptSnapshot);
+            var corruptJson = File.ReadAllText(corruptSnapshot).Replace(
+                "RenamedOwner", "TamperedOwner", StringComparison.Ordinal);
+            File.WriteAllText(corruptSnapshot, corruptJson);
+            var corruptStore = new AtomicFileAdpRepositoryAddressBookStore(corruptRoot, verifier, time);
+            await ThrowsAsync<InvalidDataException>(() => corruptStore.FindByGitHubRepositoryIdAsync(1).AsTask());
+
+            return 19;
         }
         finally
         {
@@ -114,6 +124,12 @@ internal static class AtomicFileAdpRepositoryAddressBookStoreTests
         if (!condition) throw new InvalidOperationException(message);
     }
 
+    private static async Task ThrowsAsync<T>(Func<Task> action) where T : Exception
+    {
+        try { await action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"Expected {typeof(T).Name}.");
+    }
     private sealed class FixedEntitlementVerifier(CiAiRepositoryEntitlement? entitlement)
         : ICiAiRepositoryEntitlementProofVerifier
     {
