@@ -132,7 +132,7 @@ internal static class CiAiRepositoryManifestTests
             Assert(first.Schema == CiAiRepositoryManifest.CurrentSchema &&
                 first.Definition.Relationships.Count == 3 &&
                 !first.Definition.AutonomousDevelopmentEnabled,
-                "v2 relationship declarations implicitly enabled autonomous execution");
+                "v1 relationship declarations implicitly enabled autonomous execution");
             var serialized = first.ToJson();
             var second = CiAiRepositoryManifest.ParseJson(serialized);
             Assert(serialized == second.ToJson() &&
@@ -142,7 +142,7 @@ internal static class CiAiRepositoryManifestTests
                     "rawwar-experience-validation",
                     "surps-canonical-content-consumption"
                 }),
-                "v2 graph serialization was not deterministic or lost a relationship");
+                "v1 graph serialization was not deterministic or lost a relationship");
         });
         Check("manifest v1 requires explicit bounded ADP settings to enable autonomous development", () =>
         {
