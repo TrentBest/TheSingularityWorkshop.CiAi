@@ -268,6 +268,11 @@ public sealed record CiWorkflowEvidencePacket
     public string Schema => CurrentSchema;
     public CiWorkflowRunEvidenceObservation ObservedRun { get; }
     public CiWorkflowProvenanceRecord Provenance { get; }
+    public string Repository => ObservedRun.Repository;
+    public string WorkflowPath => ObservedRun.WorkflowPath;
+    public long RunId => ObservedRun.RunId;
+    public int RunAttempt => ObservedRun.RunAttempt;
+    public DateTimeOffset ObservedAt => ObservedRun.ObservedAt;
     public bool WorkflowDefinitionTrusted { get; }
     public string CandidateRef { get; }
     public string CandidateSha { get; }
