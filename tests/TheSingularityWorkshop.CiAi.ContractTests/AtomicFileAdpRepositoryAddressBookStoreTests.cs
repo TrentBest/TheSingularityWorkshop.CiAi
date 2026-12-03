@@ -1,0 +1,119 @@
+using TheSingularityWorkshop.CiAi;
+
+internal static class AtomicFileAdpRepositoryAddressBookStoreTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T08:00:00Z");
+
+    public static async Task<int> RunAsync()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ciai-address-book-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var verifier = new FixedEntitlementVerifier(new CiAiRepositoryEntitlement(
+                "licensee-1", "free-5", 5, Now.AddDays(-1), Now.AddDays(30),
+                CiAiEntitlementVerificationStatus.Verified));
+            var time = new FixedTimeProvider(Now);
+            var store = new AtomicFileAdpRepositoryAddressBookStore(root, verifier, time);
+            var proof = new byte[] { 1, 2, 3 };
+
+            for (var index = 1; index <= 5; index++)
+            {
+                var result = await store.TryEnrollAsync(Enrollment(index, "Owner", $"Repo{index}", "adp-a"), proof);
+                Assert(result.Outcome == AdpRepositoryEnrollmentOutcome.Enrolled && result.MayStartWork,
+                    $"repository {index} should be atomically enrolled");
+            }
+
+            var sixth = await store.TryEnrollAsync(Enrollment(6, "Owner", "Repo6", "adp-b"), proof);
+            Assert(sixth.Outcome == AdpRepositoryEnrollmentOutcome.UpgradeRequired &&
+                !sixth.MayStartWork && sixth.ResultCode == "CIAI_LICENSE_REPOSITORY_LIMIT_EXCEEDED",
+                "sixth repository across a second ADP must fail closed");
+
+            var duplicate = await store.TryEnrollAsync(Enrollment(1, "Owner", "Repo1", "adp-a"), proof);
+            Assert(duplicate.Outcome == AdpRepositoryEnrollmentOutcome.AlreadyEnrolled && duplicate.MayStartWork,
+                "same repository enrollment must be idempotent");
+
+            var conflict = await store.TryEnrollAsync(Enrollment(1, "Owner", "Repo1", "adp-b"), proof);
+            Assert(conflict.Outcome == AdpRepositoryEnrollmentOutcome.RepositoryConflict && !conflict.MayStartWork,
+                "one GitHub repository ID must not be enrolled into two ADPs");
+
+            var renameCollision = await store.TryEnrollAsync(Enrollment(1, "Owner", "Repo2", "adp-a"), proof);
+            Assert(renameCollision.Outcome == AdpRepositoryEnrollmentOutcome.RepositoryConflict,
+                "repository rename must not collide with another active canonical name");
+
+            var renamed = await store.TryEnrollAsync(Enrollment(1, "RenamedOwner", "RenamedRepo", "adp-a"), proof);
+            Assert(renamed.Outcome == AdpRepositoryEnrollmentOutcome.Enrolled &&
+                renamed.Enrollment?.Version == 2 &&
+                renamed.Enrollment.CanonicalRepository == "RenamedOwner/RenamedRepo",
+                "repository rename must preserve immutable GitHub ID and advance membership version");
+
+            var nameConflict = await store.TryEnrollAsync(Enrollment(7, "RenamedOwner", "RenamedRepo", "adp-b"), proof);
+            Assert(nameConflict.Outcome == AdpRepositoryEnrollmentOutcome.RepositoryConflict,
+                "a canonical repository name cannot be claimed by a different immutable repository ID");
+
+            var mismatchVerifier = new FixedEntitlementVerifier(new CiAiRepositoryEntitlement(
+                "different-licensee", "wrong-owner", 50, Now.AddDays(-1), Now.AddDays(30),
+                CiAiEntitlementVerificationStatus.Verified));
+            var mismatchStore = new AtomicFileAdpRepositoryAddressBookStore(root, mismatchVerifier, time);
+            var mismatch = await mismatchStore.TryEnrollAsync(Enrollment(8, "Owner", "Repo8", "adp-a"), proof);
+            Assert(mismatch.Outcome == AdpRepositoryEnrollmentOutcome.EntitlementUnavailable,
+                "entitlement bound to another licensee must be rejected");
+
+            var unavailableStore = new AtomicFileAdpRepositoryAddressBookStore(root,
+                new FixedEntitlementVerifier(null), time);
+            var unavailable = await unavailableStore.TryEnrollAsync(Enrollment(8, "Owner", "Repo8", "adp-a"), proof);
+            Assert(unavailable.Outcome == AdpRepositoryEnrollmentOutcome.EntitlementUnavailable,
+                "unverifiable entitlement must fail closed");
+
+            var expiredStore = new AtomicFileAdpRepositoryAddressBookStore(root,
+                new FixedEntitlementVerifier(new CiAiRepositoryEntitlement(
+                    "licensee-1", "expired", 50, Now.AddDays(-10), Now,
+                    CiAiEntitlementVerificationStatus.Verified)), time);
+            var expired = await expiredStore.TryEnrollAsync(Enrollment(8, "Owner", "Repo8", "adp-a"), proof);
+            Assert(expired.Outcome == AdpRepositoryEnrollmentOutcome.EntitlementUnavailable,
+                "expired entitlement must be rejected");
+
+            var restarted = new AtomicFileAdpRepositoryAddressBookStore(root, verifier, time);
+            var loaded = await restarted.FindByGitHubRepositoryIdAsync(1);
+            Assert(loaded?.CanonicalRepository == "RenamedOwner/RenamedRepo" && loaded.Version == 2,
+                "durable restart must preserve the repository rename and version");
+            var adpEntries = await restarted.ListByAdpAsync(new AdpId("adp-a"));
+            Assert(adpEntries.Count == 5 &&
+                adpEntries.Select(item => item.GitHubRepositoryId).Distinct().Count() == 5,
+                "ADP projection must return only its unique persisted memberships");
+
+            var emptyProof = await store.TryEnrollAsync(Enrollment(9, "Owner", "Repo9", "adp-a"), ReadOnlyMemory<byte>.Empty);
+            Assert(emptyProof.Outcome == AdpRepositoryEnrollmentOutcome.InvalidRequest,
+                "empty signed entitlement proof must be rejected before verification");
+
+            return 17;
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static AdpRepositoryEnrollment Enrollment(long id, string owner, string repository, string adp) =>
+        new(new AdpId(adp), "licensee-1", id, owner + "/" + repository,
+            "actor-profile", AdpRepositoryEnrollmentState.Active, "github-permission-evidence:" + id,
+            Now, 1);
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private sealed class FixedEntitlementVerifier(CiAiRepositoryEntitlement? entitlement)
+        : ICiAiRepositoryEntitlementProofVerifier
+    {
+        public ValueTask<CiAiRepositoryEntitlement?> VerifyAsync(
+            ReadOnlyMemory<byte> signedEntitlementProof, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(entitlement);
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}
