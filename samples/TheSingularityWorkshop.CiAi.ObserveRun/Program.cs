@@ -384,7 +384,8 @@ try
         Console.Error.WriteLine($"Markdown report written to: {Path.GetFullPath(markdownPath)}");
     }
 
-    // Incomplete discovery is not a pass. A complete observation is still not a release approval.
+    // Exact required run/attempt evidence can be sufficient without complete optional inventory;
+    // incomplete required evidence still fails closed. A complete observation is not a release approval.
     return complete ? 0 : 3;
 }
 catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or ArgumentException or JsonException or IOException)
