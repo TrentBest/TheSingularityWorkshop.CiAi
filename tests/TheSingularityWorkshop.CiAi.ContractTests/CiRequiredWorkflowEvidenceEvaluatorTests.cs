@@ -11,6 +11,10 @@ internal static class CiRequiredWorkflowEvidenceEvaluatorTests
         var pass = new CiRequiredWorkflowRunEvidence(build, 10, 1, CiRunStatus.Completed, CiRunConclusion.Success, true);
         var exactSelector = build + "#10#1";
         var exactResults = CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { exactSelector }, new[] { pass });
+        Assert(CiRequiredWorkflowEvidenceEvaluator.IsDiscoverySufficient(false, new[] { exactSelector }),
+            "an exact run/attempt selector must have sufficient discovery without optional inventory");
+        Assert(!CiRequiredWorkflowEvidenceEvaluator.IsDiscoverySufficient(false, new[] { build }),
+            "path-only selectors must not claim sufficient discovery from incomplete inventory");
         Assert(CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { exactSelector }, exactResults),
             "exact run/attempt evidence must pass independently of incomplete optional same-SHA inventory");
         Assert(!CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { build }, 
