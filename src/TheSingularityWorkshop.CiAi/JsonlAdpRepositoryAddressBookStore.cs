@@ -103,6 +103,14 @@ public sealed class JsonlAdpRepositoryAddressBookStore : IAdpRepositoryAddressBo
                         return Result(AdpRepositoryEnrollmentOutcome.AlreadyEnrolled, existingById,
                             "CIAI_REPOSITORY_ALREADY_ENROLLED", correlationId);
 
+                    if (entries.Any(item =>
+                        item.State != AdpRepositoryEnrollmentState.Removed &&
+                        item.GitHubRepositoryId != enrollment.GitHubRepositoryId &&
+                        string.Equals(item.CanonicalRepository, enrollment.CanonicalRepository,
+                            StringComparison.OrdinalIgnoreCase)))
+                        return Result(AdpRepositoryEnrollmentOutcome.RepositoryConflict, existingById,
+                            "CIAI_REPOSITORY_NAME_ALREADY_ASSIGNED", correlationId);
+
                     var renamed = new AdpRepositoryEnrollment(
                         existingById.AdpId, existingById.LicenseeProfileId, existingById.GitHubRepositoryId,
                         enrollment.CanonicalRepository, enrollment.EnrolledByProfileId,
