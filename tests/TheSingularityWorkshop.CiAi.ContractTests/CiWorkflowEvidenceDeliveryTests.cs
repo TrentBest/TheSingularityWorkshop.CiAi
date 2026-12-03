@@ -28,7 +28,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
             var boundOutbox = new FileCiWorkflowEvidenceOutbox(boundOutboxPath);
             Assert(boundOutbox.Enqueue(boundDelivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
                 "required-check v1 evidence was not persisted");
-            var boundReplay = boundOutbox.ReadPending().Single();
+            var boundReplay = boundOutbox.ReadPending(new[] { new CiWorkflowRequiredCheckBinding("required-build", "build") }).Single();
             Assert(boundReplay.Packet.RequiredChecks.Count == 1 &&
                 boundReplay.Packet.RequiredChecks[0].Key == "required-build" &&
                 boundReplay.Packet.RequiredChecks[0].JobId == 100 &&
