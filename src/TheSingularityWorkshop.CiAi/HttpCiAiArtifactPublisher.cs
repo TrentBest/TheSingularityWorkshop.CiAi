@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// HTTP artifact publisher shared by the initial workflow-evidence and test-results producers.
+/// HTTP artifact publisher for the dispatch-bound workflow-evidence and test-results producers.
 /// It uploads the exact canonical JSON bytes to the registered Execution artifact endpoint and
 /// projects the server's immutable content-addressed receipt into CiAi's ArtifactManifest.
 /// Credentials and the HTTP client remain host supplied.
@@ -125,7 +125,7 @@ public sealed class HttpCiAiArtifactPublisher :
         ArgumentNullException.ThrowIfNull(identity);
         identity.Validate();
         if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal))
-            throw new InvalidDataException("Only the canonical initial ciai.test-results report can be published.");
+            throw new InvalidDataException("Only the canonical ciai.test-results.v1 report can be published.");
         var expectedBytes = report.ToCanonicalUtf8Bytes();
         if (!canonicalReportBytes.Span.SequenceEqual(expectedBytes))
             throw new InvalidDataException("Test-results publisher received bytes that differ from the exact canonical report.");
