@@ -55,7 +55,7 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
         try
         {
             Directory.CreateDirectory(_directory);
-            using var addressBookLock = AcquireLock();
+            using var addressBookLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             CiAiRepositoryEntitlement? entitlement;
@@ -182,19 +182,19 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
         }
     }
 
-    public ValueTask<AdpRepositoryEnrollment?> FindByGitHubRepositoryIdAsync(
+    public async ValueTask<AdpRepositoryEnrollment?> FindByGitHubRepositoryIdAsync(
         long githubRepositoryId, CancellationToken cancellationToken = default)
     {
         if (githubRepositoryId <= 0)
             throw new ArgumentOutOfRangeException(nameof(githubRepositoryId));
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(_directory);
-        using var addressBookLock = AcquireLock();
+        using var addressBookLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
         var result = ReadSnapshot().SingleOrDefault(item => item.GitHubRepositoryId == githubRepositoryId);
-        return ValueTask.FromResult(result);
+        return result;
     }
 
-    public ValueTask<IReadOnlyList<AdpRepositoryEnrollment>> ListByAdpAsync(
+    public async ValueTask<IReadOnlyList<AdpRepositoryEnrollment>> ListByAdpAsync(
         AdpId adpId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(adpId.Value))
@@ -202,11 +202,10 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(_directory);
         using var addressBookLock = AcquireLock();
-        IReadOnlyList<AdpRepositoryEnrollment> result = Array.AsReadOnly(ReadSnapshot()
+        return Array.AsReadOnly(ReadSnapshot()
             .Where(item => item.AdpId == adpId)
             .OrderBy(item => item.CanonicalRepository, StringComparer.OrdinalIgnoreCase)
             .ToArray());
-        return ValueTask.FromResult(result);
     }
 
     private static JsonSerializerOptions CreateJsonOptions()
@@ -242,6 +241,19 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
 
     private FileStream AcquireLock() =>
         new(_lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+    private async ValueTask<FileStream> AcquireLockAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try { return AcquireLock(); }
+            catch (IOException) when (attempt < 999)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
 
     private List<AdpRepositoryEnrollment> ReadSnapshot()
     {
