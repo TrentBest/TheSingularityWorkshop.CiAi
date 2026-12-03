@@ -19,6 +19,22 @@ internal static class CiWorkflowEvidenceDeliveryTests
                 "v1 idempotency identity was not encoded as a bounded SHA-256 key");
             Assert(new CiWorkflowEvidenceDelivery("v1-delivery-stable", packet).IdempotencyKey ==
                 delivery.IdempotencyKey, "identical v1 provenance produced an unstable idempotency key");
+            var boundPacket = CreatePacket().WithRequiredChecks(new[]
+            {
+                new CiWorkflowRequiredCheckBinding("required-build", "build")
+            });
+            var boundDelivery = new CiWorkflowEvidenceDelivery("v1-bound-delivery", boundPacket);
+            var boundOutboxPath = Path.Combine(root, "v1-bound-outbox.jsonl");
+            var boundOutbox = new FileCiWorkflowEvidenceOutbox(boundOutboxPath);
+            Assert(boundOutbox.Enqueue(boundDelivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
+                "required-check v1 evidence was not persisted");
+            var boundReplay = boundOutbox.ReadPending().Single();
+            Assert(boundReplay.Packet.RequiredChecks.Count == 1 &&
+                boundReplay.Packet.RequiredChecks[0].Key == "required-build" &&
+                boundReplay.Packet.RequiredChecks[0].JobId == 100 &&
+                !boundReplay.Packet.WorkflowDefinitionTrusted,
+                "required-check v1 evidence did not survive durable reload with trust unset");
+
             var outboxPath = Path.Combine(root, "v1-outbox.jsonl");
             var outbox = new FileCiWorkflowEvidenceOutbox(outboxPath);
             Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued,
