@@ -8,7 +8,7 @@ public sealed class CiAiDependencyRegistrationSourceVerification
 {
     private CiAiDependencyRegistrationSourceVerification(
         CiAiDependencyRegistrationSnapshot snapshot,
-        CiWorkflowEvidencePacketV2 evidence,
+        CiWorkflowEvidencePacket evidence,
         CiWorkflowDefinitionTrustDecision trustDecision)
     {
         Snapshot = snapshot;
@@ -41,7 +41,7 @@ public sealed class CiAiDependencyRegistrationSourceVerification
     /// </summary>
     public static CiAiDependencyRegistrationSourceVerification Verify(
         CiAiDependencyRegistrationSnapshot snapshot,
-        CiWorkflowEvidencePacketV2 evidence,
+        CiWorkflowEvidencePacket evidence,
         CiWorkflowDefinitionTrustDecision trustDecision,
         IEnumerable<string> allowedSourceRefs)
     {
@@ -59,12 +59,12 @@ public sealed class CiAiDependencyRegistrationSourceVerification
             throw new ArgumentException("Allowed source refs must be a non-empty unique set of canonical branch refs.",
                 nameof(allowedSourceRefs));
 
-        var provenance = evidence.WorkflowEvidence.Provenance;
+        var provenance = evidence.Provenance;
         if (!string.Equals(evidence.Repository, snapshot.SourceRepository, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Source evidence belongs to a different repository.");
         if (!string.Equals(evidence.CandidateSha, snapshot.SourceCommitSha, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Source evidence checkout SHA does not match the dependency snapshot SHA.");
-        if (!string.Equals(evidence.WorkflowEvidence.ObservedRun.HeadSha, snapshot.SourceCommitSha,
+        if (!string.Equals(evidence.ObservedRun.HeadSha, snapshot.SourceCommitSha,
             StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Provider-observed workflow head SHA does not match the dependency snapshot.");
         if (!allowed.Contains(evidence.CandidateRef, StringComparer.Ordinal) ||
@@ -76,9 +76,12 @@ public sealed class CiAiDependencyRegistrationSourceVerification
         if (!trustDecision.IsTrusted || !trustDecision.IsFor(provenance) ||
             !string.Equals(evidence.WorkflowPath, trustDecision.WorkflowPath, StringComparison.Ordinal))
             throw new InvalidDataException("Source workflow does not have a matching host-issued protected-definition trust decision.");
+        if (evidence.RequiredChecks.Count == 0 ||
+            evidence.RequiredChecks.Any(check => check.State != "observed" || check.Conclusion != "success"))
+            throw new InvalidDataException("Source evidence is missing its host-registered successful required checks.");
         if (!evidence.EvidenceComplete || !evidence.IsSuccessful ||
-            !evidence.WorkflowEvidence.WorkflowDefinitionTrusted ||
-            !evidence.WorkflowEvidence.CheckoutVerified)
+            !evidence.WorkflowDefinitionTrusted ||
+            !evidence.CheckoutVerified)
             throw new InvalidDataException("Source workflow evidence is incomplete, untrusted, or unsuccessful.");
         if (evidence.RunId <= 0 || evidence.RunAttempt <= 0)
             throw new InvalidDataException("Source workflow run identity is invalid.");
