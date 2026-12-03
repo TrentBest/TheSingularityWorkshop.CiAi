@@ -101,15 +101,28 @@ public static class CiRequiredWorkflowEvidenceEvaluator
     /// Path-only selectors still require complete inventory so missing or duplicate runs
     /// cannot be hidden by pagination or provider incompleteness.
     /// </summary>
+    /// <summary>
+    /// Reports whether discovery is sufficient for the declared selector scope.
+    /// Exact run/attempt selectors are independently discoverable even when optional
+    /// same-SHA inventory is incomplete; path-only selectors require complete inventory.
+    /// </summary>
+    public static bool IsDiscoverySufficient(
+        bool discoveryComplete,
+        IEnumerable<string> requiredWorkflowSelectors)
+    {
+        ArgumentNullException.ThrowIfNull(requiredWorkflowSelectors);
+        var selectors = requiredWorkflowSelectors.ToArray();
+        var exactRunAttempts = selectors.Length > 0 && selectors.All(IsExactRunAttemptSelector);
+        return discoveryComplete || exactRunAttempts;
+    }
+
     public static bool IsPassing(
         bool discoveryComplete,
         IEnumerable<string> requiredWorkflowSelectors,
         IEnumerable<CiRequiredWorkflowResult> results)
     {
-        ArgumentNullException.ThrowIfNull(requiredWorkflowSelectors);
-        var selectors = requiredWorkflowSelectors.ToArray();
-        var exactRunAttempts = selectors.Length > 0 && selectors.All(IsExactRunAttemptSelector);
-        return (discoveryComplete || exactRunAttempts) && IsPassing(true, results);
+        return IsDiscoverySufficient(discoveryComplete, requiredWorkflowSelectors) &&
+            IsPassing(true, results);
     }
 
     private static bool IsExactRunAttemptSelector(string selector)
