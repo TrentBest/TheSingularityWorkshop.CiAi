@@ -49,6 +49,12 @@ Do not store access tokens, refresh tokens, passwords, private keys, full Profil
 
 The address book supports lookup by ADP, licensee, canonical repository identity, and immutable repository ID. Enforce uniqueness so a repository cannot silently belong to multiple ADPs. Repository allowance is licensee-wide across all ADPs, while ADP count is a separate licensee-wide capacity dimension. Initial policy: one ADP membership per repository. Any future exception must be explicit product policy.
 
+### Current reference implementation and its boundary
+
+CiAi now includes `AtomicFileAdpRepositoryAddressBookStore`, a durable single-host reference implementation. It uses one exclusive cross-process lock around entitlement verification, global repository-ID/name uniqueness, licensee-wide capacity evaluation, and an atomic checksummed snapshot replacement. The signed proof is verified by the injected trusted `ICiAiRepositoryEntitlementProofVerifier`; caller-created entitlement snapshots are never accepted by the store. Repository renames preserve the immutable GitHub ID and advance the membership version. Corrupt snapshots fail closed.
+
+This implementation is suitable as a local reference and contract-test target, not as a multi-node production database. A horizontally scaled ServerApp deployment must provide a shared transactional store with equivalent serializable uniqueness and capacity enforcement. The file store does not yet implement suspension/removal transitions, ADP-count reservation, audit-event outbox delivery, or production issuer key/revocation infrastructure. Do not treat this class alone as a production admission service.
+
 ## Atomic enrollment transaction
 
 1. Authenticate the caller and resolve the stable ProfileId.
