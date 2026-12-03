@@ -87,7 +87,7 @@
           "maxLength": 80
         },
         "workflowFile": {
-          "type": "string",
+          "type": ["string", "null"],
           "pattern": "^[^/]+\\.ya?ml$"
         }
       }
