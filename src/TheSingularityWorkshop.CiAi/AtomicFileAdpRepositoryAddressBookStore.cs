@@ -201,7 +201,7 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
             throw new ArgumentException("A valid ADP identity is required.", nameof(adpId));
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(_directory);
-        using var addressBookLock = AcquireLock();
+        using var addressBookLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
         return Array.AsReadOnly(ReadSnapshot()
             .Where(item => item.AdpId == adpId)
             .OrderBy(item => item.CanonicalRepository, StringComparer.OrdinalIgnoreCase)
