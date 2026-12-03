@@ -481,13 +481,17 @@ public sealed record CiWorkflowEvidencePacket
         ArgumentNullException.ThrowIfNull(trustDecision);
         var observed = FromJson(
             json, expectedRepository, expectedRunId, expectedRunAttempt,
-            expectedPacketSha256, workflowDefinitionTrusted: false, expectedRequiredChecks);
-        return FromValidatedProvenance(
+            expectedPacketSha256, workflowDefinitionTrusted: false,
+            expectedRequiredChecks: expectedRequiredChecks);
+        var trusted = FromValidatedProvenance(
             observed.ObservedRun,
             observed.Provenance,
             trustDecision,
             pullRequestIdentity,
             observed.ObservedRun.CandidateCheckoutEvidence);
+        return expectedRequiredChecks is null
+            ? trusted
+            : trusted.WithRequiredChecks(expectedRequiredChecks);
     }
 
     private static void ValidateRequiredCheckBindings(IReadOnlyList<CiWorkflowRequiredCheckBinding> bindings)
@@ -507,6 +511,7 @@ public sealed record CiWorkflowEvidencePacket
     {
         if (checks.Any(check => check is null))
             throw new InvalidDataException("Evidence packet contains a null required-check observation.");
+        if (checks.Count == 0) return;
         ValidateRequiredCheckBindings(checks.Select(check =>
             new CiWorkflowRequiredCheckBinding(check.Key, check.JobName)).ToArray());
         foreach (var check in checks)
@@ -581,3 +586,18 @@ public sealed record CiWorkflowEvidencePacket
             yield return "candidate.checkout-unverified";
     }
 }
+
+/// <summary>Trusted host registration for one required provider job.</summary>
+public sealed record CiWorkflowRequiredCheckBinding(string Key, string JobName);
+
+/// <summary>Provider-observed result for one required job, or an explicit missing/ambiguous state.</summary>
+public sealed record CiWorkflowRequiredCheckObservation(
+    string Key,
+    string JobName,
+    string State,
+    long? JobId,
+    string? Status,
+    string? Conclusion,
+    Uri? EvidenceUrl,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? CompletedAt);
