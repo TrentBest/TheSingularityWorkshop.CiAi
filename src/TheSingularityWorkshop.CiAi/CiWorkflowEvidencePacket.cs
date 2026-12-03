@@ -446,6 +446,8 @@ public sealed record CiWorkflowEvidencePacket
             var checks = JsonSerializer.Deserialize<CiWorkflowRequiredCheckObservation[]>(
                 requiredChecksElement.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web))
                 ?? throw new InvalidDataException("Evidence packet v1 required-check list is invalid.");
+            if (expectedRequiredChecks is not null && checks.Length == 0)
+                throw new InvalidDataException("Evidence packet is missing host-registered required-check observations.");
             if (checks.Length > 0)
             {
                 if (expectedRequiredChecks is null)
@@ -468,8 +470,7 @@ public sealed record CiWorkflowEvidencePacket
         {
             var expected = expectedRequiredChecks.ToArray();
             ValidateRequiredCheckBindings(expected);
-            if (expected.Length > 0)
-                throw new InvalidDataException("Evidence packet is missing host-registered required-check observations.");
+            throw new InvalidDataException("Evidence packet is missing host-registered required-check observations.");
         }
         return packet;
     }
