@@ -6,7 +6,15 @@
     {
       "id": "sith-policy",
       "label": "Sith Policy",
-      "workflowFile": "sith-policy.yml"
+      "workflowFile": "sith-policy.yml",
+      "providerId": "github-actions",
+      "renderer": "github-actions-workflow",
+      "outputPath": ".github/badges/sith-policy.svg",
+      "altText": "Sith Policy status badge",
+      "evidenceSource": "github-actions-workflow",
+      "unknownState": "unavailable",
+      "targetUrl": null,
+      "imageUrl": null
     }
   ],
   "dependencies": [
