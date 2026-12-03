@@ -161,8 +161,8 @@ internal static class HttpCiAiArtifactPublisherTests
             reportManifest.ArtifactId != reportManifest.Digest,
             "test-results publisher did not separate request-bound object ID from payload digest");
 
-        Console.WriteLine("PASS: 14 HTTP CiAi artifact publisher checks.");
-        return 14;
+        Console.WriteLine("PASS: 16 HTTP CiAi artifact publisher checks.");
+        return 16;
     }
 
     private static CiWorkflowEvidencePacket CreatePacket()
