@@ -86,7 +86,7 @@ public interface IAdpRepositoryAddressBookStore
         AdpId adpId, CancellationToken cancellationToken = default);
 }
 
-public enum AdpRepositoryEnrollmentOutcome { Enrolled, AlreadyEnrolled, RepositoryConflict, UpgradeRequired, EntitlementUnavailable, StoreUnavailable }
+public enum AdpRepositoryEnrollmentOutcome { Enrolled, AlreadyEnrolled, RepositoryConflict, UpgradeRequired, EntitlementUnavailable, StoreUnavailable, InvalidRequest }
 
 /// <summary>Result of the durable atomic enrollment attempt.</summary>
 public sealed record AdpRepositoryEnrollmentResult(
