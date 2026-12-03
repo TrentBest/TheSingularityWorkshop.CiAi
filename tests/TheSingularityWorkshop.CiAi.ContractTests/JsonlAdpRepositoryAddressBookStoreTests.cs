@@ -37,6 +37,10 @@ internal static class JsonlAdpRepositoryAddressBookStoreTests
             Assert(conflict.Outcome == AdpRepositoryEnrollmentOutcome.RepositoryConflict && !conflict.MayStartWork,
                 "one GitHub repository ID must not be enrolled into two ADPs");
 
+            var renameCollision = await store.TryEnrollAsync(Enrollment(1, "Owner", "Repo2", "adp-a"), proof);
+            Assert(renameCollision.Outcome == AdpRepositoryEnrollmentOutcome.RepositoryConflict,
+                "repository rename must not collide with another active canonical name");
+
             var renamed = await store.TryEnrollAsync(Enrollment(1, "RenamedOwner", "RenamedRepo", "adp-a"), proof);
             Assert(renamed.Outcome == AdpRepositoryEnrollmentOutcome.Enrolled &&
                 renamed.Enrollment?.Version == 2 &&
@@ -82,7 +86,7 @@ internal static class JsonlAdpRepositoryAddressBookStoreTests
             Assert(emptyProof.Outcome == AdpRepositoryEnrollmentOutcome.InvalidRequest,
                 "empty signed entitlement proof must be rejected before verification");
 
-            return 16;
+            return 17;
         }
         finally
         {
