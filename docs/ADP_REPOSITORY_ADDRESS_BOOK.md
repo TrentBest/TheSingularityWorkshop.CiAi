@@ -70,7 +70,7 @@ Count distinct active/configured repository identities in the licensee's address
 
 The free evaluation allowance is currently five distinct repositories per licensee. The sixth is refused unless a verified paid entitlement explicitly authorizes it. This is an admission boundary, not a runtime usage meter.
 
-Paid entitlement values come from the trusted issuer. Do not encode plan names, employee bands, or provisional price points as authority. An Indie plan may be deliberately generous or effectively unmetered; larger organizations may pay for scale, governance, and support. Operational safety, abuse prevention, provider limits, and infrastructure capacity still apply to everyone.
+Paid entitlement values come from the trusted issuer. Do not encode plan names, employee bands, or provisional price points as authority. The intended commercial philosophy is progressive cross-subsidy: Indies should receive an exceptionally useful pipeline with almost no arbitrary product-imposed usage limits, while larger organizations pay a modestly higher contribution that helps sustain access for independent developers. The exact tiers and amounts remain undecided. Price segmentation is not a proxy for execution authorization or a hidden compute meter. Operational safety, abuse prevention, provider limits, and infrastructure capacity still apply to everyone.
 
 Repository capacity, ADP capacity, concurrent execution, agent-turn budgets, provider API rate limits, and infrastructure resource budgets are separate dimensions. Do not disguise one as another or silently introduce quotas under an unlimited plan.
 
