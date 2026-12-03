@@ -102,7 +102,7 @@ public sealed class HttpCiAiArtifactPublisher :
         ArgumentNullException.ThrowIfNull(identity);
         identity.Validate();
         if (!string.Equals(delivery.Packet.Schema, CiWorkflowEvidencePacket.CurrentSchema, StringComparison.Ordinal))
-            throw new InvalidDataException("Only the canonical ciai.workflow-evidence.v2 envelope can be published.");
+            throw new InvalidDataException("Only the canonical ciai.workflow-evidence.v1 envelope can be published.");
         var expectedBytes = System.Text.Encoding.UTF8.GetBytes(delivery.Payload);
         if (!canonicalEvidenceBytes.Span.SequenceEqual(expectedBytes))
             throw new InvalidDataException("Workflow evidence publisher received bytes that differ from the exact canonical outbox payload.");
