@@ -112,7 +112,7 @@ public sealed class FileCiWorkflowEvidenceOutbox
                 var packet = CiWorkflowEvidencePacket.FromJson(
                     record.Payload, record.Repository, record.RunId, record.RunAttempt,
                     record.PayloadSha256, workflowDefinitionTrusted: false,
-                    expectedRequiredChecks: record.RequiredChecks.Length == 0 ? null : record.RequiredChecks);
+                    expectedRequiredChecks: record.RequiredChecks is { Length: > 0 } ? record.RequiredChecks : null);
                 var delivery = new CiWorkflowEvidenceDelivery(record.DeliveryId, packet);
                 if (!string.Equals(delivery.IdempotencyKey, record.IdempotencyKey, StringComparison.Ordinal) ||
                     !string.Equals(delivery.PayloadSha256, record.PayloadSha256, StringComparison.Ordinal))
@@ -189,7 +189,7 @@ public sealed class FileCiWorkflowEvidenceOutbox
         string Repository,
         long RunId,
         int RunAttempt,
-        CiWorkflowRequiredCheckBinding[] RequiredChecks,
+        CiWorkflowRequiredCheckBinding[]? RequiredChecks,
         string Payload,
         string PayloadSha256);
 }
