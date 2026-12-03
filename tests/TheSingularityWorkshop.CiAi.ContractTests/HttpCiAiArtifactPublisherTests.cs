@@ -206,8 +206,7 @@ internal static class HttpCiAiArtifactPublisherTests
             ObservedAt,
             Array.AsReadOnly(new[] { job }), true, true);
         return CiWorkflowEvidencePacket.FromValidatedProvenance(
-            observed, provenance, workflowDefinitionTrusted: true,
-            new[] { new CiWorkflowRequiredCheckBinding("build", "build") });
+            observed, provenance, workflowDefinitionTrusted: true);
     }
 
     private static void Assert(bool condition, string message)
