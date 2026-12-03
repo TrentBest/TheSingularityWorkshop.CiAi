@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace TheSingularityWorkshop.CiAi;
 
@@ -19,7 +20,7 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
     private const int CurrentStorageSchemaVersion = 1;
     private const int MaximumEntries = 100_000;
     private const int MaximumSnapshotBytes = 16 * 1024 * 1024;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
     private readonly string _directory;
     private readonly string _snapshotPath;
     private readonly string _lockPath;
@@ -206,6 +207,37 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
             .OrderBy(item => item.CanonicalRepository, StringComparer.OrdinalIgnoreCase)
             .ToArray());
         return ValueTask.FromResult(result);
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new AdpIdJsonConverter());
+        return options;
+    }
+
+    private sealed class AdpIdJsonConverter : JsonConverter<AdpId>
+    {
+        public override AdpId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.String)
+                throw new JsonException("Stored ADP identity must be a string.");
+            var value = reader.GetString();
+            if (string.IsNullOrWhiteSpace(value))
+                throw new JsonException("Stored ADP identity cannot be empty.");
+            try { return new AdpId(value); }
+            catch (ArgumentException exception)
+            {
+                throw new JsonException("Stored ADP identity is invalid.", exception);
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, AdpId value, JsonSerializerOptions options)
+        {
+            if (string.IsNullOrWhiteSpace(value.Value))
+                throw new JsonException("Default ADP identity cannot be persisted.");
+            writer.WriteStringValue(value.Value);
+        }
     }
 
     private FileStream AcquireLock() =>
