@@ -47,7 +47,7 @@ Each enrollment record contains only what is needed to identify, authorize, oper
 
 Do not store access tokens, refresh tokens, passwords, private keys, full Profiles, email addresses by default, or copied organization rosters. Repository transfers and renames require revalidation against the immutable GitHub repository ID and current owner/permissions.
 
-The address book supports lookup by ADP, licensee, canonical repository identity, and immutable repository ID. Enforce uniqueness so a repository cannot silently belong to multiple ADPs. Initial policy: one ADP membership per repository. Any future exception must be explicit product policy.
+The address book supports lookup by ADP, licensee, canonical repository identity, and immutable repository ID. Enforce uniqueness so a repository cannot silently belong to multiple ADPs. Repository allowance is licensee-wide across all ADPs, while ADP count is a separate licensee-wide capacity dimension. Initial policy: one ADP membership per repository. Any future exception must be explicit product policy.
 
 ## Atomic enrollment transaction
 
@@ -57,8 +57,8 @@ The address book supports lookup by ADP, licensee, canonical repository identity
 4. Resolve ADP ownership from trusted state; never accept a caller-selected ProfileId as owner.
 5. If the repository is already active in the same ADP, return the existing record idempotently without consuming capacity.
 6. If it belongs to another ADP, refuse with a distinct conflict.
-7. Verify current issuer-backed entitlement, including explicit repository and ADP limits and validity interval.
-8. Atomically reserve capacity and insert the enrollment record under a transaction, serializable reservation, or equivalent compare-and-swap.
+7. Verify the signed entitlement proof with a configured trusted issuer verifier. A caller-created CiAiRepositoryEntitlement object or a client-supplied verification flag is never proof. Bind the verified licensee ProfileId to the trusted ADP owner and enrollment record, and verify explicit repository and ADP limits plus validity interval.
+8. Atomically reserve capacity and insert the enrollment record under a transaction, serializable reservation, or equivalent compare-and-swap. Repository allowance is aggregated across every ADP owned by the licensee; it is not reset for each ADP. Global GitHub repository-ID uniqueness is enforced in the same transaction.
 9. Commit an audit event and return a minimal admission result.
 10. Only then permit discovery, observer scheduling, pipeline planning, queue insertion, or execution.
 
@@ -106,7 +106,9 @@ Document each interface with a reference implementation, test fixture, threat mo
 - Duplicate enrollment is idempotent; cross-ADP duplicate membership is rejected.
 - First five distinct repositories pass under the free entitlement; sixth fails before discovery or queueing.
 - Paid entitlement grants only the explicit issuer-supplied limit.
-- Concurrent requests at the boundary cannot exceed capacity.
+- Concurrent requests at the boundary cannot exceed capacity across multiple ADPs owned by the same licensee.
+- A caller-created entitlement snapshot or forged Verified flag cannot pass the durable enrollment boundary without valid issuer-signed proof.
+- A default/empty ADP identity cannot be persisted.
 - Expired, revoked, or unavailable entitlement fails closed for new enrollment without deleting existing memberships.
 - Failed authorization, reservation, or persistence creates no pipeline work.
 - Tokens and full Profiles never enter address-book records, reports, prompts, or execution journals.
