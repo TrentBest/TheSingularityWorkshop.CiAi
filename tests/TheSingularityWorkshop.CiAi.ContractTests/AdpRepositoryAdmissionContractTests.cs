@@ -41,7 +41,9 @@ internal static class AdpRepositoryAdmissionContractTests
             "address-book membership must retain immutable repository identity and state");
         Throws<ArgumentException>(() => new AdpRepositoryEnrollment(new AdpId("adp-1"), "profile-owner", 0,
             "Owner/Repo1", "profile-actor", AdpRepositoryEnrollmentState.Active, "evidence", now, 1));
-        return 8;
+        Throws<ArgumentException>(() => new AdpRepositoryEnrollment(default, "profile-owner", 123456,
+            "Owner/Repo1", "profile-actor", AdpRepositoryEnrollmentState.Active, "evidence", now, 1));
+        return 9;
     }
     private static void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
     private static void Throws<T>(Action action) where T : Exception { try { action(); } catch (T) { return; } throw new InvalidOperationException($"Expected {typeof(T).Name}."); }
