@@ -162,7 +162,8 @@ public sealed class HttpCiAiArtifactPublisher :
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_timeout);
         var token = await _credentials.GetBearerTokenAsync(timeout.Token).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(token) || token.Length > 8192 || token.Any(char.IsControl))
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 8192 ||
+            token.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)))
             throw new UnauthorizedAccessException("The host credential provider returned an invalid artifact upload token.");
 
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
@@ -189,6 +190,10 @@ public sealed class HttpCiAiArtifactPublisher :
             .ConfigureAwait(false);
         using var document = JsonDocument.Parse(receiptBytes);
         var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            root.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() !=
+                root.EnumerateObject().Count())
+            throw new InvalidDataException("CiAi artifact upload receipt must be an object with unique property names.");
         var receiptRequestId = RequiredString(root, "requestId");
         var artifactId = RequiredString(root, "artifactId");
         var artifactVersion = RequiredString(root, "artifactVersion");
