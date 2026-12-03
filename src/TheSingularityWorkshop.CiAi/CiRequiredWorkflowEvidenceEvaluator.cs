@@ -94,6 +94,36 @@ public static class CiRequiredWorkflowEvidenceEvaluator
                 result.EvidenceComplete && result.Terminal && result.Successful);
     }
 
+    /// <summary>
+    /// Evaluates required evidence while keeping optional same-SHA inventory separate.
+    /// A fully specified workflow path + run ID + attempt is independently identifiable;
+    /// unrelated or still-running workflow inventory cannot block that exact evidence.
+    /// Path-only selectors still require complete inventory so missing or duplicate runs
+    /// cannot be hidden by pagination or provider incompleteness.
+    /// </summary>
+    public static bool IsPassing(
+        bool discoveryComplete,
+        IEnumerable<string> requiredWorkflowSelectors,
+        IEnumerable<CiRequiredWorkflowResult> results)
+    {
+        ArgumentNullException.ThrowIfNull(requiredWorkflowSelectors);
+        var selectors = requiredWorkflowSelectors.ToArray();
+        var exactRunAttempts = selectors.Length > 0 && selectors.All(IsExactRunAttemptSelector);
+        return (discoveryComplete || exactRunAttempts) && IsPassing(true, results);
+    }
+
+    private static bool IsExactRunAttemptSelector(string selector)
+    {
+        if (string.IsNullOrWhiteSpace(selector)) return false;
+        var parts = selector.Split('#');
+        return parts.Length == 3 &&
+            IsValidWorkflowPath(parts[0]) &&
+            long.TryParse(parts[1], System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var runId) && runId > 0 &&
+            int.TryParse(parts[2], System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var attempt) && attempt > 0;
+    }
+
     private static bool IsValidWorkflowPath(string path)
     {
         if (!path.StartsWith(".github/workflows/", StringComparison.Ordinal) ||
