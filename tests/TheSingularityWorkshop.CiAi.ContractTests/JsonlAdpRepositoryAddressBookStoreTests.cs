@@ -82,7 +82,7 @@ internal static class JsonlAdpRepositoryAddressBookStoreTests
             Assert(emptyProof.Outcome == AdpRepositoryEnrollmentOutcome.InvalidRequest,
                 "empty signed entitlement proof must be rejected before verification");
 
-            return 12;
+            return 16;
         }
         finally
         {
