@@ -46,6 +46,7 @@ RunSuite("CiWorkflowDispatchAuthorizationEvaluatorTests", () => CiWorkflowDispat
 await RunSuiteAsync("GitHubActionsWorkflowDispatchTransportTests", () => GitHubActionsWorkflowDispatchTransportTests.RunAsync());
 RunSuite("CiWorkflowDispatchAuthorizationReplayLedgerTests", () => CiWorkflowDispatchAuthorizationReplayLedgerTests.Run());
 RunSuite("CiAiRepositoryBuilderContractTests", () => CiAiRepositoryBuilderContractTests.Run());
+RunSuite("AdpRepositoryAdmissionContractTests", () => AdpRepositoryAdmissionContractTests.Run());
 RunSuite("FileCiAiDependencyRegistrationLedgerStoreTests", () => FileCiAiDependencyRegistrationLedgerStoreTests.Run());
 RunSuite("CiAiRepositoryManifestTests", () => CiAiRepositoryManifestTests.Run());
 RunSuite("CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests", () => CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests.Run());
