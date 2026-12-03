@@ -104,6 +104,17 @@ internal static class HttpCiAiArtifactPublisherTests
             manifest.RetrievalUri.AbsolutePath.EndsWith("/" + manifest.ArtifactId, StringComparison.Ordinal),
             "HTTP publisher manifest does not bind the exact uploaded bytes");
 
+        await AssertThrowsAsync<InvalidDataException>(() =>
+            publisher.PublishAsync(delivery, identity, bytes.AsMemory(0, bytes.Length - 1)));
+
+        var wrongOriginHandler = new UploadHandler();
+        using var wrongOriginHttp = new HttpClient(wrongOriginHandler);
+        var wrongOriginPublisher = new HttpCiAiArtifactPublisher(
+            wrongOriginHttp, new Uri("https://other.example.test/"), new FixedCredentials(),
+            Recipient, "ci-evidence");
+        await AssertThrowsAsync<InvalidDataException>(() =>
+            wrongOriginPublisher.PublishAsync(delivery, identity, bytes));
+
         var badHandler = new UploadHandler { CorruptDigest = true };
         using var badHttp = new HttpClient(badHandler);
         var badPublisher = new HttpCiAiArtifactPublisher(
