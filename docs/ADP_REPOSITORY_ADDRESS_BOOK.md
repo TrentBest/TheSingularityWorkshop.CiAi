@@ -91,7 +91,7 @@ Every denial returns a structured result with stable code, correlation ID, candi
 
 ## Consumer integration: define only the host seam
 
-A consumer does not need to adopt CiAi's identity implementation or expose its full Profile model. The onboarding guide should ask the consumer to implement a small host adapter that can authenticate the provider principal, authorize account linking, resolve issuer/subject to its Profiles ProfileId, query current GitHub permissions and repository ID, provide durable atomic address-book/reservation storage, validate issuer-backed entitlement, and issue scoped execution capabilities.
+A consumer does not need to adopt CiAi's identity implementation or expose its full Profile model. The onboarding guide should ask the consumer to implement a small host adapter that can authenticate the provider principal, authorize account linking, resolve issuer/subject to its Profiles ProfileId, query current GitHub permissions and repository ID, provide durable atomic address-book/reservation storage, configure a trusted implementation of `ICiAiRepositoryEntitlementProofVerifier` to validate signed issuer evidence, and issue scoped execution capabilities. The verifier must validate issuer, signature, audience, validity, revocation policy, and licensee binding; it must not be selected or replaced by request data.
 
 Document each interface with a reference implementation, test fixture, threat model, and explicit failure behavior. Do not require Workshop membership. A consumer may use Profiles independently and implement only the host integration required to connect its identity system to CiAi/ADP.
 
@@ -107,7 +107,7 @@ Document each interface with a reference implementation, test fixture, threat mo
 - First five distinct repositories pass under the free entitlement; sixth fails before discovery or queueing.
 - Paid entitlement grants only the explicit issuer-supplied limit.
 - Concurrent requests at the boundary cannot exceed capacity across multiple ADPs owned by the same licensee.
-- A caller-created entitlement snapshot or forged Verified flag cannot pass the durable enrollment boundary without valid issuer-signed proof.
+- A caller-created entitlement snapshot or forged Verified flag cannot pass the durable enrollment boundary without valid issuer-signed proof verified by the trusted store dependency.
 - A default/empty ADP identity cannot be persisted.
 - Expired, revoked, or unavailable entitlement fails closed for new enrollment without deleting existing memberships.
 - Failed authorization, reservation, or persistence creates no pipeline work.
