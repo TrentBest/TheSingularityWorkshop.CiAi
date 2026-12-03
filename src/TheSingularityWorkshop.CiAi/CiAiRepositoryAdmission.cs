@@ -15,9 +15,9 @@ public sealed record CiAiRepositoryEntitlement
         ArgumentException.ThrowIfNullOrWhiteSpace(licenseeProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(entitlementId);
         if (maximumConfiguredRepositories < 1) throw new ArgumentOutOfRangeException(nameof(maximumConfiguredRepositories));
-        if (validFromUtc.Offset != TimeSpan.Zero || validUntilUtc is { Offset: not TimeSpan.Zero })
+        if (validFromUtc.Offset != TimeSpan.Zero || (validUntilUtc is not null && validUntilUtc.Value.Offset != TimeSpan.Zero))
             throw new ArgumentException("Entitlement timestamps must be UTC.");
-        if (validUntilUtc <= validFromUtc) throw new ArgumentException("Entitlement expiry must follow its start.");
+        if (validUntilUtc is not null && validUntilUtc.Value <= validFromUtc) throw new ArgumentException("Entitlement expiry must follow its start.");
         if (!Enum.IsDefined(verificationStatus)) throw new ArgumentOutOfRangeException(nameof(verificationStatus));
         LicenseeProfileId = licenseeProfileId.Trim();
         EntitlementId = entitlementId.Trim();
@@ -62,8 +62,8 @@ public sealed record CiAiRepositoryAdmissionReport(
     int MaximumAuthorizedRepositories, string EntitlementId, DateTimeOffset EvaluatedAtUtc,
     string CorrelationId)
 {
-    public bool NoWorkStarted => Outcome != CiAiRepositoryAdmissionOutcome.Admitted;
-    public bool MayStartWork => false; // Pure evaluation never grants execution; host reservation must follow.
+    public bool MayProceedToReservation => Outcome == CiAiRepositoryAdmissionOutcome.Admitted;
+    public bool WorkHasStarted => false; // Admission evaluation never queues or executes work.
 }
 
 /// <summary>Deterministic policy evaluation only; it does not reserve capacity or authorize a GitHub operation.</summary>
