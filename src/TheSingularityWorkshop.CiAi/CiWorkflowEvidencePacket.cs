@@ -190,6 +190,22 @@ public sealed record CiWorkflowEvidencePacket
         return FromValidatedProvenance(observedRun, provenance, trustDecision.IsTrusted, candidateCheckoutEvidence);
     }
 
+    /// <summary>Creates the canonical v1 packet with host-registered required-check bindings applied.</summary>
+    public static CiWorkflowEvidencePacket FromValidatedProvenance(
+        CiWorkflowRunEvidenceObservation observedRun,
+        CiWorkflowProvenanceRecord provenance,
+        CiWorkflowDefinitionTrustDecision trustDecision,
+        IEnumerable<CiWorkflowRequiredCheckBinding> requiredChecks,
+        CiWorkflowCandidateCheckoutEvidence? candidateCheckoutEvidence)
+    {
+        ArgumentNullException.ThrowIfNull(requiredChecks);
+        var packet = FromValidatedProvenance(
+            observedRun, provenance, trustDecision,
+            pullRequestIdentity: null,
+            candidateCheckoutEvidence: candidateCheckoutEvidence);
+        return packet.WithRequiredChecks(requiredChecks);
+    }
+
     public static CiWorkflowEvidencePacket FromValidatedProvenance(
         CiWorkflowRunEvidenceObservation observedRun,
         CiWorkflowProvenanceRecord provenance,
