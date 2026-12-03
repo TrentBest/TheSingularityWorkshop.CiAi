@@ -17,6 +17,7 @@ public sealed record AdpRepositoryEnrollment
         string canonicalRepository, string enrolledByProfileId, AdpRepositoryEnrollmentState state,
         string authorizationEvidenceReference, DateTimeOffset enrolledAtUtc, long version)
     {
+        if (string.IsNullOrWhiteSpace(adpId.Value)) throw new ArgumentException("A valid ADP identity is required.", nameof(adpId));
         ArgumentException.ThrowIfNullOrWhiteSpace(licenseeProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(canonicalRepository);
         ArgumentException.ThrowIfNullOrWhiteSpace(enrolledByProfileId);
@@ -47,16 +48,24 @@ public sealed record AdpRepositoryEnrollment
     public long Version { get; }
 }
 
-/// <summary>Atomic store boundary. Implementations must enforce repository uniqueness and capacity in one transaction.</summary>
+/// <summary>
+/// Atomic store boundary. Implementations must validate signed entitlement evidence using a
+/// trusted issuer verifier and enforce repository uniqueness and capacity in one transaction.
+/// A caller-created CiAiRepositoryEntitlement snapshot is not cryptographic proof.
+/// </summary>
 public interface IAdpRepositoryAddressBookStore
 {
     /// <summary>
-    /// Atomically inserts or returns an existing identical membership. Implementations must reject cross-ADP
-    /// duplicates and enforce the supplied verified entitlement limit under concurrency. No work may be queued
-    /// unless this operation returns Enrolled or AlreadyEnrolled.
+    /// Atomically verifies the signed entitlement proof, binds it to enrollment.LicenseeProfileId,
+    /// and inserts or returns an existing identical membership. The trusted verifier and durable
+    /// transaction must enforce the licensee's repository allowance across all of its ADPs, not
+    /// merely within the target ADP. Enforce global GitHub repository-ID uniqueness and reject
+    /// cross-ADP duplicates. No work may be queued unless this operation returns Enrolled or
+    /// AlreadyEnrolled. Never trust a caller-supplied entitlement snapshot as authority.
     /// </summary>
     ValueTask<AdpRepositoryEnrollmentResult> TryEnrollAsync(
-        AdpRepositoryEnrollment enrollment, CiAiRepositoryEntitlement entitlement, CancellationToken cancellationToken = default);
+        AdpRepositoryEnrollment enrollment, ReadOnlyMemory<byte> signedEntitlementProof,
+        CancellationToken cancellationToken = default);
 
     ValueTask<AdpRepositoryEnrollment?> FindByGitHubRepositoryIdAsync(
         long githubRepositoryId, CancellationToken cancellationToken = default);
