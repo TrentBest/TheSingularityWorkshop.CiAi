@@ -8,6 +8,7 @@ var trx = new CiTrxResultWriter();
 RunSuite("AgentOnboardingValidatorTests", () => AgentOnboardingValidatorTests.Run());
 RunSuite("CiAiHumanInteractionContractsTests", () => CiAiHumanInteractionContractsTests.Run());
 RunSuite("CiAiHumanInteractionEventTests", () => CiAiHumanInteractionEventTests.Run());
+RunSuite("FileCiAiHumanInteractionEventStoreTests", () => FileCiAiHumanInteractionEventStoreTests.Run());
 RunSuite("CiWorkflowProvenanceRecordTests", () => CiWorkflowProvenanceRecordTests.Run());
 await RunSuiteAsync("CiWorkflowProvenanceArtifactReaderTests", () => CiWorkflowProvenanceArtifactReaderTests.RunAsync());
 RunSuite("CiWorkflowEvidencePacketTests", () => CiWorkflowEvidencePacketTests.Run());
