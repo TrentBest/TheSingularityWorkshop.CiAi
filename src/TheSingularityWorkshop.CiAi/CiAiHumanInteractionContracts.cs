@@ -137,12 +137,59 @@ public enum CiAiHumanRepositoryHealth
 }
 
 /// <summary>A presentation snapshot. Null or unknown observations must never be interpreted as success.</summary>
-public sealed record CiAiHumanRepositorySnapshot(
-    string Repository,
-    CiAiHumanRepositoryHealth Health,
-    DateTimeOffset ObservedAt,
-    string Source,
-    string? BuildEvidenceReference,
-    string? TestEvidenceReference,
-    string? ErrorEvidenceReference,
-    int PendingHumanDecisions);
+public sealed record CiAiHumanRepositorySnapshot
+{
+    public CiAiHumanRepositorySnapshot(
+        string repository,
+        CiAiHumanRepositoryHealth health,
+        DateTimeOffset observedAt,
+        string source,
+        string? buildEvidenceReference,
+        string? testEvidenceReference,
+        string? errorEvidenceReference,
+        int pendingHumanDecisions)
+    {
+        if (!RepositoryIdentity.IsValid(repository))
+            throw new ArgumentException("Repository must use canonical owner/repository identity.", nameof(repository));
+        if (!Enum.IsDefined(health))
+            throw new ArgumentOutOfRangeException(nameof(health));
+        if (observedAt == default)
+            throw new ArgumentException("Observation time is required.", nameof(observedAt));
+        RequireBounded(source, nameof(source), 256);
+        RequireOptionalBounded(buildEvidenceReference, nameof(buildEvidenceReference), 2048);
+        RequireOptionalBounded(testEvidenceReference, nameof(testEvidenceReference), 2048);
+        RequireOptionalBounded(errorEvidenceReference, nameof(errorEvidenceReference), 2048);
+        if (pendingHumanDecisions < 0)
+            throw new ArgumentOutOfRangeException(nameof(pendingHumanDecisions));
+
+        Repository = repository;
+        Health = health;
+        ObservedAt = observedAt;
+        Source = source;
+        BuildEvidenceReference = buildEvidenceReference;
+        TestEvidenceReference = testEvidenceReference;
+        ErrorEvidenceReference = errorEvidenceReference;
+        PendingHumanDecisions = pendingHumanDecisions;
+    }
+
+    public string Repository { get; }
+    public CiAiHumanRepositoryHealth Health { get; }
+    public DateTimeOffset ObservedAt { get; }
+    public string Source { get; }
+    public string? BuildEvidenceReference { get; }
+    public string? TestEvidenceReference { get; }
+    public string? ErrorEvidenceReference { get; }
+    public int PendingHumanDecisions { get; }
+
+    private static void RequireBounded(string value, string name, int maximum)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > maximum || value.Any(char.IsControl))
+            throw new ArgumentException($"{name} must be non-empty, bounded, and control-free.", name);
+    }
+
+    private static void RequireOptionalBounded(string? value, string name, int maximum)
+    {
+        if (value is not null)
+            RequireBounded(value, name, maximum);
+    }
+}
