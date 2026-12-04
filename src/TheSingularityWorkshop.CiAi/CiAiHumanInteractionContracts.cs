@@ -46,6 +46,14 @@ public sealed record CiAiHumanSessionReference
             throw new ArgumentException($"{name} must be non-empty, bounded, and control-free.", name);
     }
 
+    private static void RequireContent(string value, string name, int maximum)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > maximum ||
+            value.Any(character => char.IsControl(character) &&
+                character != '\r' && character != '\n' && character != '\t'))
+            throw new ArgumentException($"{name} must be non-empty, bounded, and free of unsupported control characters.", name);
+    }
+
     private static void RequireOptionalBounded(string? value, string name, int maximum)
     {
         if (value is not null)
@@ -90,7 +98,7 @@ public sealed record CiAiHumanInteractionMessage
             throw new ArgumentOutOfRangeException(nameof(intent));
         if (!Enum.IsDefined(speaker))
             throw new ArgumentOutOfRangeException(nameof(speaker));
-        RequireBounded(content, nameof(content), 16_384);
+        RequireContent(content, nameof(content), 16_384);
         if (occurredAt == default)
             throw new ArgumentException("Message occurrence time is required.", nameof(occurredAt));
         if (provenanceReference is not null)
