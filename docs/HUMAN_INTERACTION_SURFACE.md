@@ -42,6 +42,8 @@ A session should be represented by stable server-side identity and references, n
 
 The first Pages prototype offers a manual JSON export/import to demonstrate portable context. This is not cross-device synchronization, authentication, or a durable remote session service. A later host service must authenticate the user and device, authorize repository access independently on every host, persist events durably, and reconcile concurrent updates. A client must be able to reconnect from an acknowledged cursor without duplicating messages or losing decisions.
 
+The first typed stream slice is intentionally smaller than a transport: `CiAiHumanInteractionEvent` binds an immutable attributed message to a session, conversation, host-assigned positive sequence, and event ID. `CiAiHumanInteractionAcknowledgement` records the highest contiguous sequence processed by that client, scoped to the same session and conversation. Sequence allocation, durable append, replay, duplicate suppression, authorization, and acknowledgement persistence remain host responsibilities; these value contracts do not claim to implement them. A reconnect must replay strictly after the last durably acknowledged contiguous sequence, and a client must not acknowledge across a gap.
+
 ## Human authority and trust boundaries
 
 - CI providers remain authoritative for workflow execution and run evidence.
