@@ -267,7 +267,11 @@ try
         requiredWorkflowResults.All(result => result.Successful);
     var workflowProvenanceValid = !provenanceRequired || workflowProvenance is not null;
     var testResultReportValid = !provenanceRequired || testResultReport is not null;
-    var complete = CiRequiredWorkflowEvidenceEvaluator.IsPassing(discoveryComplete, requiredWorkflowResults) &&
+    var requiredEvidenceDiscoveryComplete = CiRequiredWorkflowEvidenceEvaluator.IsDiscoverySufficient(
+        discoveryComplete, requiredWorkflowPaths);
+    var requiredWorkflowPolicyPassing = CiRequiredWorkflowEvidenceEvaluator.IsPassing(
+        discoveryComplete, requiredWorkflowPaths, requiredWorkflowResults);
+    var complete = requiredWorkflowPolicyPassing &&
         exactRunBindingValid && workflowProvenanceValid && testResultReportValid &&
         (!provenanceRequired || workflowEvidence?.EvidenceComplete == true);
     JsonElement? workflowEvidenceJson = null;
@@ -296,6 +300,8 @@ try
             returnedRuns = runCollection.Runs.Count
         },
         discoveryComplete,
+        requiredEvidenceDiscoveryComplete,
+        requiredWorkflowPolicyPassing,
         requiredWorkflowPolicy = new { configured = requiredWorkflowPaths.Length > 0, workflowIdentities = requiredWorkflowPaths },
         requiredWorkflowResults,
         exactRunBindingConfigured,
