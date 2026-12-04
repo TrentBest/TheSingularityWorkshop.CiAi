@@ -42,7 +42,8 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Publishing requires an explicit human-triggered workflow_dispatch; pushes only build the artifact.
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     permissions:
       pages: write
