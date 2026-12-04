@@ -43,6 +43,22 @@ internal static class CiAiHumanInteractionContractsTests
             null, null, null, 0);
         Assert(unknown.Health == CiAiHumanRepositoryHealth.Unknown && unknown.BuildEvidenceReference is null,
             "missing repository evidence remains explicitly unknown");
+        Throws<ArgumentException>(() => new CiAiHumanRepositorySnapshot(
+            "owner/repo/extra", CiAiHumanRepositoryHealth.Healthy, now, "provider",
+            null, null, null, 0),
+            "snapshot rejects non-canonical repository identity");
+        Throws<ArgumentOutOfRangeException>(() => new CiAiHumanRepositorySnapshot(
+            "owner/repository", CiAiHumanRepositoryHealth.Healthy, now, "provider",
+            null, null, null, -1),
+            "snapshot rejects negative pending decision count");
+        Throws<ArgumentException>(() => new CiAiHumanRepositorySnapshot(
+            "owner/repository", (CiAiHumanRepositoryHealth)999, now, "provider",
+            null, null, null, 0),
+            "snapshot rejects unknown health enum values");
+        Throws<ArgumentException>(() => new CiAiHumanRepositorySnapshot(
+            "owner/repository", CiAiHumanRepositoryHealth.Healthy, now, " ",
+            null, null, null, 0),
+            "snapshot requires an evidence source");
     }
 
     private static void Assert(bool condition, string message)
