@@ -1,3 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
@@ -33,6 +37,7 @@ public sealed record CiAiHumanInteractionEvent
         Sequence = sequence;
         OccurredAt = occurredAt;
         Message = message;
+        PayloadDigest = ComputePayloadDigest();
     }
 
     public string EventId { get; }
@@ -41,6 +46,31 @@ public sealed record CiAiHumanInteractionEvent
     public long Sequence { get; }
     public DateTimeOffset OccurredAt { get; }
     public CiAiHumanInteractionMessage Message { get; }
+    public string PayloadDigest { get; }
+
+    private string ComputePayloadDigest()
+    {
+        var canonical = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Schema = "ciai.human-interaction-event.v1",
+            EventId,
+            SessionId,
+            ConversationId,
+            Sequence,
+            OccurredAt = OccurredAt.ToUniversalTime(),
+            Message = new
+            {
+                Message.MessageId,
+                Message.SessionId,
+                Intent = Message.Intent.ToString(),
+                Speaker = Message.Speaker.ToString(),
+                Message.Content,
+                OccurredAt = Message.OccurredAt.ToUniversalTime(),
+                Message.ProvenanceReference
+            }
+        });
+        return Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
+    }
 
     private static void RequireBounded(string value, string name, int maximum)
     {
