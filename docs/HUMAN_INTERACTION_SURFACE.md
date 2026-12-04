@@ -4,13 +4,13 @@
 
 ## The declaration is host-neutral
 
-A repository may declare an accompanying GUI as part of its ADP configuration:
+The intended fluent declaration is illustrated by:
 
 ```csharp
 CiAi.WithAutonomousDevelopmentPipeline("ExamplePipeline", "WorkshopCiAiGui");
 ```
 
-The GUI name identifies a presentation implementation. It does not require the GUI to run on the machine executing the pipeline, nor does it imply a local-only desktop application. A trusted host may route the same interaction contract to a WebApp, AnyApp desktop installation, or another enrolled device. The declaration alone does not establish identity, transport, permissions, or a connected client.
+**This exact fluent method is a target API, not a claim about the current implementation.** The current repository composition documentation describes the existing optional ADP declaration separately. The target GUI name identifies a presentation implementation. It does not require the GUI to run on the machine executing the pipeline, nor does it imply a local-only desktop application. A trusted host may route the same interaction contract to a WebApp, AnyApp desktop installation, or another enrolled device. The declaration alone does not establish identity, transport, permissions, or a connected client.
 
 ## One interaction surface, distinct intents
 
