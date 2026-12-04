@@ -66,7 +66,7 @@ An LLM may propose content or code and explain a failure. It cannot declare cont
 
 ## First read-only cross-repository proof
 
-The first raWWar/SURPS relationship graph is enrolled in CiAi's `.ciai/repository.json` using manifest v2. The graph declares content contribution, canonical content consumption, and Experience validation as separate directed edges. The manifest leaves `adp` null, so relationship enrollment does not enable autonomous execution.
+The first raWWar/SURPS relationship graph is enrolled in CiAi's `.ciai/repository.json` using the single pre-release `ciai.repository.v1` manifest contract. The graph declares content contribution, canonical content consumption, and Experience validation as separate directed edges. The manifest leaves `adp` null, so relationship enrollment does not enable autonomous execution.
 
 For raWWar commit `eef1974a87d78eefe2802d77d7f2451f4f2b47a7`:
 
@@ -82,7 +82,7 @@ This proves the read-only provider evidence lane and cross-repository reconcilia
 
 ## Initial implementation boundary
 
-CiAi now has typed declarations for directed repository relationships and immutable change notices. The existing immutable repository builder accepts `.WithRelationship(...)` declarations and carries the ordered graph into `CiAiRepositoryDefinition`. Manifest v2 (`ciai.repository.v2`) now serializes and validates the graph and optional bounded ADP settings; CiAi's own `.ciai/repository.json` declares all three raWWar/SURPS edges while leaving `adp` null. Contract tests cover builder and manifest enrollment, the raWWar → SURPS contribution edge, the SURPS → raWWar canonical-consumption edge, raWWar Experience ownership, exact commit/artifact provenance, and retry deduplication versus changed-input revalidation.
+CiAi now has typed declarations for directed repository relationships and immutable change notices. The existing immutable repository builder accepts `.WithRelationship(...)` declarations and carries the ordered graph into `CiAiRepositoryDefinition`. The same `ciai.repository.v1` manifest serializes and validates the graph, provider-neutral badge metadata, and optional bounded ADP settings; CiAi's own `.ciai/repository.json` declares all three raWWar/SURPS edges while leaving `adp` null. Contract tests cover builder and manifest enrollment, the raWWar → SURPS contribution edge, the SURPS → raWWar canonical-consumption edge, raWWar Experience ownership, exact commit/artifact provenance, and retry deduplication versus changed-input revalidation.
 
 This is intentionally a contract foundation, not a claim that the entire ADP is running. The next slices are:
 
