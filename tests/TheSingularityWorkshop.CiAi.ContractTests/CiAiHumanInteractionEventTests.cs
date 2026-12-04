@@ -13,8 +13,11 @@ internal static class CiAiHumanInteractionEventTests
 
         var first = new CiAiHumanInteractionEvent(
             "event-1", "session-1", "conversation-1", 1, now, message);
+        var secondMessage = new CiAiHumanInteractionMessage(
+            "message-2", "session-1", CiAiHumanInteractionIntent.DirectConversation,
+            CiAiHumanMessageSpeaker.RepositoryAgent, "The latest run failed during verification.", now);
         var second = new CiAiHumanInteractionEvent(
-            "event-2", "session-1", "conversation-1", 2, now, message);
+            "event-2", "session-1", "conversation-1", 2, now, secondMessage);
         Assert(first.Sequence == 1 && second.Sequence == 2,
             "events retain their host-assigned stream order");
         Assert(first.Message.MessageId == message.MessageId,
