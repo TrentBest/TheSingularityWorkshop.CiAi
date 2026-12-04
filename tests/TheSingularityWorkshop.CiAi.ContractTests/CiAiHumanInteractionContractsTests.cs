@@ -26,6 +26,13 @@ internal static class CiAiHumanInteractionContractsTests
             "direct conversation intent is explicit");
         Assert(message.Speaker == CiAiHumanMessageSpeaker.Human,
             "message speaker provenance is explicit");
+
+        var multiline = new CiAiHumanInteractionMessage(
+            "message-multiline", session.SessionId, CiAiHumanInteractionIntent.DirectConversation,
+            CiAiHumanMessageSpeaker.Human, "First line\r\nSecond line\twith detail", now);
+        Assert(multiline.Content.Contains("\r\n", StringComparison.Ordinal) &&
+               multiline.Content.Contains('\t'),
+            "message content preserves normal multiline text and tabs");
         Throws<ArgumentException>(() => new CiAiHumanInteractionMessage(
             "message-2", session.SessionId, CiAiHumanInteractionIntent.WorkRequest,
             CiAiHumanMessageSpeaker.Human, "  ", now),
