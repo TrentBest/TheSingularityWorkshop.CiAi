@@ -6,6 +6,7 @@ using TheSingularityWorkshop.CiAi.ContractTests;
 var passed = 0;
 var trx = new CiTrxResultWriter();
 RunSuite("AgentOnboardingValidatorTests", () => AgentOnboardingValidatorTests.Run());
+RunSuite("CiAiHumanInteractionContractsTests", () => CiAiHumanInteractionContractsTests.Run());
 RunSuite("CiWorkflowProvenanceRecordTests", () => CiWorkflowProvenanceRecordTests.Run());
 await RunSuiteAsync("CiWorkflowProvenanceArtifactReaderTests", () => CiWorkflowProvenanceArtifactReaderTests.RunAsync());
 RunSuite("CiWorkflowEvidencePacketTests", () => CiWorkflowEvidencePacketTests.Run());
