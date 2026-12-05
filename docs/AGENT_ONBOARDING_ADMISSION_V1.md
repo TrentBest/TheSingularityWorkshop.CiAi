@@ -43,6 +43,16 @@ It also requires the document to state that the repository MUST contain a root-l
 
 The content limit is 64 KiB. The digest is SHA-256 over the UTF-8 bytes of the exact retrieved text. The validator does not normalize or rewrite the source before hashing it.
 
+## CI invocation
+
+The repository contract CLI exposes `--check-onboarding`. The reusable `ciai-contracts.yml` workflow checks out the caller's exact `github.sha`, resolves the checked-out commit with `git rev-parse HEAD`, reads only the root `AgentOnboarding.md`, and supplies the requested and resolved SHAs to `AgentOnboardingValidator.Evaluate`. The workflow also validates the canonical repository manifest and weighted progress declaration.
+
+This CI observation proves that the checked-out document satisfies the deterministic v1 contract at that exact commit. It is still not a live GitHub API host adapter, repository allowlisting, task admission, credential grant, or autonomous-dispatch implementation.
+
+```sh
+dotnet run --project tools/CiAi.Repository -- --check-onboarding
+```
+
 ## Outcomes
 
 | Outcome | Meaning |
