@@ -91,9 +91,6 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
         var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
         var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
         var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
-        var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
-        var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
-        var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
         var raWWarProvenance = JsonSerializer.SerializeToUtf8Bytes(new
         {
             schema = CiWorkflowProvenanceRecord.CurrentSchema,
