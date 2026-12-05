@@ -5,13 +5,12 @@ using System.Text.Json.Serialization;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Canonical pre-release v1 evidence envelope. It binds provider observations, separately
+/// Canonical pre-release pre-release evidence envelope. It binds provider observations, separately
 /// validated provenance, and optional host-registered required-check observations in one shape.
 /// </summary>
 public sealed record CiWorkflowEvidencePacket
 {
-    public const int CurrentContractVersion = 1;
-    public const string CurrentSchema = "ciai.workflow-evidence.v1";
+    public const string CurrentSchema = "ciai.workflow-evidence";
 
     private CiWorkflowEvidencePacket(
         CiWorkflowRunEvidenceObservation observedRun,
@@ -192,7 +191,7 @@ public sealed record CiWorkflowEvidencePacket
         return FromValidatedProvenance(observedRun, provenance, trustDecision.IsTrusted, candidateCheckoutEvidence);
     }
 
-    /// <summary>Creates the canonical v1 packet with host-registered required-check bindings applied.</summary>
+    /// <summary>Creates the canonical pre-release packet with host-registered required-check bindings applied.</summary>
     public static CiWorkflowEvidencePacket FromValidatedProvenance(
         CiWorkflowRunEvidenceObservation observedRun,
         CiWorkflowProvenanceRecord provenance,
@@ -282,7 +281,6 @@ public sealed record CiWorkflowEvidencePacket
             observedRun, provenance, workflowDefinitionTrusted, checkoutVerified);
     }
 
-    public int ContractVersion => CurrentContractVersion;
     public string Schema => CurrentSchema;
     public CiWorkflowRunEvidenceObservation ObservedRun { get; }
     public CiWorkflowProvenanceRecord Provenance { get; }
@@ -363,7 +361,7 @@ public sealed record CiWorkflowEvidencePacket
     public IReadOnlyList<string> BlockingReasons { get; }
 
     /// <summary>
-    /// Serializes the v1 envelope without persisting the host's workflow-trust decision.
+    /// Serializes the pre-release envelope without persisting the host's workflow-trust decision.
     /// Trust must be re-evaluated by the host whenever the durable packet is reloaded.
     /// </summary>
     public string ToJson(bool indented = true)
@@ -393,7 +391,6 @@ public sealed record CiWorkflowEvidencePacket
         var observedRun = JsonSerializer.SerializeToElement(ObservedRun, ObservationJsonOptions);
         var envelope = new
         {
-            contractVersion = CurrentContractVersion,
             schema = CurrentSchema,
             observedRun,
             provenance,
@@ -424,15 +421,12 @@ public sealed record CiWorkflowEvidencePacket
         var actualPacketDigest = SHA256.HashData(jsonBytes);
         if (!CryptographicOperations.FixedTimeEquals(
             actualPacketDigest, Convert.FromHexString(expectedPacketSha256)))
-            throw new InvalidDataException("Evidence packet v1 content digest does not match the trusted durable-store value.");
+            throw new InvalidDataException("Evidence packet content digest does not match the trusted durable-store value.");
 
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         ValidateNoDuplicateProperties(root);
         if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty("contractVersion", out var version) ||
-            !version.TryGetInt32(out var parsedVersion) ||
-            parsedVersion != CurrentContractVersion ||
             !root.TryGetProperty("schema", out var schema) ||
             schema.ValueKind != JsonValueKind.String ||
             !string.Equals(schema.GetString(), CurrentSchema, StringComparison.Ordinal) ||
@@ -440,7 +434,7 @@ public sealed record CiWorkflowEvidencePacket
             observedRunElement.ValueKind != JsonValueKind.Object ||
             !root.TryGetProperty("provenance", out var provenanceElement) ||
             provenanceElement.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("Evidence packet v1 contract version or schema is unsupported.");
+            throw new InvalidDataException("Evidence packet pre-release contract version or schema is unsupported.");
 
         var observedRun = JsonSerializer.Deserialize<CiWorkflowRunEvidenceObservation>(
             observedRunElement.GetRawText(), ObservationJsonOptions)
