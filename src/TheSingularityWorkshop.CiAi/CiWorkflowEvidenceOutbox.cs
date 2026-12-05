@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace TheSingularityWorkshop.CiAi;
 
-/// <summary>Stable delivery identity for one exact v1 workflow run attempt and checkout.</summary>
+/// <summary>Stable delivery identity for one exact workflow run attempt and checkout.</summary>
 public sealed record CiWorkflowEvidenceDelivery : ICiWorkflowEvidenceDelivery
 {
     public CiWorkflowEvidenceDelivery(string deliveryId, CiWorkflowEvidencePacket packet)
@@ -54,8 +54,8 @@ public enum CiWorkflowEvidenceEnqueueOutcome
 }
 
 /// <summary>
-/// The single append-only outbox for canonical v1 evidence packets. Reload verifies bytes and identity but never restores host trust.
-/// Workflow-definition and tested-checkout identities both participate in the v1 idempotency boundary.
+/// The single append-only outbox for canonical unnumbered evidence packets. Reload verifies bytes and identity but never restores host trust.
+/// Workflow-definition and tested-checkout identities both participate in the unnumbered idempotency boundary.
 /// </summary>
 public sealed class FileCiWorkflowEvidenceOutbox
 {
