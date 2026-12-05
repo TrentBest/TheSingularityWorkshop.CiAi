@@ -105,7 +105,7 @@ public static class CiAiDevelopmentCapabilityEvidenceContractTests
         Check(Error(Payload(), Binding(artifactDigest: "sha256:bad")) == "devcap.expected-artifact-metadata-invalid",
             "malformed-provider-artifact-digest-fails-closed");
 
-        var duplicate = Encoding.UTF8.GetBytes("{\"schema\":\"ciai.development-capability-evidence.v1\",\"schema\":\"ciai.development-capability-evidence.v1\"}");
+        var duplicate = Encoding.UTF8.GetBytes("{\"schema\":\"ciai.development-capability-evidence\",\"schema\":\"ciai.development-capability-evidence\"}");
         Check(Error(duplicate, Binding()) == "devcap.json-duplicate-property",
             "duplicate-json-properties-are-rejected");
 
