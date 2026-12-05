@@ -8,10 +8,10 @@ internal static class CiPublicationPolicyContractTests
         var complete = new CiPublicationEvidence("TrentBest/Example", "development",
             "abcdef0123456789abcdef0123456789abcdef01", 42, 1, true, true, true, true);
 
-        Check("Pages automatic eligibility still awaits explicit host approval", () =>
+        Check("Pages automatic destination publishes only after complete successful evidence", () =>
         {
-            var policy = new CiPublicationPolicy("github-pages", CiPublicationMode.Automatic, CiPublicationApproval.Required);
-            Assert(policy.Validate().Count == 0, "valid approval-gated Pages policy was rejected");
+            var policy = new CiPublicationPolicy("github-pages", CiPublicationMode.Automatic, CiPublicationApproval.None);
+            Assert(policy.Validate().Count == 0, "valid automatic Pages policy was rejected");
             Assert(policy.Evaluate(complete) == CiPublicationDecision.AwaitingApproval,
                 "successful Pages evidence bypassed the required host approval");
         });
