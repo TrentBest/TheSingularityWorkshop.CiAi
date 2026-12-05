@@ -91,6 +91,9 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
         var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
         var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
         var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
+        var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
+        var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
+        var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
         var raWWarProvenance = JsonSerializer.SerializeToUtf8Bytes(new
         {
             schema = CiWorkflowProvenanceRecord.CurrentSchema,
@@ -119,9 +122,6 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
         var raWWarArchive = CreateArchive(raWWarProvenance);
         var raWWarArchiveDigest = "sha256:" +
             Convert.ToHexString(SHA256.HashData(raWWarArchive)).ToLowerInvariant();
-        var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
-        var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
-        var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
         const string raWWarArtifactName = "rawwar-workflow-provenance-44892052947-1";
         using var raWWarClient = new HttpClient(new StubHandler(request =>
         {
@@ -129,19 +129,18 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             if (requestPath.EndsWith("/actions/runs/44892052947/artifacts", StringComparison.Ordinal))
                 return Json("{\"total_count\":1,\"artifacts\":[{\"id\":14701779950,\"name\":\"rawwar-workflow-provenance-44892052947-1\"}]}");
             if (requestPath.EndsWith("/actions/artifacts/14701779950", StringComparison.Ordinal))
-                return Json($"""
+                return Json(JsonSerializer.Serialize(new
                 {
-                  "id": 14701779950,
-                  "name": "rawwar-workflow-provenance-44892052947-1",
-                  "size_in_bytes": {raWWarArchive.Length},
-                  "digest": "{raWWarArchiveDigest}",
-                  "expired": false,
-                  "created_at": "2026-11-21T09:58:19Z",
-                  "expires_at": "2099-12-31T00:00:00Z",
-                  "workflow_run": { "id": 44892052947, "head_sha": "3704d9258b88593831efd1fd98327952939adab3" },
-                  "archive_download_url": "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/14701779950/zip"
-                }
-                """);
+                    id = 14701779950,
+                    name = raWWarArtifactName,
+                    size_in_bytes = raWWarArchive.Length,
+                    digest = raWWarArchiveDigest,
+                    expired = false,
+                    created_at = "2026-11-21T09:58:19Z",
+                    expires_at = "2099-12-31T00:00:00Z",
+                    workflow_run = new { id = 44892052947, head_sha = raWWarHead },
+                    archive_download_url = "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/14701779950/zip"
+                }));
             throw new InvalidOperationException("Unexpected raWWar artifact API request: " + request.RequestUri);
         }));
         var raWWarArtifact = await new GitHubActionsArtifactCollector(raWWarClient)
