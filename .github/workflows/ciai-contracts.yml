@@ -63,3 +63,8 @@ jobs:
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: dotnet .ciai-tool/tools/CiAi.Repository/bin/Release/net10.0/CiAi.Repository.dll --check-progress
+
+      - name: Validate exact-commit AgentOnboarding admission contract
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: dotnet .ciai-tool/tools/CiAi.Repository/bin/Release/net10.0/CiAi.Repository.dll --check-onboarding
