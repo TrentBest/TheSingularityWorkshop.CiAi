@@ -36,7 +36,7 @@ public static class CiPagesPublicationPlan
         if (draft.OutputPath != "." && !IsSafeRelativePath(draft.OutputPath))
             errors.Add("pages.output-path-invalid");
 
-        var policy = new CiPublicationPolicy("github-pages", CiPublicationMode.Automatic, CiPublicationApproval.None);
+        var policy = new CiPublicationPolicy("github-pages", CiPublicationMode.Automatic, CiPublicationApproval.Required);
         if (errors.Count > 0)
             return new CiPagesPublicationPlanExpansion(false, Array.AsReadOnly(errors.ToArray()), null, policy);
 
