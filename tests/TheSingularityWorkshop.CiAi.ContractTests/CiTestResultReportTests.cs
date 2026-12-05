@@ -138,7 +138,7 @@ internal static class CiTestResultReportTests
             "failed test identity, assertion, stack trace, or record digest was not retained");
         Assert(actionable.ToJson().Contains(CiTestResultReport.CurrentSchema, StringComparison.Ordinal) &&
             actionable.ToJson().Contains("ActionableFailure", StringComparison.Ordinal),
-            "normalized report did not serialize its versioned schema and named verdict");
+            "normalized report did not serialize its unnumbered schema and named verdict");
 
         var canonicalBytes = actionable.ToCanonicalUtf8Bytes();
         var canonicalJson = Encoding.UTF8.GetString(canonicalBytes);
@@ -147,7 +147,7 @@ internal static class CiTestResultReportTests
             canonicalBytes.Length > 0 && canonicalBytes[0] != 0xEF &&
             canonicalBytes[^1] != (byte)'\n' && canonicalBytes[^1] != (byte)'\r',
             "canonical report violated its bounded UTF-8/no-BOM/no-trailing-newline contract");
-        Assert(canonicalJson.StartsWith("{\"contractVersion\":1,\"schema\":\"ciai.test-results.v1\"",
+        Assert(canonicalJson.StartsWith("{\"schema\":\"ciai.test-results\"",
                 StringComparison.Ordinal) &&
             canonicalJson.Contains("\"verdict\":\"ActionableFailure\"", StringComparison.Ordinal) &&
             !canonicalJson.Contains("ReportIdentity", StringComparison.Ordinal) &&
