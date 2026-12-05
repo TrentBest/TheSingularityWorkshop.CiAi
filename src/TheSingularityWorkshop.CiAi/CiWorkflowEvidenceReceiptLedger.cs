@@ -17,6 +17,7 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
     public const string CurrentSchema = "ciai.workflow-evidence-receipt";
 
     public CiWorkflowEvidenceRemoteReceipt(
+        string schema,
         string remoteReceiptId,
         string deliveryId,
         string idempotencyKey,
@@ -25,6 +26,8 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         DateTimeOffset receivedAt,
         string? rejectionCode = null)
     {
+        if (!string.Equals(schema, CurrentSchema, StringComparison.Ordinal))
+            throw new ArgumentException("Workflow-evidence receipt schema is unsupported.", nameof(schema));
         RequireText(remoteReceiptId, nameof(remoteReceiptId), 200);
         RequireText(deliveryId, nameof(deliveryId), 200);
         RequireText(idempotencyKey, nameof(idempotencyKey), 71);
