@@ -12,8 +12,8 @@ internal static class CiPublicationPolicyContractTests
         {
             var policy = new CiPublicationPolicy("github-pages", CiPublicationMode.Automatic, CiPublicationApproval.None);
             Assert(policy.Validate().Count == 0, "valid automatic Pages policy was rejected");
-            Assert(policy.Evaluate(complete) == CiPublicationDecision.AwaitingApproval,
-                "successful Pages evidence bypassed the required host approval");
+            Assert(policy.Evaluate(complete) == CiPublicationDecision.PublishAutomatically,
+                "successful exact Pages evidence did not produce automatic publication eligibility");
         });
         Check("destination policy can require approval without changing other destinations", () =>
         {
