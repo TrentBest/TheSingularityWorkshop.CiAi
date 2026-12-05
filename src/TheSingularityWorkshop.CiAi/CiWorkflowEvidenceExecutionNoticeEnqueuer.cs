@@ -4,7 +4,7 @@ using System.Text;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Publishes the exact compact ciai.workflow-evidence.v1 payload. Implementations must store
+/// Publishes the exact compact ciai.workflow-evidence payload. Implementations must store
 /// the supplied bytes unchanged and return the immutable manifest for those bytes.
 /// </summary>
 public interface ICiWorkflowEvidenceDispatchBoundArtifactPublisher
@@ -23,7 +23,7 @@ public interface ICiWorkflowEvidenceDispatchBoundArtifactPublisher
 public sealed class CiWorkflowEvidenceExecutionNoticeEnqueuer
 {
     public const string CapabilityId = "ciai.workflow-evidence";
-    public const string CapabilityVersion = "1";
+    public const string CapabilityVersion = "alpha";
     public const string MediaType = "application/json";
 
     private readonly ICiWorkflowEvidenceDispatchBoundArtifactPublisher _publisher;
