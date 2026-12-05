@@ -20,12 +20,12 @@ internal static class CiPagesPublicationPlanContractTests
                 "Pages plan order or dependency chain was incorrect");
         });
 
-        Check("Pages destination requires host approval after automatic eligibility checks", () =>
+        Check("Pages destination defaults to automatic publication without human approval", () =>
         {
             var expansion = CiPagesPublicationPlan.Expand(valid);
             Assert(expansion.PublicationPolicy.Mode == CiPublicationMode.Automatic &&
-                   expansion.PublicationPolicy.Approval == CiPublicationApproval.Required,
-                "Pages policy incorrectly requires approval or is not automatic");
+                   expansion.PublicationPolicy.Approval == CiPublicationApproval.None,
+                "Pages policy must be automatic and must not add an approval gate");
             Assert(expansion.PublicationPolicy.Validate().Count == 0, "Pages policy is invalid");
         });
 
