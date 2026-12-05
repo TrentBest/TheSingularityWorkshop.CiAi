@@ -18,13 +18,13 @@ internal static class CiWorkflowEvidencePacketTests
 
         var trusted = CiWorkflowEvidencePacket.FromValidatedProvenance(
             CreateObservedRun(), provenance, workflowDefinitionTrusted: true);
-        Assert(trusted.ContractVersion == 1 && trusted.Schema == CiWorkflowEvidencePacket.CurrentSchema,
-            "v1 contract identity was not emitted");
+        Assert(trusted.Schema == CiWorkflowEvidencePacket.CurrentSchema,
+            "unnumbered workflow-evidence schema identity was not emitted");
         Assert(trusted.Provenance.WorkflowSha == WorkflowSha &&
             trusted.Provenance.EventSha == EventSha &&
             trusted.Provenance.CheckoutSha == CheckoutSha &&
             trusted.CandidateSha == CheckoutSha && trusted.CheckoutVerified && trusted.IsSuccessful,
-            "v1 did not preserve independent workflow, event, and checkout identities");
+            "unnumbered contract did not preserve independent workflow, event, and checkout identities");
 
         var serialized = trusted.ToJson();
         using (var document = System.Text.Json.JsonDocument.Parse(serialized))
@@ -35,7 +35,7 @@ internal static class CiWorkflowEvidencePacketTests
                 "raw run/job observations exposed a second independently versioned contract");
             Assert(observedRun.TryGetProperty("jobs", out _) &&
                 observedRun.TryGetProperty("runId", out _),
-                "canonical v1 envelope omitted raw run/job observation facts");
+                "canonical unnumbered envelope omitted raw run/job observation facts");
         }
         var serializedBytes = Encoding.UTF8.GetBytes(serialized);
         var packetDigest = Convert.ToHexString(SHA256.HashData(serializedBytes));
@@ -52,7 +52,7 @@ internal static class CiWorkflowEvidencePacketTests
                 EventSha, new[] { ProviderHeadSha, "dddddddddddddddddddddddddddddddddddddddd" }));
         Assert(roundTrip.IsSuccessful && roundTrip.Provenance.WorkflowSha == WorkflowSha &&
             roundTrip.CandidateSha == CheckoutSha && roundTrip.PullRequestIdentityVerified,
-            "v1 durable round-trip lost host-issued trust or independently verified PR identity");
+            "unnumbered durable round-trip lost host-issued trust or independently verified PR identity");
 
         var (runCollection, jobCollection) = CreateCollections();
         var factoryPacket = CiWorkflowEvidencePacket.FromCollections(
@@ -63,7 +63,7 @@ internal static class CiWorkflowEvidencePacketTests
                 "development", "dddddddddddddddddddddddddddddddddddddddd",
                 EventSha, new[] { ProviderHeadSha, "dddddddddddddddddddddddddddddddddddddddd" }));
         Assert(factoryPacket.IsSuccessful && factoryPacket.Provenance.WorkflowSha == WorkflowSha,
-            "v1 collection factory did not preserve the independently observed workflow ref");
+            "unnumbered collection factory did not preserve the independently observed workflow ref");
 
         // A uniquely selected exact run remains complete even when the optional same-SHA
         // inventory is truncated and contains an unrelated in-progress observer run.
