@@ -2,7 +2,7 @@ namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
 /// Transport-neutral identity for a durable workflow-evidence payload. The same receipt ledger
-/// can acknowledge v1 and v2 deliveries without treating either payload schema as authority.
+/// acknowledges the exact unnumbered payload without treating it as authority.
 /// </summary>
 public interface ICiWorkflowEvidenceDelivery
 {
