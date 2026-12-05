@@ -9,7 +9,7 @@ namespace TheSingularityWorkshop.CiAi;
 /// </summary>
 public sealed record CiWorkflowProvenanceRecord
 {
-    public const string CurrentSchema = "ciai.workflow-provenance.v1";
+    public const string CurrentSchema = "ciai.workflow-provenance";
 
     private CiWorkflowProvenanceRecord(
         string repository,
