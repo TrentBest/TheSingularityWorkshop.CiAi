@@ -15,7 +15,7 @@ internal static class CiWorkflowEvidenceReceiptLedgerTests
             var delivery = new CiWorkflowEvidenceDelivery("unnumbered-delivery-1", packet);
             ICiWorkflowEvidenceDelivery sharedDelivery = delivery;
             var ledger = new FileCiWorkflowEvidenceReceiptLedger(Path.Combine(root, "receipts.jsonl"));
-            var receipt = new CiWorkflowEvidenceRemoteReceipt("remote-unnumbered-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+            var receipt = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-unnumbered-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-11-01T02:00:00Z"));
 
