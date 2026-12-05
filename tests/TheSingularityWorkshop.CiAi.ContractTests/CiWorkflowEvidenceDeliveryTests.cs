@@ -72,7 +72,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
 
             var ledgerPath = Path.Combine(root, "unnumbered-receipts.jsonl");
             var ledger = new FileCiWorkflowEvidenceReceiptLedger(ledgerPath);
-            var accepted = new CiWorkflowEvidenceRemoteReceipt("remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+            var accepted = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:00:00Z"));
             Assert(ledger.Record(accepted, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
@@ -87,7 +87,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
 
             var rejectedDelivery = new CiWorkflowEvidenceDelivery("unnumbered-delivery-rejected",
                 CreatePacket(runId: 43));
-            var rejected = new CiWorkflowEvidenceRemoteReceipt("remote-receipt-2", rejectedDelivery.DeliveryId, rejectedDelivery.IdempotencyKey,
+            var rejected = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-2", rejectedDelivery.DeliveryId, rejectedDelivery.IdempotencyKey,
                 rejectedDelivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Rejected,
                 DateTimeOffset.Parse("2026-10-31T02:01:00Z"), "policy.incomplete");
             Assert(ledger.Record(rejected, rejectedDelivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
@@ -120,18 +120,18 @@ internal static class CiWorkflowEvidenceDeliveryTests
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceReceiptLedger(conflictingLedgerPath).ReadAcknowledgedDeliveryIds());
             AssertThrows<ArgumentException>(() => ledger.Record(
-                new CiWorkflowEvidenceRemoteReceipt("remote-receipt-3", delivery.DeliveryId, delivery.IdempotencyKey,
+                new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-3", delivery.DeliveryId, delivery.IdempotencyKey,
                     new string('0', 64), CiWorkflowEvidenceReceiptOutcome.Accepted,
                     DateTimeOffset.Parse("2026-10-31T02:02:00Z")), delivery));
-            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt("remote-receipt-invalid-key", delivery.DeliveryId, "not-a-key",
+            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-invalid-key", delivery.DeliveryId, "not-a-key",
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:03:00Z")));
-            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt("remote-receipt-uppercase-key", delivery.DeliveryId,
+            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-uppercase-key", delivery.DeliveryId,
                 "sha256:" + new string('A', 64), delivery.PayloadSha256,
                 CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:04:00Z")));
 
-            var receiptIdentityConflict = new CiWorkflowEvidenceRemoteReceipt("remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+            var receiptIdentityConflict = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:06:00Z"));
             Assert(ledger.Record(receiptIdentityConflict, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Conflict,
@@ -139,7 +139,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
             Assert(ledger.ReadReceipts().Count == 2,
                 "receipt ledger did not reload both accepted and rejected receipt records");
 
-            var mismatch = new CiWorkflowEvidenceRemoteReceipt("remote-receipt-mismatch", "different-delivery", delivery.IdempotencyKey,
+            var mismatch = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-mismatch", "different-delivery", delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:07:00Z"));
             Assert(mismatch.VerifyAgainst(delivery).Contains("deliveryId.mismatch"),
@@ -148,7 +148,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
 
             var rejectionThenAcceptance = new CiWorkflowEvidenceDelivery("unnumbered-delivery-rejection-retry",
                 CreatePacket(runId: 44));
-            var firstRejection = new CiWorkflowEvidenceRemoteReceipt("remote-receipt-rejection-retry", rejectionThenAcceptance.DeliveryId,
+            var firstRejection = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-rejection-retry", rejectionThenAcceptance.DeliveryId,
                 rejectionThenAcceptance.IdempotencyKey, rejectionThenAcceptance.PayloadSha256,
                 CiWorkflowEvidenceReceiptOutcome.Rejected, DateTimeOffset.Parse("2026-10-31T02:08:00Z"),
                 "policy.retryable");
@@ -156,7 +156,7 @@ internal static class CiWorkflowEvidenceDeliveryTests
                 "initial rejection was not recorded");
             Assert(ledger.Record(firstRejection, rejectionThenAcceptance) == CiWorkflowEvidenceReceiptRecordOutcome.Duplicate,
                 "identical rejection retry was not idempotent");
-            var laterAcceptance = new CiWorkflowEvidenceRemoteReceipt("remote-receipt-later-acceptance", rejectionThenAcceptance.DeliveryId,
+            var laterAcceptance = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-later-acceptance", rejectionThenAcceptance.DeliveryId,
                 rejectionThenAcceptance.IdempotencyKey, rejectionThenAcceptance.PayloadSha256,
                 CiWorkflowEvidenceReceiptOutcome.Accepted, DateTimeOffset.Parse("2026-10-31T02:09:00Z"));
             Assert(ledger.Record(laterAcceptance, rejectionThenAcceptance) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
@@ -185,10 +185,10 @@ internal static class CiWorkflowEvidenceDeliveryTests
             AssertThrows<InvalidDataException>(() =>
                 new FileCiWorkflowEvidenceReceiptLedger(duplicateReceiptIdPath).ReadReceipts());
 
-            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt("remote-receipt-rejection-without-code", delivery.DeliveryId, delivery.IdempotencyKey,
+            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-rejection-without-code", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Rejected,
                 DateTimeOffset.Parse("2026-10-31T02:10:00Z")));
-            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt("remote-receipt-accepted-with-code", delivery.DeliveryId, delivery.IdempotencyKey,
+            AssertThrows<ArgumentException>(() => new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-receipt-accepted-with-code", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-10-31T02:11:00Z"), "not.allowed"));
 
