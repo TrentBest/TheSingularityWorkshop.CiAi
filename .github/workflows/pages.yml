@@ -29,9 +29,12 @@ jobs:
           rm -rf _site
           mkdir -p _site
           cp index.html _site/index.html
+          cp human-interface.html _site/human-interface.html
           touch _site/.nojekyll
           test -s _site/index.html
+          test -s _site/human-interface.html
           grep -F 'CiAi · Development, made observable' _site/index.html
+          grep -F 'The human is not an afterthought' _site/human-interface.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # pinned commit SHA
@@ -39,7 +42,8 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Publishing requires an explicit human-triggered workflow_dispatch; pushes only build the artifact.
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     permissions:
       pages: write

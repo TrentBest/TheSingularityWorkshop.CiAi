@@ -15,6 +15,8 @@ CiAi is the application-owned boundary between continuous-integration systems an
 
 **[Preview the interactive CiAi experience](https://trentbest.github.io/TheSingularityWorkshop.CiAi/) (source: [index.html](index.html))** — explore the evidence-observation flow, test an illustrative fail-closed gate, and follow the links to the Workshop capabilities that support it. The development-branch Pages deployment is live; `master` remains the release-aligned branch. The browser walkthrough uses clearly labeled synthetic data; it does not claim to connect to GitHub.
 
+**[Explore the human interaction prototype](https://trentbest.github.io/TheSingularityWorkshop.CiAi/human-interface.html)** — switch between direct repository-agent conversation and an explicit AI work request, inspect build/test/error evidence, and export/import a portable local session. This second view is synthetic and local-only; it does not connect to an agent or provide cloud synchronization. See the [human interaction contract](docs/HUMAN_INTERACTION_SURFACE.md) for the intended WebApp / AnyApp / device-neutral boundary.
+
 ## 02 — See the implementation in a minute
 
 Requires the .NET 10 SDK.
