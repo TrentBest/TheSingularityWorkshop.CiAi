@@ -110,7 +110,9 @@ public sealed record CiWorkflowEvidencePacket
             !string.Equals(providerWorkflowRef, provenanceWorkflowRef, StringComparison.Ordinal))
             throw new InvalidDataException("Workflow provenance ref does not match the independently observed GitHub workflow ref.");
         var jobsComplete = !jobCollection.IsTruncated && jobCollection.TotalCount == jobCollection.Jobs.Count;
-        var discoveryComplete = !runCollection.IsTruncated && runCollection.TotalCount == runCollection.Runs.Count;
+        // This envelope is scoped to one uniquely selected run ID + attempt. Optional same-SHA
+        // inventory completeness is diagnostic and must not invalidate exact required-run evidence.
+        var discoveryComplete = matchingRuns.Length == 1;
         var observedRun = new CiWorkflowRunEvidenceObservation(
             observation.Run.Repository,
             observation.WorkflowPath,
