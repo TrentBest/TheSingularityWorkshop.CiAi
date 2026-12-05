@@ -2,34 +2,32 @@ using System.Security.Cryptography;
 using System.Text;
 using TheSingularityWorkshop.CiAi;
 
-internal static class CiWorkflowEvidenceReceiptLedgerV2Tests
+internal static class CiWorkflowEvidenceReceiptLedgerTests
 {
     public static int Run()
     {
-        var root = Path.Combine(Path.GetTempPath(), "ciai-v2-receipts-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "ciai-unnumbered-receipts-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
-            var packet = CreatePacket();
-            var v2 = CiWorkflowEvidencePacketV2.FromPacket(packet,
+            var packet = CreatePacket().WithRequiredChecks(
                 new[] { new CiWorkflowRequiredCheckBinding("required-contract", "required contract job") });
-            var delivery = new CiWorkflowEvidenceV2Delivery("v2-delivery-1", v2);
+            var delivery = new CiWorkflowEvidenceDelivery("unnumbered-delivery-1", packet);
             ICiWorkflowEvidenceDelivery sharedDelivery = delivery;
             var ledger = new FileCiWorkflowEvidenceReceiptLedger(Path.Combine(root, "receipts.jsonl"));
-            var receipt = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-v2-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+            var receipt = new CiWorkflowEvidenceRemoteReceipt(CiWorkflowEvidenceRemoteReceipt.CurrentSchema, "remote-unnumbered-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-11-01T02:00:00Z"));
 
             Assert(ledger.Record(receipt, sharedDelivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
-                "v2 acceptance receipt was not recorded through the shared delivery contract");
+                "unnumbered acceptance receipt was not recorded through the shared delivery contract");
             Assert(ledger.Record(receipt, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Duplicate,
-                "v2 acceptance receipt retry was not idempotent");
+                "unnumbered acceptance receipt retry was not idempotent");
             Assert(ledger.ReadAcknowledgedDeliveryIds().Contains(delivery.DeliveryId),
-                "v2 acceptance did not acknowledge the exact delivery");
+                "unnumbered acceptance did not acknowledge the exact delivery");
             Assert(ledger.ReadReceipts().Single().PayloadSha256 == delivery.PayloadSha256,
-                "v2 receipt reload lost the exact payload digest");
-            Console.WriteLine("PASS: 4 shared v2 workflow evidence receipt checks.");
+                "unnumbered receipt reload lost the exact payload digest");
+            Console.WriteLine("PASS: 4 shared unnumbered workflow evidence receipt checks.");
             return 4;
         }
         finally
@@ -76,7 +74,11 @@ internal static class CiWorkflowEvidenceReceiptLedgerV2Tests
             Array.AsReadOnly(new[]
             {
                 new CiWorkflowStepObservation(1, "Build and test", "completed", "success", "2026-10-31T01:00:00Z")
-            }));
+            }))
+        {
+            StartedAt = DateTimeOffset.Parse("2026-10-31T01:00:00Z"),
+            CompletedAt = DateTimeOffset.Parse("2026-10-31T01:01:00Z")
+        };
         var observed = new CiWorkflowRunEvidenceObservation(
             "TrentBest/SimpleDemos", ".github/workflows/ci.yml", 42, 1,
             "refs/heads/development", eventSha, "push", "CI",

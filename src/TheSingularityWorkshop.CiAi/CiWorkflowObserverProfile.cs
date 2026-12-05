@@ -15,7 +15,9 @@ public sealed record CiWorkflowObserverProfile
         string trxEntryName,
         string testProviderLabel,
         string requiredJobKey,
-        string requiredJobName)
+        string requiredJobName,
+        string? resolutionStepName = null,
+        string? verificationStepName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ValidateWorkflowPath(workflowPath);
@@ -26,6 +28,13 @@ public sealed record CiWorkflowObserverProfile
         RequireText(testProviderLabel, nameof(testProviderLabel), 100);
         RequireIdentifier(requiredJobKey, nameof(requiredJobKey), 100);
         RequireText(requiredJobName, nameof(requiredJobName), 200);
+        if ((resolutionStepName is null) != (verificationStepName is null))
+            throw new ArgumentException("Candidate resolution and verification steps must be declared together.");
+        if (resolutionStepName is not null)
+        {
+            RequireText(resolutionStepName, nameof(resolutionStepName), 200);
+            RequireText(verificationStepName!, nameof(verificationStepName), 200);
+        }
         if (id.Length > 80 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not '.'))
             throw new ArgumentException("Profile ID is invalid.", nameof(id));
 
@@ -38,6 +47,8 @@ public sealed record CiWorkflowObserverProfile
         TestProviderLabel = testProviderLabel;
         RequiredJobKey = requiredJobKey;
         RequiredJobName = requiredJobName;
+        ResolutionStepName = resolutionStepName;
+        VerificationStepName = verificationStepName;
     }
 
     public string Id { get; }
@@ -49,12 +60,25 @@ public sealed record CiWorkflowObserverProfile
     public string TestProviderLabel { get; }
     public string RequiredJobKey { get; }
     public string RequiredJobName { get; }
+    public string? ResolutionStepName { get; }
+    public string? VerificationStepName { get; }
 
     public string ProvenanceArtifactName(long runId, int attempt)
         => Expand(ProvenanceArtifactNameTemplate, runId, attempt);
 
     public string TestArtifactName(long runId, int attempt)
         => Expand(TestArtifactNameTemplate, runId, attempt);
+
+    /// <summary>
+    /// Resolves the artifact name that can be persisted before dispatch. A profile whose
+    /// artifact template depends on the not-yet-known provider run ID cannot be prebound.
+    /// </summary>
+    public string TestArtifactNameForDispatch(int attempt)
+    {
+        if (TestArtifactNameTemplate.Contains("{runId}", StringComparison.Ordinal))
+            throw new InvalidOperationException("A run-ID-dependent artifact name cannot be fixed in the pre-dispatch mapping.");
+        return Expand(TestArtifactNameTemplate, 1, attempt);
+    }
 
     /// <summary>Creates the exact required-job policy for one source run attempt.</summary>
     public CiRequiredJobPolicy CreateRequiredJobPolicy(long runId, int attempt)
@@ -87,7 +111,9 @@ public sealed record CiWorkflowObserverProfile
         "results.trx",
         "GitHub Actions",
         "build-and-contracts",
-        "build-and-contracts");
+        "build-and-contracts",
+        "Resolve CiAi candidate ref",
+        "Verify CiAi candidate checkout");
 
     public static CiWorkflowObserverProfile AnyApp { get; } = new(
         "anyapp-development-v1",

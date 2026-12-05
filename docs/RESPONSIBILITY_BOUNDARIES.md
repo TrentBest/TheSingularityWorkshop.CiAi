@@ -25,7 +25,7 @@ A positive answer to one is not proof of another.
 | Component | Owns | Explicitly does not own |
 |---|---|---|
 | **Profiles** | Provider-neutral entity/profile semantics; stable opaque ProfileId; identity-link and external-reference contracts; claims, provenance metadata, disclosure, exclusions, observer-specific representations | Authentication, credentials/tokens, account-link authorization, commercial entitlement, ADP/repository capacity, billing, execution |
-| **Authenticated host** | Authentication/session security; account-link authorization; validation of authenticated provider principal; access control; trusted integration composition; human-approval enforcement | Inventing identity from request data; treating repository access as organization authority; changing CiAi entitlement; blindly executing model output |
+| **Authenticated host** | Authentication/session security; account-link authorization; validation of authenticated provider principal; per-operation GitHub repository authorization; trusted integration composition; human-approval enforcement | Inventing identity from request data; treating repository access as licensee/organization ownership; changing CiAi entitlement; blindly executing model output |
 | **CiAi** | CI observation/evidence schemas; exact-run/exact-SHA provenance validation; CI policy and verdicts; entitlement contract verification; ADP identity/capacity; repository enrollment/admission policy | Authenticating people; raw credential storage; workflow execution; provider run truth; full Profile access; human approval |
 | **CI provider (GitHub Actions)** | Actual workflow run/attempt/job/step execution facts, checked-out commit facts, provider artifacts and status | Product licensing, ADP ownership, application authorization, human approval |
 | **FSM_Execution** | Host-neutral accepted-work lifecycle; validation and execution coordination; leases, cancellation, durable execution records, structured outcomes | Authentication, Profile resolution, entitlement verification, repository/ADP admission policy, CI provider truth, UI/presentation |
@@ -83,10 +83,22 @@ In parallel, GitHub Actions remains authoritative for CI run facts. CiAi observe
 6. CI provider evidence is immutable input to observation. CiAi validates provenance; it does not fabricate or rewrite provider state.
 7. Model output is untrusted proposal data. It cannot authorize itself, bypass admission, or invoke privileged operations directly.
 
+## GitHub authorization is not ADP ownership
+
+A GitHub-authenticated person may act only within the permissions GitHub currently grants that principal for the specific repository and operation. The host verifies those permissions at request time; cached membership, repository visibility, or a GitHub App installation is not a durable grant of human authority.
+
+- Repository write access may permit an operation in that repository, subject to host policy and approval rules.
+- It does not make the person the ADP licensee, authorize billing changes, enroll unrelated repositories, change ADP ownership/capacity, or approve releases.
+- Organization authority must be verified through the relevant GitHub authorization flow; it is not inferred from commits, email, or repository write access.
+- A GitHub App installation constrains app permissions but does not prove which human initiated a request. The host enforces the intersection of app permissions, the initiating human's current permissions, ADP role, and scoped operation capabilities.
+- CiAi itself follows the same model: the owner's verified GitHub subject resolves through Profiles to the owner's stable ProfileId. CiAi's delegated operations remain bounded by current GitHub authorization and explicit host policy. Profiles supplies identity mapping and disclosure semantics, not credentials or authority.
+
 ## Product identity and capacity
 
 - ProfileId identifies the licensee; it is not a credential or entitlement.
 - An ADP has a stable identity owned by CiAi and one authenticated licensee owner.
+- Each ADP maintains an authoritative repository address book: canonical repository identity, immutable GitHub repository ID, ADP association, enrollment state, authorization provenance, timestamps, and audit references. Repository manifests and discovery results cannot self-enroll or expand it.
+- Enrollment is idempotent for an existing member and atomic for a new member. Capacity reservation and address-book insertion commit together so concurrent n+1 requests cannot oversubscribe a licensee.
 - Repositories are members of an ADP; repository membership does not establish licensee ownership.
 - Repository capacity and ADP capacity are separate counters and are checked independently and atomically.
 - One ADP can span multiple repositories. A repository must not silently create another ADP.

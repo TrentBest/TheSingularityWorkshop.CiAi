@@ -81,7 +81,7 @@ public sealed record CiAiDevelopmentCapabilityEvidence(
     IReadOnlyList<CiAiDevelopmentCapabilityTestArtifact> TestArtifacts,
     bool IsProtectedPushEvidence);
 
-/// <summary>Fail-closed result for parsing and validating a versioned development-capability evidence envelope.</summary>
+/// <summary>Fail-closed result for parsing and validating a unnumbered development-capability evidence envelope.</summary>
 public sealed record CiAiDevelopmentCapabilityEvidenceValidation
 {
     internal CiAiDevelopmentCapabilityEvidenceValidation(
@@ -112,7 +112,7 @@ public sealed record CiAiDevelopmentCapabilityEvidenceValidation
 /// </summary>
 public static class CiAiDevelopmentCapabilityEvidenceParser
 {
-    public const string Schema = "ciai.development-capability-evidence.v1";
+    public const string Schema = "ciai.development-capability-evidence";
     public const int DefaultMaximumPayloadBytes = 1024 * 1024;
 
     public static CiAiDevelopmentCapabilityEvidenceValidation ParseAndValidate(

@@ -14,10 +14,10 @@ public enum CiWorkflowEvidenceReceiptOutcome
 /// <summary>A remote acknowledgement bound to the exact serialized workflow-evidence delivery.</summary>
 public sealed record CiWorkflowEvidenceRemoteReceipt
 {
-    public const int CurrentContractVersion = 1;
+    public const string CurrentSchema = "ciai.workflow-evidence-receipt";
 
     public CiWorkflowEvidenceRemoteReceipt(
-        int contractVersion,
+        string schema,
         string remoteReceiptId,
         string deliveryId,
         string idempotencyKey,
@@ -26,15 +26,15 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         DateTimeOffset receivedAt,
         string? rejectionCode = null)
     {
-        if (contractVersion != CurrentContractVersion)
-            throw new ArgumentOutOfRangeException(nameof(contractVersion));
+        if (!string.Equals(schema, CurrentSchema, StringComparison.Ordinal))
+            throw new ArgumentException("Workflow-evidence receipt schema is unsupported.", nameof(schema));
         RequireText(remoteReceiptId, nameof(remoteReceiptId), 200);
         RequireText(deliveryId, nameof(deliveryId), 200);
         RequireText(idempotencyKey, nameof(idempotencyKey), 71);
         if (idempotencyKey.Length != 71 ||
             !idempotencyKey.StartsWith("sha256:", StringComparison.Ordinal) ||
             !idempotencyKey.AsSpan(7).ToString().All(IsLowerHex))
-            throw new ArgumentException("Idempotency key must use the bounded sha256:<hex> v1 format.", nameof(idempotencyKey));
+            throw new ArgumentException("Idempotency key must use the bounded sha256:<hex> format.", nameof(idempotencyKey));
         ArgumentException.ThrowIfNullOrWhiteSpace(payloadSha256);
         if (payloadSha256.Length != 64 || !payloadSha256.All(Uri.IsHexDigit))
             throw new ArgumentException("Payload digest must be a SHA-256 hexadecimal value.", nameof(payloadSha256));
@@ -45,7 +45,6 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         else if (rejectionCode is not null)
             throw new ArgumentException("Accepted and duplicate receipts cannot carry a rejection code.", nameof(rejectionCode));
 
-        ContractVersion = contractVersion;
         RemoteReceiptId = remoteReceiptId;
         DeliveryId = deliveryId;
         IdempotencyKey = idempotencyKey;
@@ -55,7 +54,7 @@ public sealed record CiWorkflowEvidenceRemoteReceipt
         RejectionCode = rejectionCode;
     }
 
-    public int ContractVersion { get; }
+    public string Schema => CurrentSchema;
     public string RemoteReceiptId { get; }
     public string DeliveryId { get; }
     public string IdempotencyKey { get; }
@@ -96,7 +95,7 @@ public enum CiWorkflowEvidenceReceiptRecordOutcome
 }
 
 /// <summary>
-/// Shared durable receipt ledger for versioned workflow-evidence deliveries. Only exact Accepted or Duplicate receipts suppress replay;
+/// Shared durable receipt ledger for unnumbered workflow-evidence deliveries. Only exact Accepted or Duplicate receipts suppress replay;
 /// Rejected receipts remain durable but do not acknowledge the delivery.
 /// </summary>
 public sealed class FileCiWorkflowEvidenceReceiptLedger

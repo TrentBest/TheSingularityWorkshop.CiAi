@@ -88,11 +88,37 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             "TrentBest/CiAi", 42, 2, HeadSha, "refs/heads/development",
             WorkflowSha, "push", "refs/heads/development"));
 
-        var raWWarArchive = Convert.FromBase64String(
-            "UEsDBBQACAAIAElPdV0AAAAAAAAAAAAAAAAYAAAAd29ya2Zsb3ctcHJvdmVuYW5jZS5qc29urZI9b9swEIZ3/QpCc2zxUxI9Jd26FgUyFvw4WUQkUqFIB0Hg/15IlRID9ZiFw+G9e54j+VEgVM6mh1GVJ1Qap9zxLcSXbghvhymGC3jlDRwvpHxYohGmMLsU4vsS/x3Bpx8wpyqq52cVt0z2P215Qpy3kmJBJW/2+lNKME6pPCGylnZUeUIfBUIroLs3uTqeXeqzrvaOudLZDfb4Pg6PEbq5mvIwVARXI8QzrCLLZv26lsVcGGE0Jh3RVIMSALRuSMsIlkrUHdQaW9BlgdB1FYML+PRl5dUIy6AF8ifCa4Y57YzN+PsktrZl1q8NtYssKnnUEJcbxA97rQdlbzJfUs4nOEeVXPCVyin4MIY8HyxcYAjTCD4dJjfB4Pxue2vMGsytpKLVbSskaxmBzpLOypbRRgoqmVRWaVZunddPIa1muCt0Q74DtNZyg7UwwLjlilBJdFO3lGtaiwYToxkFzupPYLGf/17N9GBeQk7/fafv/SHFtfgLUEsHCImv2YZ3AQAAOAMAAFBLAQItAxQACAAIAElPdV2Jr9mGdwEAADgDAAAYAAAAAAAAAAAAIACkgQAAAAB3b3JrZmxvdy1wcm92ZW5hbmNlLmpzb25QSwUGAAAAAAEAAQBGAAAAvQEAAAAA");
         var raWWarHead = "3704d9258b88593831efd1fd98327952939adab3";
         var raWWarMerge = "d045c5cb01f1b2bea5ee267183109a56fe6b0deb";
         var raWWarBase = "ddd4c0b5ce34d4a1291b76824b265701cb32e436";
+        var raWWarProvenance = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schema = CiWorkflowProvenanceRecord.CurrentSchema,
+            repository = "TrentBest/raWWar",
+            runId = 44892052947L,
+            runAttempt = 1,
+            workflow = new
+            {
+                @ref = "TrentBest/raWWar/.github/workflows/build.yml@refs/pull/10/merge",
+                sha = raWWarMerge
+            },
+            @event = new
+            {
+                name = "pull_request",
+                @ref = "refs/pull/10/merge",
+                sha = raWWarMerge,
+                pullRequest = new
+                {
+                    number = 10,
+                    head = new { @ref = "integration/autonomous-development-pipeline", sha = raWWarHead },
+                    @base = new { @ref = "development", sha = raWWarBase }
+                }
+            },
+            checkout = new { @ref = "refs/pull/10/merge", sha = raWWarMerge }
+        });
+        var raWWarArchive = CreateArchive(raWWarProvenance);
+        var raWWarArchiveDigest = "sha256:" +
+            Convert.ToHexString(SHA256.HashData(raWWarArchive)).ToLowerInvariant();
         const string raWWarArtifactName = "rawwar-workflow-provenance-44892052947-1";
         using var raWWarClient = new HttpClient(new StubHandler(request =>
         {
@@ -100,19 +126,18 @@ internal static class CiWorkflowProvenanceArtifactReaderTests
             if (requestPath.EndsWith("/actions/runs/44892052947/artifacts", StringComparison.Ordinal))
                 return Json("{\"total_count\":1,\"artifacts\":[{\"id\":14701779950,\"name\":\"rawwar-workflow-provenance-44892052947-1\"}]}");
             if (requestPath.EndsWith("/actions/artifacts/14701779950", StringComparison.Ordinal))
-                return Json("""
+                return Json(JsonSerializer.Serialize(new
                 {
-                  "id": 14701779950,
-                  "name": "rawwar-workflow-provenance-44892052947-1",
-                  "size_in_bytes": 537,
-                  "digest": "sha256:ee855a4bf0bb934d4baee8dd47e3c0419bd065dce6b2e986047e35542f29fe20",
-                  "expired": false,
-                  "created_at": "2026-11-21T09:58:19Z",
-                  "expires_at": "2099-12-31T00:00:00Z",
-                  "workflow_run": { "id": 44892052947, "head_sha": "3704d9258b88593831efd1fd98327952939adab3" },
-                  "archive_download_url": "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/14701779950/zip"
-                }
-                """);
+                    id = 14701779950,
+                    name = raWWarArtifactName,
+                    size_in_bytes = raWWarArchive.Length,
+                    digest = raWWarArchiveDigest,
+                    expired = false,
+                    created_at = "2026-11-21T09:58:19Z",
+                    expires_at = "2099-12-31T00:00:00Z",
+                    workflow_run = new { id = 44892052947, head_sha = raWWarHead },
+                    archive_download_url = "https://api.github.com/repos/TrentBest/raWWar/actions/artifacts/14701779950/zip"
+                }));
             throw new InvalidOperationException("Unexpected raWWar artifact API request: " + request.RequestUri);
         }));
         var raWWarArtifact = await new GitHubActionsArtifactCollector(raWWarClient)

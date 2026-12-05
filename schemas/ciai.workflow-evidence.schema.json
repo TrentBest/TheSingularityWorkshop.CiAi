@@ -1,46 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.CiAi/development/schemas/ciai.workflow-evidence.v2.schema.json",
-  "title": "CiAi authoritative workflow evidence v2",
-  "description": "Exact-run workflow evidence with separately validated provenance and explicit host-registered required-check observations. Workflow trust is not serialized and must be re-evaluated by the receiving host.",
+  "$id": "https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.CiAi/development/schemas/ciai.workflow-evidence.schema.json",
+  "title": "CiAi workflow evidence",
+  "description": "One unnumbered pre-release workflow-evidence envelope with separately validated provenance and optional host-registered required-check observations. Workflow trust is not serialized and must be re-evaluated by the receiving host.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "contractVersion",
     "schema",
-    "workflowEvidence",
-    "requiredChecks"
+    "observedRun",
+    "provenance"
   ],
   "properties": {
-    "contractVersion": {
-      "const": 2
-    },
     "schema": {
-      "const": "ciai.workflow-evidence.v2"
+      "const": "ciai.workflow-evidence"
     },
-    "workflowEvidence": {
-      "type": "object",
-      "required": [
-        "contractVersion",
-        "schema",
-        "observedRun",
-        "provenance"
-      ],
-      "properties": {
-        "contractVersion": {
-          "const": 1
-        },
-        "schema": {
-          "const": "ciai.workflow-evidence.v1"
-        },
-        "observedRun": {
-          "type": "object"
-        },
-        "provenance": {
-          "type": "object"
-        }
-      },
-      "additionalProperties": true
+    "observedRun": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "object"
     },
     "requiredChecks": {
       "type": "array",

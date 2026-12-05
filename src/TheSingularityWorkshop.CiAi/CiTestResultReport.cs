@@ -229,8 +229,7 @@ public sealed record CiTestResultArtifactSource
 /// </summary>
 public sealed record CiTestResultReport
 {
-    public const int CurrentContractVersion = 1;
-    public const string CurrentSchema = "ciai.test-results.v1";
+    public const string CurrentSchema = "ciai.test-results";
     public const long DefaultMaximumPayloadBytes = 16 * 1024 * 1024;
     public const int MaximumTestResults = 10_000;
     private const int MaximumMessageLength = 4_000;
@@ -264,7 +263,6 @@ public sealed record CiTestResultReport
         IReadOnlyList<CiTestResultRecord> results,
         DateTimeOffset observedAt)
     {
-        ContractVersion = CurrentContractVersion;
         Schema = CurrentSchema;
         Repository = evidence.Provenance.Repository;
         CandidateRef = evidence.CandidateRef;
@@ -311,7 +309,6 @@ public sealed record CiTestResultReport
         ObservedAt = observedAt;
     }
 
-    public int ContractVersion { get; }
     public string Schema { get; }
     public string Repository { get; }
     public string CandidateRef { get; }

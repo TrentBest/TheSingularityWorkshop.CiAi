@@ -13,7 +13,8 @@ RunSuite("CiTestResultReportTests", () => CiTestResultReportTests.Run());
 RunSuite("CiWorkflowRerunRequestLedgerTests", () => CiWorkflowRerunRequestLedgerTests.Run());
 RunSuite("CiTestResultArtifactArchiveTests", () => CiTestResultArtifactArchiveTests.Run());
 RunSuite("CiWorkflowEvidenceDeliveryTests", () => CiWorkflowEvidenceDeliveryTests.Run());
-RunSuite("CiWorkflowEvidenceReceiptLedgerV2Tests", () => CiWorkflowEvidenceReceiptLedgerV2Tests.Run());
+await RunSuiteAsync("HttpCiAiArtifactPublisherTests", () => HttpCiAiArtifactPublisherTests.RunAsync());
+RunSuite("CiWorkflowEvidenceReceiptLedgerTests", () => CiWorkflowEvidenceReceiptLedgerTests.Run());
 await RunSuiteAsync("FoundryArtifactReadyNoticeClientTests", () => FoundryArtifactReadyNoticeClientTests.RunAsync());
 RunSuite("FoundryArtifactReadyNoticeOutboxTests", () => FoundryArtifactReadyNoticeOutboxTests.Run());
 await RunSuiteAsync("FoundryArtifactReadyNoticeDeliveryCoordinatorTests", () => FoundryArtifactReadyNoticeDeliveryCoordinatorTests.RunAsync());
@@ -46,6 +47,8 @@ RunSuite("CiWorkflowDispatchAuthorizationEvaluatorTests", () => CiWorkflowDispat
 await RunSuiteAsync("GitHubActionsWorkflowDispatchTransportTests", () => GitHubActionsWorkflowDispatchTransportTests.RunAsync());
 RunSuite("CiWorkflowDispatchAuthorizationReplayLedgerTests", () => CiWorkflowDispatchAuthorizationReplayLedgerTests.Run());
 RunSuite("CiAiRepositoryBuilderContractTests", () => CiAiRepositoryBuilderContractTests.Run());
+RunSuite("AdpRepositoryAdmissionContractTests", () => AdpRepositoryAdmissionContractTests.Run());
+await RunSuiteAsync("AtomicFileAdpRepositoryAddressBookStoreTests", () => AtomicFileAdpRepositoryAddressBookStoreTests.RunAsync());
 RunSuite("FileCiAiDependencyRegistrationLedgerStoreTests", () => FileCiAiDependencyRegistrationLedgerStoreTests.Run());
 RunSuite("CiAiRepositoryManifestTests", () => CiAiRepositoryManifestTests.Run());
 RunSuite("CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests", () => CiAiDevelopmentCapabilityArtifactBytesVerifierContractTests.Run());
@@ -561,7 +564,7 @@ Check("commit observation Markdown preserves incompleteness and exact identity",
 {
     const string observation = """
     {
-      "schema": "ciai.commit-observation.v2",
+      "schema": "ciai.commit-observation.v1",
       "reportType": "read-only-workflow-observation",
       "repository": "TrentBest/SimpleDemos",
       "headSha": "abcdef0123456789abcdef0123456789abcdef01",
@@ -667,7 +670,7 @@ Check("Markdown release report escapes table delimiters in provider diagnostics"
         "diagnostic was able to break the Markdown table");
 });
 
-await RunSuiteAsync("CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests", () => CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests.RunAsync());
+await RunSuiteAsync("CiWorkflowEvidenceExecutionNoticeEnqueuerTests", () => CiWorkflowEvidenceExecutionNoticeEnqueuerTests.RunAsync());
 await RunSuiteAsync("GitHubActionsRunClientTests", () => GitHubActionsRunClientTests.RunAsync());
 await RunSuiteAsync("GitHubActionsWorkflowRunCollectorTests", () => GitHubActionsWorkflowRunCollectorTests.RunAsync());
 RunSuite("CiExactWorkflowRunBindingEvaluatorTests", () => CiExactWorkflowRunBindingEvaluatorTests.Run());

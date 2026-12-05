@@ -5,7 +5,7 @@
 
 ## Purpose
 
-`CiTestResultExecutionNoticeEnqueuer` connects CiAi's canonical `ciai.test-results.v1` report to FSM_Execution's metadata-only `ArtifactReadyNotice` transport.
+`CiTestResultExecutionNoticeEnqueuer` connects CiAi's canonical `ciai.test-results` report to FSM_Execution's metadata-only `ArtifactReadyNotice` transport.
 
 It does not send test-result JSON inside the notice. A host-supplied `ICiTestResultArtifactPublisher` stores the exact canonical report bytes and returns an `ArtifactManifest` that points to the stored object. CiAi validates that manifest before it persists a notice in the FSM_Execution notice outbox.
 
