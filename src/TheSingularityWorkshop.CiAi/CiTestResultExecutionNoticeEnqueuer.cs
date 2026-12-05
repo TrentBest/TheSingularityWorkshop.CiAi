@@ -4,7 +4,7 @@ using System.Text;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Host-owned publisher for the exact canonical ciai.test-results.v1 UTF-8 bytes.
+/// Host-owned publisher for the exact canonical ciai.test-results UTF-8 bytes.
 /// Implementations must persist these bytes unchanged and return the provider's immutable manifest.
 /// </summary>
 public interface ICiTestResultDispatchBoundArtifactPublisher
@@ -23,7 +23,7 @@ public interface ICiTestResultDispatchBoundArtifactPublisher
 public sealed class CiTestResultExecutionNoticeEnqueuer
 {
     public const string CapabilityId = "ciai.test-results";
-    public const string CapabilityVersion = "1";
+    public const string CapabilityVersion = "alpha";
     public const string MediaType = "application/json";
 
     private readonly ICiTestResultDispatchBoundArtifactPublisher _publisher;
@@ -71,9 +71,8 @@ public sealed class CiTestResultExecutionNoticeEnqueuer
         ArgumentException.ThrowIfNullOrWhiteSpace(noticeId);
         if (notifiedAt == default)
             throw new ArgumentException("Notice timestamp is required.", nameof(notifiedAt));
-        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal) ||
-            report.ContractVersion != CiTestResultReport.CurrentContractVersion)
-            throw new InvalidDataException("Only the canonical ciai.test-results.v1 report can be published to FSM_Execution.");
+        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal))
+            throw new InvalidDataException("Only the canonical ciai.test-results report can be published to FSM_Execution.");
 
         var reportBytes = report.ToCanonicalUtf8Bytes();
         var reportDigest = SHA256.HashData(reportBytes);
