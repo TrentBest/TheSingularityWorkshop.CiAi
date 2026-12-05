@@ -1,9 +1,11 @@
+using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using TheSingularityWorkshop.CiAi;
 
-if (args.Length != 1 || args[0] is not ("--check-manifest" or "--check-progress"))
+if (args.Length != 1 || args[0] is not ("--check-manifest" or "--check-progress" or "--check-onboarding"))
 {
-    Console.Error.WriteLine("Usage: dotnet run --project tools/CiAi.Repository -- --check-manifest|--check-progress");
+    Console.Error.WriteLine("Usage: dotnet run --project tools/CiAi.Repository -- --check-manifest|--check-progress|--check-onboarding");
     return 2;
 }
 
@@ -11,7 +13,9 @@ try
 {
     if (args[0] == "--check-manifest")
         return CheckManifest();
-    return CheckProgress();
+    if (args[0] == "--check-progress")
+        return CheckProgress();
+    return CheckOnboarding();
 }
 catch (Exception exception) when (exception is IOException or JsonException or ArgumentException or InvalidOperationException or FormatException)
 {
@@ -133,6 +137,69 @@ int CheckProgress()
         Console.WriteLine("Weighted readiness: unavailable — at least one workstream is unassessed or not reviewed.");
     Console.WriteLine("Evidence references are review pointers, not automatic verification or release authorization.");
     return 0;
+}
+
+int CheckOnboarding()
+{
+    var repository = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") ?? string.Empty;
+    var requestedSha = Environment.GetEnvironmentVariable("GITHUB_SHA") ?? string.Empty;
+    var resolvedSha = ReadGitSha();
+    var path = Path.Combine(Directory.GetCurrentDirectory(), AgentOnboardingValidator.RequiredPath);
+
+    var readStatus = AgentOnboardingReadStatus.Available;
+    string? content = null;
+    if (!File.Exists(path))
+    {
+        readStatus = AgentOnboardingReadStatus.Missing;
+    }
+    else
+    {
+        try
+        {
+            content = File.ReadAllText(path, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true));
+        }
+        catch (Exception exception) when (exception is IOException or DecoderFallbackException)
+        {
+            readStatus = AgentOnboardingReadStatus.Unreadable;
+        }
+    }
+
+    var observation = new AgentOnboardingSourceObservation(
+        repository,
+        requestedSha,
+        resolvedSha,
+        AgentOnboardingValidator.RequiredPath,
+        readStatus,
+        content);
+    var result = AgentOnboardingValidator.Evaluate(observation);
+    if (!result.IsEligible)
+    {
+        Console.Error.WriteLine($"NOT ELIGIBLE: {result.FailureCode}: {result.Reason}");
+        return 1;
+    }
+
+    Console.WriteLine($"PASS: {result.Repository} AgentOnboarding v1 is eligible at exact SHA {result.RequestedCommitSha}.");
+    Console.WriteLine($"Content SHA-256: {result.ContentSha256}");
+    Console.WriteLine("This result is necessary but not sufficient for autonomous work.");
+    return 0;
+}
+
+static string ReadGitSha()
+{
+    var startInfo = new ProcessStartInfo("git", "rev-parse HEAD")
+    {
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        UseShellExecute = false
+    };
+    using var process = Process.Start(startInfo) ??
+        throw new InvalidOperationException("Unable to start git to resolve the checked-out commit SHA.");
+    var output = process.StandardOutput.ReadToEnd().Trim();
+    var error = process.StandardError.ReadToEnd();
+    process.WaitForExit();
+    if (process.ExitCode != 0)
+        throw new InvalidOperationException($"git rev-parse HEAD failed: {error}");
+    return output;
 }
 
 static string RequiredString(JsonElement parent, string name)
