@@ -6,12 +6,12 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
 {
     public static async Task<int> RunAsync()
     {
-        var root = Path.Combine(Path.GetTempPath(), "ciai-v1-execution-notices-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "ciai-unnumbered-execution-notices-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
             var delivery = CreateDelivery();
-            var identity = new CiAiArtifactDeliveryIdentity("request-v1-42", "operation-v1-42", "dispatch-v1-42");
+            var identity = new CiAiArtifactDeliveryIdentity("request-unnumbered-42", "operation-unnumbered-42", "dispatch-unnumbered-42");
             const string recipient = "fsm-execution-host";
             var notifiedAt = delivery.Packet.ObservedAt.AddMinutes(2);
             var publisher = new FakePublisher((value, dispatch, bytes) =>
@@ -21,10 +21,10 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
 
             var first = await enqueuer.PublishAndEnqueueAsync(delivery, identity, recipient, notifiedAt);
             Assert(first == ExecutionArtifactNoticeEnqueueOutcome.Enqueued,
-                "v1 workflow evidence was not durably enqueued");
+                "unnumbered workflow evidence was not durably enqueued");
             var canonical = Encoding.UTF8.GetBytes(delivery.Payload);
             Assert(publisher.PublishedBytes is not null && publisher.PublishedBytes.SequenceEqual(canonical),
-                "publisher did not receive the exact compact v1 payload bytes");
+                "publisher did not receive the exact compact unnumbered payload bytes");
             var notice = outbox.ReadPending().Single().Notice;
             Assert(notice.NoticeId == CiWorkflowEvidenceExecutionNoticeEnqueuer.CreateStableNoticeId(identity, delivery) &&
                 notice.Manifest.RequestId == identity.RequestId &&
@@ -49,7 +49,7 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
             await ThrowsAsync<InvalidDataException>(() => badEnqueuer.PublishAndEnqueueAsync(
                 delivery, identity, recipient, "notice-bad-digest", notifiedAt));
             Assert(badOutbox.ReadPending().Count == 0,
-                "invalid v1 payload digest was persisted as a deliverable notice");
+                "invalid unnumbered payload digest was persisted as a deliverable notice");
 
             var wrongRevisionOutbox = new FileExecutionArtifactReadyNoticeOutbox(Path.Combine(root, "wrong-revision.jsonl"));
             var wrongRevisionPublisher = new FakePublisher((value, dispatch, bytes) =>
@@ -60,7 +60,7 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
             Assert(wrongRevisionOutbox.ReadPending().Count == 0,
                 "manifest for another workflow definition was persisted");
 
-            Console.WriteLine("PASS: 8 dispatch-bound v1 workflow-evidence handoff checks.");
+            Console.WriteLine("PASS: 8 dispatch-bound unnumbered workflow-evidence handoff checks.");
             return 8;
         }
         finally
@@ -118,9 +118,9 @@ internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
             Array.AsReadOnly(new[] { job }), true, true);
         var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(
             observed, provenance, workflowDefinitionTrusted: true);
-        var v1 = packet.WithRequiredChecks(
+        var unnumbered = packet.WithRequiredChecks(
             new[] { new CiWorkflowRequiredCheckBinding("required-contract", "required contract job") });
-        return new CiWorkflowEvidenceDelivery("run-42-attempt-1", v1);
+        return new CiWorkflowEvidenceDelivery("run-42-attempt-1", unnumbered);
     }
 
     private static ArtifactManifest CreateManifest(
