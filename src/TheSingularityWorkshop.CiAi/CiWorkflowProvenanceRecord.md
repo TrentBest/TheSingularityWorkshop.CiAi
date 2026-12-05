@@ -3,11 +3,11 @@
 
 # CiWorkflowProvenanceRecord
 
-**Contract:** `ciai.workflow-provenance.v1`
+**Contract:** `ciai.workflow-provenance`
 
 ## Purpose
 
-The provenance record captures GitHub's workflow-definition, event, pull-request, and checkout identities for one exact run attempt. It is a separate object from `ciai.workflow-evidence.v1` so the source of workflow authority cannot be confused with the code-under-test identity.
+The provenance record captures GitHub's workflow-definition, event, pull-request, and checkout identities for one exact run attempt. It is a separate object from `ciai.workflow-evidence` so the source of workflow authority cannot be confused with the code-under-test identity.
 
 ## Required identity
 
