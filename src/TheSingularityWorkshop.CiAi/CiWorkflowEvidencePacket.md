@@ -3,11 +3,11 @@
 
 # CiWorkflowEvidencePacket
 
-**Contract:** `ciai.workflow-evidence.v1`
+**Contract:** `ciai.workflow-evidence`
 
 ## Purpose
 
-`CiWorkflowEvidencePacket` is the single canonical `ciai.workflow-evidence.v1` envelope for one exact GitHub Actions workflow run attempt. It binds provider-observed run/job facts to a separately validated `ciai.workflow-provenance.v1` record and can carry host-registered required-check observations in the same envelope. It is not a release authorization and it does not turn an LLM proposal into permission to write to a repository.
+`CiWorkflowEvidencePacket` is the single canonical `ciai.workflow-evidence` envelope for one exact GitHub Actions workflow run attempt. It binds provider-observed run/job facts to a separately validated `ciai.workflow-provenance` record and can carry host-registered required-check observations in the same envelope. It is not a release authorization and it does not turn an LLM proposal into permission to write to a repository.
 
 ## Identity boundaries
 
@@ -27,7 +27,7 @@ A packet is successful only when discovery and job collection are complete, the 
 
 ## Host-registered required checks
 
-The same v1 envelope may include a `requiredChecks` array. Before dispatch,
+The same unnumbered envelope may include a `requiredChecks` array. Before dispatch,
 the trusted host registers stable check keys and exact provider job names.
 `WithRequiredChecks` matches those bindings against the observed run attempt:
 
@@ -42,11 +42,9 @@ The parser recomputes observations from the provider job list and rejects a
 changed binding set or altered observation. A packet cannot define its own
 trusted required-check set.
 
-Legacy pre-release v1 packets without `requiredChecks` remain readable. New
-dispatch-bound publication uses the same v1 envelope with required checks
-included; there is no nested v1 packet or second evidence schema.
+The same envelope carries `requiredChecks` when the receiving host registers them; there is no nested packet or parallel evidence schema.
 
-Schema: [ciai.workflow-evidence.v1.schema.json](../../schemas/ciai.workflow-evidence.v1.schema.json).
+Schema: [ciai.workflow-evidence.schema.json](../../schemas/ciai.workflow-evidence.schema.json).
 
 ## Durable reload
 
