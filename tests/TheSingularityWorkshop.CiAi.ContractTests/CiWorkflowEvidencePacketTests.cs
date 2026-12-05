@@ -64,6 +64,46 @@ internal static class CiWorkflowEvidencePacketTests
                 EventSha, new[] { ProviderHeadSha, "dddddddddddddddddddddddddddddddddddddddd" }));
         Assert(factoryPacket.IsSuccessful && factoryPacket.Provenance.WorkflowSha == WorkflowSha,
             "v1 collection factory did not preserve the independently observed workflow ref");
+
+        // A uniquely selected exact run remains complete even when the optional same-SHA
+        // inventory is truncated and contains an unrelated in-progress observer run.
+        var observerSnapshot = new CiRunSnapshot(
+            "TrentBest/CiAi", 99, "CiAi exact-commit observer", ProviderHeadSha,
+            CiRunStatus.InProgress, CiRunConclusion.None,
+            new Uri("https://github.com/TrentBest/CiAi/actions/runs/99"),
+            DateTimeOffset.Parse("2026-10-31T01:01:30Z"));
+        var observerObservation = runCollection.Runs[0] with
+        {
+            Run = observerSnapshot,
+            RunAttempt = 1,
+            WorkflowPath = ".github/workflows/ciai-evidence.yml",
+            Event = "push",
+            PullRequestNumbers = Array.Empty<int>(),
+            WorkflowRef = "refs/heads/development",
+            PullRequestIdentities = Array.Empty<CiProviderPullRequestObservation>()
+        };
+        var partialInventory = runCollection with
+        {
+            Runs = new[] { runCollection.Runs[0], observerObservation },
+            TotalCount = 3,
+            IsTruncated = true
+        };
+        var exactRunPacket = CiWorkflowEvidencePacket.FromCollections(
+            partialInventory, jobCollection, 42, 2,
+            DateTimeOffset.Parse("2026-10-31T01:02:00Z"),
+            provenance, trustDecision,
+            pullRequestIdentity: new CiPullRequestProviderIdentity(
+                17, "feature/fix", ProviderHeadSha,
+                "development", "dddddddddddddddddddddddddddddddddddddddd",
+                EventSha, new[] { ProviderHeadSha, "dddddddddddddddddddddddddddddddddddddddd" }));
+        Assert(exactRunPacket.ObservedRun.DiscoveryComplete && exactRunPacket.IsSuccessful,
+            "an unrelated in-progress observer and truncated optional inventory must not invalidate exact source-run evidence");
+
+        var exactRunObservation = CiWorkflowRunEvidenceObservation.FromCollections(
+            partialInventory, jobCollection, 42, 2,
+            DateTimeOffset.Parse("2026-10-31T01:02:00Z"));
+        Assert(exactRunObservation.DiscoveryComplete && exactRunObservation.IsSuccessful,
+            "raw exact-run observation must remain complete when unrelated optional inventory is incomplete");
         var requiredCheckBindings = new[]
         {
             new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test")
