@@ -114,6 +114,7 @@ ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritativ
 - [Inter-repository model](docs/INTER_REPOSITORY_MODEL.md) — request/result workflow and integration gaps.
 - [ADP cross-repository model](docs/ADP_CROSS_REPOSITORY_MODEL.md) — directed producer/consumer/Experience relationships, causal feedback, exact artifact provenance, and the raWWar ↔ SURPS acceptance graph.
 - [AgentOnboarding admission v1](docs/AGENT_ONBOARDING_ADMISSION_V1.md) — exact-commit onboarding validation, deterministic outcomes, and the host-enforcement boundary.
+- [Reusable repository contract workflow](.github/workflows/ciai-contracts.yml) — exact-checkout validation of canonical manifest, weighted progress, and root-level AgentOnboarding admission.
 - [Release readiness](docs/RELEASE_READINESS.md) — package and authorization boundaries.
 - [FSM_COS coordination notes](FSM_COSLLM.md) — read-only evidence pilot and cross-repository contract.
 
