@@ -31,13 +31,13 @@ public sealed record CiWorkflowEvidencePacket
     }
 
     /// <summary>
-    /// Creates v1 only from exact-run provenance already parsed by the trusted artifact retriever.
+    /// Creates the unnumbered packet only from exact-run provenance already parsed by the trusted artifact retriever.
     /// The host must set workflowDefinitionTrusted only after independently matching WorkflowRef
     /// and WorkflowSha against its protected control-plane policy. This flag is not a substitute
     /// for that host-side verification.
     /// </summary>
     /// <summary>
-    /// Builds v1 from the exact collected run/job attempt and a separately validated provenance
+    /// Builds the unnumbered packet from the exact collected run/job attempt and a separately validated provenance
     /// artifact. The caller must obtain provenance through the trusted provider artifact boundary
     /// and apply protected workflow-definition policy before setting the trust argument.
     /// </summary>
@@ -259,7 +259,7 @@ public sealed record CiWorkflowEvidencePacket
                 throw new InvalidDataException("Candidate checkout evidence does not match the independently recorded checkout ref and SHA.");
 
             // The internal job observation is used only to corroborate the named resolution and
-            // verification steps. The actual ref/SHA comes exclusively from the v1 provenance artifact.
+            // verification steps. The actual ref/SHA comes exclusively from the unnumbered provenance artifact.
             checkoutVerified = observedRun.CandidateCheckoutVerified;
         }
         else
@@ -400,7 +400,7 @@ public sealed record CiWorkflowEvidencePacket
     }
 
     /// <summary>
-    /// Reloads v1 evidence after revalidating the embedded provenance payload. The caller must
+    /// Reloads unnumbered evidence after revalidating the embedded provenance payload. The caller must
     /// independently re-check protected workflow-definition policy and supply that result;
     /// the trust decision is deliberately not serialized as self-authenticating evidence.
     /// </summary>
@@ -438,7 +438,7 @@ public sealed record CiWorkflowEvidencePacket
 
         var observedRun = JsonSerializer.Deserialize<CiWorkflowRunEvidenceObservation>(
             observedRunElement.GetRawText(), ObservationJsonOptions)
-            ?? throw new InvalidDataException("Evidence packet v1 observed-run data produced no observation.");
+            ?? throw new InvalidDataException("Evidence packet observed-run data produced no observation.");
         var provenanceBytes = JsonSerializer.SerializeToUtf8Bytes(provenanceElement);
         var provenance = CiWorkflowProvenanceRecord.ParseAndValidate(
             provenanceBytes,
@@ -455,10 +455,10 @@ public sealed record CiWorkflowEvidencePacket
         if (root.TryGetProperty("requiredChecks", out var requiredChecksElement))
         {
             if (requiredChecksElement.ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException("Evidence packet v1 required-check list must be an array.");
+                throw new InvalidDataException("Evidence packet required-check list must be an array.");
             var checks = JsonSerializer.Deserialize<CiWorkflowRequiredCheckObservation[]>(
                 requiredChecksElement.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web))
-                ?? throw new InvalidDataException("Evidence packet v1 required-check list is invalid.");
+                ?? throw new InvalidDataException("Evidence packet required-check list is invalid.");
             if (expectedRequiredChecks is not null && checks.Length == 0)
                 throw new InvalidDataException("Evidence packet is missing host-registered required-check observations.");
             if (checks.Length > 0)
@@ -602,7 +602,7 @@ public sealed record CiWorkflowEvidencePacket
             foreach (var property in element.EnumerateObject())
             {
                 if (!names.Add(property.Name))
-                    throw new InvalidDataException($"Evidence packet v1 contains duplicate property '{property.Name}'.");
+                    throw new InvalidDataException($"Evidence packet contains duplicate property '{property.Name}'.");
                 ValidateNoDuplicateProperties(property.Value);
             }
         }
@@ -617,7 +617,7 @@ public sealed record CiWorkflowEvidencePacket
     {
         foreach (var reason in ObservedRun.BlockingReasons)
         {
-            // the observation's candidate checkout bit is not authoritative for v1; replace it with
+            // the observation's candidate checkout bit is not authoritative for the unnumbered packet; replace it with
             // the independently checked provenance result below.
             if (!string.Equals(reason, "candidate.checkout-unverified", StringComparison.Ordinal))
                 yield return reason;
