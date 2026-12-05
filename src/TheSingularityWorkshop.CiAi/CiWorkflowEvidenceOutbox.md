@@ -5,7 +5,7 @@
 
 ## Purpose
 
-CiAi has one canonical workflow-evidence outbox and one matching receipt ledger for the `ciai.workflow-evidence.v1` delivery family. The outbox persists exact packet bytes before transport; the ledger records receiver acknowledgements against the same delivery identity.
+CiAi has one canonical workflow-evidence outbox and one matching receipt ledger for the `ciai.workflow-evidence` delivery family. The outbox persists exact packet bytes before transport; the ledger records receiver acknowledgements against the same delivery identity.
 
 The FSM_Execution artifact-ready notice outbox is a separate transport queue for the outer metadata-only notice. It does not create a second workflow-evidence packet schema or a parallel v2/v3 evidence ledger.
 
@@ -14,7 +14,7 @@ The FSM_Execution artifact-ready notice outbox is a separate transport queue for
 A delivery stores:
 
 - Stable delivery ID
-- Canonical v1 packet
+- Canonical unnumbered packet
 - Exact compact packet payload
 - SHA-256 payload digest
 - Structured SHA-256 idempotency key
