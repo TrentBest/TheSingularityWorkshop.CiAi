@@ -8,12 +8,12 @@ A successful build is evidence that a candidate may be eligible for a destinatio
 
 | Destination policy | Approval | Result after complete, current, unambiguous successful evidence |
 |---|---|---|
-| Automatic Pages | Required | Awaiting approval; host must enforce the decision |
+| Automatic Pages | None | Publish automatically after complete, current, unambiguous successful evidence |
 | Automatic protected destination | Required | Awaiting approval |
 | Manual destination | None | Awaiting manual action |
 | Disabled destination | None | Disabled |
 
-The current implementation is a pure policy evaluator. It does not invoke GitHub APIs, write workflows, access credentials, deploy, or grant host permissions. A host adapter must enforce the decision at the point of publication.
+The current implementation is a pure policy evaluator. It does not invoke GitHub APIs, write workflows, access credentials, deploy, or grant host permissions. The host adapter must honor the selected destination policy and still prove exact artifact/run/deployment identity; it must not invent a human gate for a destination configured for automatic publication.
 
 ## Evidence required for eligibility
 
@@ -89,7 +89,7 @@ The first deterministic Pages declaration now exists in `CiPagesPublicationPlan`
 3. package the exact validated site artifact;
 4. deploy that artifact to Pages.
 
-The expansion is deterministic, provider-neutral, and side-effect free. It rejects absolute/traversal/platform-dependent source paths, unsupported source branches, malformed identifiers, and invalid repository identities. The resulting destination policy is automatic only in the sense that no separate manual dispatch is needed after eligibility; it explicitly requires host approval. The policy evaluator returns `AwaitingApproval` after complete, current, unambiguous successful evidence. This is a policy result, not proof that GitHub environment protection is configured or that approval was obtained. The existing evidence evaluator still blocks failed, incomplete, stale, or ambiguous attempts.
+The expansion is deterministic, provider-neutral, and side-effect free. It rejects absolute/traversal/platform-dependent source paths, unsupported source branches, malformed identifiers, and invalid repository identities. The resulting Pages destination policy is automatic with no additional human-approval gate. The policy evaluator returns `PublishAutomatically` only after complete, current, unambiguous successful evidence for the exact attempt; failed, incomplete, stale, or ambiguous evidence remains blocked. This is an eligibility result, not proof that the provider accepted a deployment or that a deployment identity and URL were recorded. The existing evidence evaluator still blocks failed, incomplete, stale, or ambiguous attempts.
 
 This slice now includes `CiPagesWorkflowGenerator`, a pure deterministic generator for a GitHub Pages workflow. It requires full 40-character action commit SHAs for checkout, Pages configuration, artifact upload, and deployment; it emits read-only contents permissions, the Pages deployment permissions, an explicit `github-pages` environment, a site-entry-point check, and non-cancelling per-repository deployment concurrency. `CiPipelineBuilder.WithPages(...)` composes the validated Pages plan into the immutable pipeline definition. The generator emits workflow text only: it does not write into a repository, overwrite user-authored workflows, invoke Actions, upload or retain artifacts, or deploy Pages. The GitHub host adapter, workflow diff/validation and installation boundary, provider evidence collection, durable last-good retention, and Blazer shell remain outstanding. Generator and composition contract tests are registered in the executable test runner; the exact-source Contract Verification run passed 123/123 tests on `711ccd529d75bda0b7e586e5448d8499aa52ab75`.
 
