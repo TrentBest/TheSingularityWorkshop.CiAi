@@ -6,29 +6,28 @@ internal static class CiWorkflowEvidenceReceiptLedgerTests
 {
     public static int Run()
     {
-        var root = Path.Combine(Path.GetTempPath(), "ciai-v1-receipts-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "ciai-unnumbered-receipts-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
             var packet = CreatePacket().WithRequiredChecks(
                 new[] { new CiWorkflowRequiredCheckBinding("required-contract", "required contract job") });
-            var delivery = new CiWorkflowEvidenceDelivery("v1-delivery-1", packet);
+            var delivery = new CiWorkflowEvidenceDelivery("unnumbered-delivery-1", packet);
             ICiWorkflowEvidenceDelivery sharedDelivery = delivery;
             var ledger = new FileCiWorkflowEvidenceReceiptLedger(Path.Combine(root, "receipts.jsonl"));
-            var receipt = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-v1-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+            var receipt = new CiWorkflowEvidenceRemoteReceipt("remote-unnumbered-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-11-01T02:00:00Z"));
 
             Assert(ledger.Record(receipt, sharedDelivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
-                "v1 acceptance receipt was not recorded through the shared delivery contract");
+                "unnumbered acceptance receipt was not recorded through the shared delivery contract");
             Assert(ledger.Record(receipt, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Duplicate,
-                "v1 acceptance receipt retry was not idempotent");
+                "unnumbered acceptance receipt retry was not idempotent");
             Assert(ledger.ReadAcknowledgedDeliveryIds().Contains(delivery.DeliveryId),
-                "v1 acceptance did not acknowledge the exact delivery");
+                "unnumbered acceptance did not acknowledge the exact delivery");
             Assert(ledger.ReadReceipts().Single().PayloadSha256 == delivery.PayloadSha256,
-                "v1 receipt reload lost the exact payload digest");
-            Console.WriteLine("PASS: 4 shared v1 workflow evidence receipt checks.");
+                "unnumbered receipt reload lost the exact payload digest");
+            Console.WriteLine("PASS: 4 shared unnumbered workflow evidence receipt checks.");
             return 4;
         }
         finally
