@@ -112,7 +112,7 @@ internal static class CiWorkflowEvidencePacketTests
         Assert(boundPacket.Schema == CiWorkflowEvidencePacket.CurrentSchema &&
             boundPacket.EvidenceComplete && boundPacket.IsSuccessful &&
             boundPacket.RequiredChecks.Single().State == "observed",
-            "canonical v1 did not bind the registered required check to exact provider-observed job evidence");
+            "canonical unnumbered did not bind the registered required check to exact provider-observed job evidence");
 
         var boundJson = boundPacket.ToJson(indented: false);
         var boundReloaded = CiWorkflowEvidencePacket.FromJson(
@@ -120,27 +120,27 @@ internal static class CiWorkflowEvidencePacketTests
             workflowDefinitionTrusted: false, expectedRequiredChecks: requiredCheckBindings);
         Assert(boundReloaded.RequiredChecks.SequenceEqual(boundPacket.RequiredChecks) &&
             !boundReloaded.WorkflowDefinitionTrusted && !boundReloaded.IsSuccessful,
-            "v1 durable round-trip restored workflow trust or changed required-check observations");
+            "unnumbered durable round-trip restored workflow trust or changed required-check observations");
 
         var missingRequiredCheck = factoryPacket.WithRequiredChecks(
             new[] { new CiWorkflowRequiredCheckBinding("required-build", "required-build") });
         Assert(!missingRequiredCheck.EvidenceComplete && !missingRequiredCheck.IsSuccessful &&
             missingRequiredCheck.RequiredChecks.Single().State == "missing",
-            "v1 missing required-check evidence did not fail closed");
+            "unnumbered missing required-check evidence did not fail closed");
 
-        var outboxDirectory = Path.Combine(Path.GetTempPath(), "ciai-v1-outbox-" + Guid.NewGuid().ToString("N"));
+        var outboxDirectory = Path.Combine(Path.GetTempPath(), "ciai-unnumbered-outbox-" + Guid.NewGuid().ToString("N"));
         try
         {
             var outbox = new FileCiWorkflowEvidenceOutbox(Path.Combine(outboxDirectory, "evidence.jsonl"));
             var delivery = new CiWorkflowEvidenceDelivery("run-42-attempt-2", boundPacket);
             Assert(outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Enqueued &&
                 outbox.Enqueue(delivery) == CiWorkflowEvidenceEnqueueOutcome.Duplicate,
-                "v1 outbox did not durably deduplicate the exact delivery");
+                "unnumbered outbox did not durably deduplicate the exact delivery");
             var pending = outbox.ReadPending(requiredCheckBindings);
             Assert(pending.Count == 1 && !pending[0].Packet.WorkflowDefinitionTrusted &&
                 outbox.ReadPending(requiredCheckBindings,
                     new HashSet<string>(StringComparer.Ordinal) { delivery.DeliveryId }).Count == 0,
-                "v1 outbox reload restored trust or ignored the acknowledged-delivery filter");
+                "unnumbered outbox reload restored trust or ignored the acknowledged-delivery filter");
             Throws<InvalidDataException>(() => outbox.ReadPending(
                 new[] { new CiWorkflowRequiredCheckBinding("changed-policy", "different required job") }));
         }
@@ -243,7 +243,7 @@ internal static class CiWorkflowEvidencePacketTests
         Assert(!mismatchedCheckoutPacket.CheckoutVerified && !mismatchedCheckoutPacket.IsSuccessful,
             "mismatched PR checkout SHA was not retained as non-actionable evidence");
 
-        Console.WriteLine("PASS: 12 CI workflow evidence packet v1 contract checks.");
+        Console.WriteLine("PASS: 12 CI workflow evidence packet unnumbered contract checks.");
         return 16;
     }
 
