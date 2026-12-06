@@ -6,12 +6,6 @@ on:
   pull_request:
     branches: [development]
   workflow_dispatch:
-    inputs:
-      deploy:
-        description: "Explicitly authorize publication of this Pages artifact"
-        required: true
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -45,7 +39,9 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
+    # PRs validate the artifact but never publish it. Pushes and explicit
+    # dispatches on the configured development source branch publish automatically.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/development'
     needs: build
     permissions:
       pages: write
