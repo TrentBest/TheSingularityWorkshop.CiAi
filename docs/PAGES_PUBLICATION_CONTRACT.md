@@ -71,7 +71,7 @@ CiAi coordinates contracts and evidence across specialized builders, validators,
 | Destination-specific automatic / manual / disabled policy | Implemented as a pure contract and evaluator |
 | Approval-required destination mode | Implemented as a pure contract and evaluator |
 | Fail-closed exact-attempt eligibility inputs | Implemented as a pure evaluator; provider binding remains future work |
-| Deterministic Pages plan expansion and pipeline composition | Automatic Pages policy restored to destination-directed `None`; correction awaiting Contract Verification |
+| Deterministic Pages plan expansion and pipeline composition | Automatic Pages policy (`Automatic + None`) verified by Contract Verification #1701 and Exact Commit Evidence #343 on `07aa9bfe0de3fd5d07f1c724f07abe9824b68113` |
 | Deterministic Actions workflow text generation with full-SHA action pins | Implemented; host-side validation and installation not yet implemented |
 | GitHub Actions Pages host adapter and deployment evidence | Not implemented |
 | Durable immutable last-good content retention | Not implemented |
