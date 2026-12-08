@@ -114,11 +114,11 @@ The build/output declaration and split-job generator have contract coverage. Con
 - Manual dispatch is explicitly rejected unless its selected ref is the declared source branch, so a manual run cannot silently deploy an unrelated branch.
 
 
-## CiAi repository workflow: current mechanics versus destination policy
+## CiAi repository-specific publication control
 
-The generic destination policy above is the intended contract: this repository's Pages destination is `Automatic + None`. A complete, current, unambiguous successful build is eligible for automatic publication; failed, cancelled, stale, incomplete, or ambiguous evidence is not. A human-approval requirement must come from a destination that explicitly declares one, not from a universal CiAi gate.
+The reusable destination-policy contract above supports `Automatic + None` for GitHub Pages. Complete, current, unambiguous successful evidence makes an artifact eligible for automatic publication; failed, cancelled, stale, incomplete, or ambiguous evidence does not. Approval requirements are destination-specific and must not become a universal CiAi gate.
 
-The checked-in repository-local workflow has not yet been reconciled with that target policy. Its current source still behaves as follows:
+CiAi's **own public Pages site intentionally retains a narrower owner-controlled workflow boundary**. The owner explicitly reaffirmed this requirement during the human-interaction Pages review: this repository's workflow must build on push/PR but publish only on an explicit `workflow_dispatch` from `development` with `deploy=true`. The checked-in workflow implements that local rule:
 
 - Pushes to `development` and pull requests targeting `development` build and validate the static site artifact only.
 - A manual `workflow_dispatch` must explicitly set the boolean input `deploy=true`.
@@ -126,7 +126,7 @@ The checked-in repository-local workflow has not yet been reconciled with that t
 - The deployment job is the only job with Pages write and OIDC permissions. The build job receives neither.
 - The workflow checks its explicit-false default and deployment guard during site assembly.
 
-This is the **observed implementation**, not the destination-policy contract and not evidence that the automatic host adapter is installed. Keep the discrepancy visible: do not describe the local workflow as automatic, and do not describe its manual dispatch guard as a requirement of the generic publication policy. The workflow must not be changed to auto-publish or invoked for deployment without the separately required owner authorization. Reconcile the workflow only after the publication-host design, exact-artifact evidence, failure-preservation behavior, and authorization boundary are reviewed together.
+These are two intentionally distinct layers, not a policy-model defect: the reusable Pages capability expresses destination eligibility; the repository's self-publication workflow adds a local owner-authorization boundary. Do not generalize that local manual gate to other repositories or mutate this workflow to auto-publish. A deployment still requires the owner's explicit action. The reusable deployment workflow remains a narrow provider adapter; it does not grant permission to merge, release, publish packages, modify credentials, or delete branches.
 
 The current front door is a static, synthetic demonstration of CiAi's evidence-observation and fail-closed policy concepts. It is not connected to live GitHub telemetry, an LLM, a remote session service, or a production ADP host. The open human-interaction prototype PR is likewise explicitly synthetic and remains separate until its contracts and browser/accessibility validation are accepted.
 
