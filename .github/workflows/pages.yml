@@ -44,7 +44,7 @@ jobs:
           grep -F "github.ref == 'refs/heads/development'" .github/workflows/pages.yml
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@7b1f4a764ac5ed86f2b6aed7e0febac5b3c0c03e # pinned commit SHA
+        uses: actions/upload-pages-artifact@5f327015a708106f6f1b7c9a633901af30fe80cb # pinned commit SHA
         with:
           path: _site
 
