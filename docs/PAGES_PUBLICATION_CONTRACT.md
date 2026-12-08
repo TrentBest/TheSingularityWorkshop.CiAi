@@ -127,3 +127,8 @@ The generic destination policy above describes what a destination *may* permit a
 This is an intentional repository-level override of the generic automatic Pages plan. A successful build is not publication approval. The public experience is replaced only after a deliberate owner dispatch. The reusable deployment workflow remains a narrow provider adapter; it does not grant permission to merge, release, publish packages, modify credentials, or delete branches.
 
 The current front door is a static, synthetic demonstration of CiAi's evidence-observation and fail-closed policy concepts. It is not connected to live GitHub telemetry, an LLM, a remote session service, or a production ADP host. The open human-interaction prototype PR is likewise explicitly synthetic and remains separate until its contracts and browser/accessibility validation are accepted.
+
+
+### 2026-12-07 workflow hardening
+
+The first exact-head run of the explicit deployment gate failed before job steps because GitHub could not resolve the existing `actions/upload-pages-artifact` SHA. The workflow now pins the verified upstream commit `5f327015a708106f6f1b7c9a633901af30fe80cb`. The replacement commit has fresh Contract Verification, Exact Commit Evidence, Pages, and Sith runs queued/in progress; do not mark the fix validated until those exact-head runs finish successfully. The separate reusable `actions/deploy-pages` pin was resolved against its upstream repository and is valid.
