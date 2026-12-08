@@ -9,6 +9,26 @@ internal static class CiRequiredWorkflowEvidenceEvaluatorTests
         const string observer = ".github/workflows/observe.yml";
 
         var pass = new CiRequiredWorkflowRunEvidence(build, 10, 1, CiRunStatus.Completed, CiRunConclusion.Success, true);
+        var exactSelector = build + "#10#1";
+        var exactResults = CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { exactSelector }, new[] { pass });
+        Assert(CiRequiredWorkflowEvidenceEvaluator.IsDiscoverySufficient(false, new[] { exactSelector }),
+            "an exact run/attempt selector must have sufficient discovery without optional inventory");
+        Assert(!CiRequiredWorkflowEvidenceEvaluator.IsDiscoverySufficient(false, new[] { build }),
+            "path-only selectors must not claim sufficient discovery from incomplete inventory");
+        Assert(CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { exactSelector }, exactResults),
+            "exact run/attempt evidence must pass independently of incomplete optional same-SHA inventory");
+        Assert(!CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { build },
+            CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { build }, new[] { pass })),
+            "path-only policy must still require complete inventory to rule out missing or duplicate runs");
+        var exactFailure = new CiRequiredWorkflowRunEvidence(
+            build, 10, 1, CiRunStatus.Completed, CiRunConclusion.Failure, true);
+        var failedExactResults = CiRequiredWorkflowEvidenceEvaluator.Evaluate(
+            new[] { exactSelector }, new[] { exactFailure });
+        Assert(CiRequiredWorkflowEvidenceEvaluator.IsDiscoverySufficient(false, new[] { exactSelector }),
+            "an exact failed run is still fully discovered even though it does not pass policy");
+        Assert(!CiRequiredWorkflowEvidenceEvaluator.IsPassing(false, new[] { exactSelector }, failedExactResults),
+            "complete discovery must not turn an unsuccessful exact run into a passing policy verdict");
+
         var unrelatedPending = new CiRequiredWorkflowRunEvidence(observer, 11, 1, CiRunStatus.InProgress, CiRunConclusion.None, false);
         var results = CiRequiredWorkflowEvidenceEvaluator.Evaluate(new[] { build }, new[] { pass, unrelatedPending });
         Assert(CiRequiredWorkflowEvidenceEvaluator.IsPassing(true, results),

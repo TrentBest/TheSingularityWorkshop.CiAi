@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace TheSingularityWorkshop.CiAi;
 
-/// <summary>Stable delivery identity for one exact v1 workflow run attempt and checkout.</summary>
+/// <summary>Stable delivery identity for one exact workflow run attempt and checkout.</summary>
 public sealed record CiWorkflowEvidenceDelivery : ICiWorkflowEvidenceDelivery
 {
     public CiWorkflowEvidenceDelivery(string deliveryId, CiWorkflowEvidencePacket packet)
@@ -31,7 +31,9 @@ public sealed record CiWorkflowEvidenceDelivery : ICiWorkflowEvidenceDelivery
             workflowRef = provenance.WorkflowRef,
             workflowSha = provenance.WorkflowSha,
             checkoutRef = provenance.CheckoutRef,
-            checkoutSha = provenance.CheckoutSha
+            checkoutSha = provenance.CheckoutSha,
+            requiredChecks = packet.RequiredChecks.OrderBy(check => check.Key, StringComparer.Ordinal)
+                .Select(check => new { check.Key, check.JobName }).ToArray()
         });
         IdempotencyKey = "sha256:" +
             Convert.ToHexString(SHA256.HashData(identity)).ToLowerInvariant();
@@ -52,8 +54,8 @@ public enum CiWorkflowEvidenceEnqueueOutcome
 }
 
 /// <summary>
-/// The single append-only outbox for canonical v1 evidence packets. Reload verifies bytes and identity but never restores host trust.
-/// Workflow-definition and tested-checkout identities both participate in the v1 idempotency boundary.
+/// The single append-only outbox for canonical unnumbered evidence packets. Reload verifies bytes and identity but never restores host trust.
+/// Workflow-definition and tested-checkout identities both participate in the unnumbered idempotency boundary.
 /// </summary>
 public sealed class FileCiWorkflowEvidenceOutbox
 {
@@ -88,14 +90,32 @@ public sealed class FileCiWorkflowEvidenceOutbox
 
         var record = new OutboxRecord(delivery.DeliveryId, delivery.IdempotencyKey,
             delivery.Packet.ObservedRun.Repository, delivery.Packet.ObservedRun.RunId,
-            delivery.Packet.ObservedRun.RunAttempt, delivery.Payload, delivery.PayloadSha256);
+            delivery.Packet.ObservedRun.RunAttempt,
+            delivery.Packet.RequiredChecks.Select(check =>
+                new CiWorkflowRequiredCheckBinding(check.Key, check.JobName)).ToArray(),
+            delivery.Payload, delivery.PayloadSha256);
         Append(JsonSerializer.Serialize(record));
         return CiWorkflowEvidenceEnqueueOutcome.Enqueued;
     }
 
     /// <summary>Reloads pending packets with host trust deliberately unset; callers must re-evaluate it.</summary>
     public IReadOnlyList<CiWorkflowEvidenceDelivery> ReadPending(
+        IReadOnlySet<string>? acknowledgedDeliveryIds = null) =>
+        ReadPendingCore(expectedRequiredChecks: null, acknowledgedDeliveryIds: acknowledgedDeliveryIds);
+
+    public IReadOnlyList<CiWorkflowEvidenceDelivery> ReadPending(
+        IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
         IReadOnlySet<string>? acknowledgedDeliveryIds = null)
+    {
+        ArgumentNullException.ThrowIfNull(expectedRequiredChecks);
+        var bindings = expectedRequiredChecks.ToArray();
+        ValidateExpectedBindings(bindings);
+        return ReadPendingCore(bindings, acknowledgedDeliveryIds);
+    }
+
+    private IReadOnlyList<CiWorkflowEvidenceDelivery> ReadPendingCore(
+        IReadOnlyList<CiWorkflowRequiredCheckBinding>? expectedRequiredChecks,
+        IReadOnlySet<string>? acknowledgedDeliveryIds)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         using var fileLock = AcquireFileLock();
@@ -104,9 +124,17 @@ public sealed class FileCiWorkflowEvidenceOutbox
                 !acknowledgedDeliveryIds.Contains(record.DeliveryId))
             .Select(record =>
             {
+                var storedBindings = record.RequiredChecks ?? Array.Empty<CiWorkflowRequiredCheckBinding>();
+                if (storedBindings.Length > 0 && expectedRequiredChecks is null)
+                    throw new InvalidDataException("Trusted host required-check bindings are required to reload dispatch-bound evidence.");
+                if (expectedRequiredChecks is not null &&
+                    !storedBindings.OrderBy(x => x.Key, StringComparer.Ordinal)
+                        .SequenceEqual(expectedRequiredChecks.OrderBy(x => x.Key, StringComparer.Ordinal)))
+                    throw new InvalidDataException("Outbox required-check bindings do not match the trusted host registration.");
                 var packet = CiWorkflowEvidencePacket.FromJson(
                     record.Payload, record.Repository, record.RunId, record.RunAttempt,
-                    record.PayloadSha256, workflowDefinitionTrusted: false);
+                    record.PayloadSha256, workflowDefinitionTrusted: false,
+                    expectedRequiredChecks: expectedRequiredChecks);
                 var delivery = new CiWorkflowEvidenceDelivery(record.DeliveryId, packet);
                 if (!string.Equals(delivery.IdempotencyKey, record.IdempotencyKey, StringComparison.Ordinal) ||
                     !string.Equals(delivery.PayloadSha256, record.PayloadSha256, StringComparison.Ordinal))
@@ -114,6 +142,15 @@ public sealed class FileCiWorkflowEvidenceOutbox
                 return delivery;
             }).ToArray();
         return Array.AsReadOnly(pending);
+    }
+
+    private static void ValidateExpectedBindings(IReadOnlyList<CiWorkflowRequiredCheckBinding> bindings)
+    {
+        if (bindings.Count == 0 || bindings.Any(item => item is null ||
+            string.IsNullOrWhiteSpace(item.Key) || string.IsNullOrWhiteSpace(item.JobName)) ||
+            bindings.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count() != bindings.Count ||
+            bindings.Select(item => item.JobName).Distinct(StringComparer.Ordinal).Count() != bindings.Count)
+            throw new ArgumentException("Expected required-check bindings must be non-empty and unique.", nameof(bindings));
     }
 
     private bool SamePayload(OutboxRecord record, CiWorkflowEvidenceDelivery delivery) =>
@@ -183,6 +220,7 @@ public sealed class FileCiWorkflowEvidenceOutbox
         string Repository,
         long RunId,
         int RunAttempt,
+        CiWorkflowRequiredCheckBinding[]? RequiredChecks,
         string Payload,
         string PayloadSha256);
 }

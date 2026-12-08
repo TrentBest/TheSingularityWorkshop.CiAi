@@ -66,7 +66,7 @@ internal static class CiWorkflowProvenanceRecordTests
             Convert.ToHexString(SHA256.HashData(duplicateRunIdentity))));
 
         var wrongSchema = Encoding.UTF8.GetBytes(CreatePullRequestJson()
-            .Replace(CiWorkflowProvenanceRecord.CurrentSchema, "ciai.workflow-provenance.v99", StringComparison.Ordinal));
+            .Replace(CiWorkflowProvenanceRecord.CurrentSchema, "ciai.workflow-provenance.invalid", StringComparison.Ordinal));
         Throws<InvalidDataException>(() => CiWorkflowProvenanceRecord.ParseAndValidate(
             wrongSchema, "TrentBest/CiAi", 42, 2,
             Convert.ToHexString(SHA256.HashData(wrongSchema))));

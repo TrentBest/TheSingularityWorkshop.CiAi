@@ -4,7 +4,7 @@ namespace TheSingularityWorkshop.CiAi;
 /// Host-observed binding between one provider artifact and one exact workflow job.
 /// Construct this only after independently retrieving the provider artifact/job records
 /// and applying the host's explicit artifact-to-job association policy. Do not populate it
-/// from fields in ciai.test-results.v1.
+/// from fields in ciai.test-results.
 /// </summary>
 public sealed record CiTestResultProviderArtifactBinding
 {

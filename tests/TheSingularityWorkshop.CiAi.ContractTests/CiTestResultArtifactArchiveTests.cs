@@ -8,7 +8,7 @@ internal static class CiTestResultArtifactArchiveTests
     public static int Run()
     {
         var trx = Encoding.UTF8.GetBytes("<TestRun />");
-        var provenance = Encoding.UTF8.GetBytes("{\"schema\":\"workshop.test-artifact-provenance.v1\"}");
+        var provenance = Encoding.UTF8.GetBytes("{\"schema\":\"workshop.test-artifact-provenance\"}");
         var archiveBytes = CreateArchive(("minesweeper.trx", trx), ("provenance.json", provenance));
         var providerDigest = "sha256:" + Convert.ToHexString(SHA256.HashData(archiveBytes)).ToLowerInvariant();
 

@@ -2,39 +2,39 @@ using System.Security.Cryptography;
 using System.Text;
 using TheSingularityWorkshop.CiAi;
 
-internal static class CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests
+internal static class CiWorkflowEvidenceExecutionNoticeEnqueuerTests
 {
     public static async Task<int> RunAsync()
     {
-        var root = Path.Combine(Path.GetTempPath(), "ciai-v2-execution-notices-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "ciai-unnumbered-execution-notices-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
             var delivery = CreateDelivery();
-            var identity = new CiAiArtifactDeliveryIdentity("request-v2-42", "operation-v2-42", "dispatch-v2-42");
+            var identity = new CiAiArtifactDeliveryIdentity("request-unnumbered-42", "operation-unnumbered-42", "dispatch-unnumbered-42");
             const string recipient = "fsm-execution-host";
             var notifiedAt = delivery.Packet.ObservedAt.AddMinutes(2);
             var publisher = new FakePublisher((value, dispatch, bytes) =>
                 CreateManifest(value, dispatch, bytes.Span, recipient, null, null));
             var outbox = new FileExecutionArtifactReadyNoticeOutbox(Path.Combine(root, "notices.jsonl"));
-            var enqueuer = new CiWorkflowEvidenceV2ExecutionNoticeEnqueuer(publisher, outbox);
+            var enqueuer = new CiWorkflowEvidenceExecutionNoticeEnqueuer(publisher, outbox);
 
             var first = await enqueuer.PublishAndEnqueueAsync(delivery, identity, recipient, notifiedAt);
             Assert(first == ExecutionArtifactNoticeEnqueueOutcome.Enqueued,
-                "v2 workflow evidence was not durably enqueued");
+                "unnumbered workflow evidence was not durably enqueued");
             var canonical = Encoding.UTF8.GetBytes(delivery.Payload);
             Assert(publisher.PublishedBytes is not null && publisher.PublishedBytes.SequenceEqual(canonical),
-                "publisher did not receive the exact compact v2 payload bytes");
+                "publisher did not receive the exact compact unnumbered payload bytes");
             var notice = outbox.ReadPending().Single().Notice;
-            Assert(notice.NoticeId == CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CreateStableNoticeId(identity, delivery) &&
+            Assert(notice.NoticeId == CiWorkflowEvidenceExecutionNoticeEnqueuer.CreateStableNoticeId(identity, delivery) &&
                 notice.Manifest.RequestId == identity.RequestId &&
                 notice.Manifest.OperationId == identity.OperationId &&
                 notice.Manifest.IdempotencyKey == identity.DeriveIdempotencyKey(
-                    CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.GetCapabilityScope(delivery)) &&
+                    CiWorkflowEvidenceExecutionNoticeEnqueuer.GetCapabilityScope(delivery)) &&
                 notice.Manifest.ProviderRepository == delivery.Packet.Repository &&
                 notice.Manifest.SourceSha == delivery.Packet.CandidateSha &&
                 notice.Manifest.ProviderRunId == delivery.Packet.RunId &&
-                notice.Manifest.ImplementationRevision == delivery.Packet.WorkflowEvidence.Provenance.WorkflowSha,
+                notice.Manifest.ImplementationRevision == delivery.Packet.Provenance.WorkflowSha,
                 "notice did not preserve dispatch, run, candidate, and workflow-definition identity");
 
             var duplicate = await enqueuer.PublishAndEnqueueAsync(
@@ -45,22 +45,22 @@ internal static class CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests
             var badOutbox = new FileExecutionArtifactReadyNoticeOutbox(Path.Combine(root, "bad.jsonl"));
             var badPublisher = new FakePublisher((value, dispatch, bytes) =>
                 CreateManifest(value, dispatch, bytes.Span, recipient, new string('0', 64), null));
-            var badEnqueuer = new CiWorkflowEvidenceV2ExecutionNoticeEnqueuer(badPublisher, badOutbox);
+            var badEnqueuer = new CiWorkflowEvidenceExecutionNoticeEnqueuer(badPublisher, badOutbox);
             await ThrowsAsync<InvalidDataException>(() => badEnqueuer.PublishAndEnqueueAsync(
                 delivery, identity, recipient, "notice-bad-digest", notifiedAt));
             Assert(badOutbox.ReadPending().Count == 0,
-                "invalid v2 payload digest was persisted as a deliverable notice");
+                "invalid unnumbered payload digest was persisted as a deliverable notice");
 
             var wrongRevisionOutbox = new FileExecutionArtifactReadyNoticeOutbox(Path.Combine(root, "wrong-revision.jsonl"));
             var wrongRevisionPublisher = new FakePublisher((value, dispatch, bytes) =>
                 CreateManifest(value, dispatch, bytes.Span, recipient, null, new string('f', 40)));
-            var wrongRevisionEnqueuer = new CiWorkflowEvidenceV2ExecutionNoticeEnqueuer(wrongRevisionPublisher, wrongRevisionOutbox);
+            var wrongRevisionEnqueuer = new CiWorkflowEvidenceExecutionNoticeEnqueuer(wrongRevisionPublisher, wrongRevisionOutbox);
             await ThrowsAsync<InvalidDataException>(() => wrongRevisionEnqueuer.PublishAndEnqueueAsync(
                 delivery, identity, recipient, "notice-wrong-revision", notifiedAt));
             Assert(wrongRevisionOutbox.ReadPending().Count == 0,
                 "manifest for another workflow definition was persisted");
 
-            Console.WriteLine("PASS: 8 dispatch-bound v2 workflow-evidence handoff checks.");
+            Console.WriteLine("PASS: 8 dispatch-bound unnumbered workflow-evidence handoff checks.");
             return 8;
         }
         finally
@@ -69,7 +69,7 @@ internal static class CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests
         }
     }
 
-    private static CiWorkflowEvidenceV2Delivery CreateDelivery()
+    private static CiWorkflowEvidenceDelivery CreateDelivery()
     {
         const string eventSha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         const string workflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -118,13 +118,13 @@ internal static class CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests
             Array.AsReadOnly(new[] { job }), true, true);
         var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(
             observed, provenance, workflowDefinitionTrusted: true);
-        var v2 = CiWorkflowEvidencePacketV2.FromPacket(packet,
+        var unnumbered = packet.WithRequiredChecks(
             new[] { new CiWorkflowRequiredCheckBinding("required-contract", "required contract job") });
-        return new CiWorkflowEvidenceV2Delivery("run-42-attempt-1", v2);
+        return new CiWorkflowEvidenceDelivery("run-42-attempt-1", unnumbered);
     }
 
     private static ArtifactManifest CreateManifest(
-        CiWorkflowEvidenceV2Delivery delivery,
+        CiWorkflowEvidenceDelivery delivery,
         CiAiArtifactDeliveryIdentity identity,
         ReadOnlySpan<byte> bytes,
         string recipient,
@@ -134,28 +134,28 @@ internal static class CiWorkflowEvidenceV2ExecutionNoticeEnqueuerTests
         var packet = delivery.Packet;
         return new ArtifactManifest(
             identity.RequestId, identity.OperationId,
-            identity.DeriveIdempotencyKey(CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.GetCapabilityScope(delivery)),
-            packet.Repository, CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityId,
-            CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityVersion,
-            revisionOverride ?? packet.WorkflowEvidence.Provenance.WorkflowSha,
+            identity.DeriveIdempotencyKey(CiWorkflowEvidenceExecutionNoticeEnqueuer.GetCapabilityScope(delivery)),
+            packet.Repository, CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            revisionOverride ?? packet.Provenance.WorkflowSha,
             "ciai-workflow-evidence-42-1", "1", packet.CandidateSha,
             "SHA-256",
             digestOverride ?? Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
-            CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.MediaType, bytes.Length,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType, bytes.Length,
             new Uri("https://artifacts.example.com/ciai/workflow-evidence/evidence.json"),
             packet.ObservedAt.AddSeconds(1), packet.ObservedAt.AddHours(24),
             "ci-diagnostics", recipient, packet.RunId);
     }
 
     private sealed class FakePublisher(
-        Func<CiWorkflowEvidenceV2Delivery, CiAiArtifactDeliveryIdentity, ReadOnlyMemory<byte>, ArtifactManifest> createManifest)
-        : ICiWorkflowEvidenceV2DispatchBoundArtifactPublisher
+        Func<CiWorkflowEvidenceDelivery, CiAiArtifactDeliveryIdentity, ReadOnlyMemory<byte>, ArtifactManifest> createManifest)
+        : ICiWorkflowEvidenceDispatchBoundArtifactPublisher
     {
         public byte[]? PublishedBytes { get; private set; }
         public int PublishCount { get; private set; }
 
         public Task<ArtifactManifest> PublishAsync(
-            CiWorkflowEvidenceV2Delivery delivery,
+            CiWorkflowEvidenceDelivery delivery,
             CiAiArtifactDeliveryIdentity identity,
             ReadOnlyMemory<byte> canonicalEvidenceBytes,
             CancellationToken cancellationToken = default)

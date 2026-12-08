@@ -3,11 +3,11 @@
 
 # CiTestResultReport
 
-**Contract:** `ciai.test-results.v1`
+**Contract:** `ciai.test-results`
 
 ## Purpose
 
-`CiTestResultReport` is CiAi's canonical, provenance-bound summary of one test job's TRX result. It normalizes test records and diagnostics while preserving exact workflow/run/job/candidate lineage. FSM_Execution consumes this versioned JSON report; HeadlessAi receives accepted opaque bytes from FSM_Execution and does not reinterpret TRX.
+`CiTestResultReport` is CiAi's canonical, provenance-bound summary of one test job's TRX result. It normalizes test records and diagnostics while preserving exact workflow/run/job/candidate lineage. FSM_Execution consumes this unnumbered JSON report; HeadlessAi receives accepted opaque bytes from FSM_Execution and does not reinterpret TRX.
 
 ## Input validation
 
@@ -46,7 +46,7 @@ Unknown outcomes, missing diagnostics where required, inconsistent counters, and
 
 ## Wire bytes and identity
 
-The public schema is `ciai.test-results.v1`. `ToCanonicalUtf8Bytes()` returns compact UTF-8 JSON without a BOM or trailing newline. These exact bytes are the bytes to hash, persist, publish, and pass downstream.
+The public schema is `ciai.test-results`. `ToCanonicalUtf8Bytes()` returns compact UTF-8 JSON without a BOM or trailing newline. These exact bytes are the bytes to hash, persist, publish, and pass downstream.
 
 - Raw TRX payload limit: 16 MiB.
 - Canonical report handoff limit: 1 MiB.

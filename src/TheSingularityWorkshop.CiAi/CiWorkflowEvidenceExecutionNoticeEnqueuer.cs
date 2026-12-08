@@ -4,33 +4,33 @@ using System.Text;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Publishes the exact compact ciai.workflow-evidence.v2 payload. Implementations must store
+/// Publishes the exact compact ciai.workflow-evidence payload. Implementations must store
 /// the supplied bytes unchanged and return the immutable manifest for those bytes.
 /// </summary>
-public interface ICiWorkflowEvidenceV2DispatchBoundArtifactPublisher
+public interface ICiWorkflowEvidenceDispatchBoundArtifactPublisher
 {
     Task<ArtifactManifest> PublishAsync(
-        CiWorkflowEvidenceV2Delivery delivery,
+        CiWorkflowEvidenceDelivery delivery,
         CiAiArtifactDeliveryIdentity identity,
         ReadOnlyMemory<byte> canonicalEvidenceBytes,
         CancellationToken cancellationToken = default);
 }
 
 /// <summary>
-/// Bridges one exact v2 workflow-run attempt to FSM_Execution using host dispatch identity.
+/// Bridges one exact v1 workflow-run attempt to FSM_Execution using host dispatch identity.
 /// The workflow-attempt scope prevents separate attempts from sharing an artifact idempotency key.
 /// </summary>
-public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
+public sealed class CiWorkflowEvidenceExecutionNoticeEnqueuer
 {
     public const string CapabilityId = "ciai.workflow-evidence";
-    public const string CapabilityVersion = "2";
+    public const string CapabilityVersion = "alpha";
     public const string MediaType = "application/json";
 
-    private readonly ICiWorkflowEvidenceV2DispatchBoundArtifactPublisher _publisher;
+    private readonly ICiWorkflowEvidenceDispatchBoundArtifactPublisher _publisher;
     private readonly FileExecutionArtifactReadyNoticeOutbox _outbox;
 
-    public CiWorkflowEvidenceV2ExecutionNoticeEnqueuer(
-        ICiWorkflowEvidenceV2DispatchBoundArtifactPublisher publisher,
+    public CiWorkflowEvidenceExecutionNoticeEnqueuer(
+        ICiWorkflowEvidenceDispatchBoundArtifactPublisher publisher,
         FileExecutionArtifactReadyNoticeOutbox outbox)
     {
         ArgumentNullException.ThrowIfNull(publisher);
@@ -39,7 +39,7 @@ public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
         _outbox = outbox;
     }
 
-    public static string GetCapabilityScope(CiWorkflowEvidenceV2Delivery delivery)
+    public static string GetCapabilityScope(CiWorkflowEvidenceDelivery delivery)
     {
         ArgumentNullException.ThrowIfNull(delivery);
         return $"{CapabilityId}:run-{delivery.Packet.RunId}:attempt-{delivery.Packet.RunAttempt}";
@@ -47,7 +47,7 @@ public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
 
     public static string CreateStableNoticeId(
         CiAiArtifactDeliveryIdentity identity,
-        CiWorkflowEvidenceV2Delivery delivery)
+        CiWorkflowEvidenceDelivery delivery)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(delivery);
@@ -57,7 +57,7 @@ public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
     }
 
     public Task<ExecutionArtifactNoticeEnqueueOutcome> PublishAndEnqueueAsync(
-        CiWorkflowEvidenceV2Delivery delivery,
+        CiWorkflowEvidenceDelivery delivery,
         CiAiArtifactDeliveryIdentity identity,
         string recipientIdentity,
         DateTimeOffset notifiedAt,
@@ -66,7 +66,7 @@ public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
             CreateStableNoticeId(identity, delivery), notifiedAt, cancellationToken);
 
     public async Task<ExecutionArtifactNoticeEnqueueOutcome> PublishAndEnqueueAsync(
-        CiWorkflowEvidenceV2Delivery delivery,
+        CiWorkflowEvidenceDelivery delivery,
         CiAiArtifactDeliveryIdentity identity,
         string recipientIdentity,
         string noticeId,
@@ -113,7 +113,7 @@ public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
     }
 
     private static void ValidateManifest(
-        CiWorkflowEvidencePacketV2 packet,
+        CiWorkflowEvidencePacket packet,
         CiAiArtifactDeliveryIdentity identity,
         ArtifactManifest manifest,
         string recipientIdentity,
@@ -139,13 +139,13 @@ public sealed class CiWorkflowEvidenceV2ExecutionNoticeEnqueuer
         if (string.IsNullOrWhiteSpace(manifest.ArtifactId) ||
             string.IsNullOrWhiteSpace(manifest.ArtifactVersion) ||
             !string.Equals(manifest.ImplementationRevision,
-                packet.WorkflowEvidence.Provenance.WorkflowSha, StringComparison.Ordinal))
+                packet.Provenance.WorkflowSha, StringComparison.Ordinal))
             throw new InvalidDataException("Workflow evidence manifest does not identify the exact workflow-definition revision.");
         if (!string.Equals(manifest.DigestAlgorithm, "SHA-256", StringComparison.Ordinal) ||
             manifest.SizeBytes != expectedSize || manifest.Digest.Length != 64 ||
             !CryptographicOperations.FixedTimeEquals(
                 expectedDigest, Convert.FromHexString(manifest.Digest)))
-            throw new InvalidDataException("Workflow evidence manifest does not preserve the exact canonical v2 evidence bytes.");
+            throw new InvalidDataException("Workflow evidence manifest does not preserve the exact canonical v1 evidence bytes.");
         if (manifest.CreatedAt < packet.ObservedAt ||
             notifiedAt < manifest.CreatedAt || notifiedAt >= manifest.ExpiresAt)
             throw new InvalidDataException("Workflow evidence artifact or notice timestamp is outside the evidence availability window.");

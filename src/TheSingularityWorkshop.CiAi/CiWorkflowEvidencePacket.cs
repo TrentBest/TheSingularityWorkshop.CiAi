@@ -5,39 +5,39 @@ using System.Text.Json.Serialization;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Canonical v1 evidence envelope. This contract requires a separately parsed,
-/// repository/run/attempt-bound workflow provenance artifact. The legacy packet is retained
-/// only as unversioned raw run/job observations owned by this envelope; workflow/candidate
-/// identity is authoritative only in the separately validated provenance artifact.
+/// Canonical pre-release pre-release evidence envelope. It binds provider observations, separately
+/// validated provenance, and optional host-registered required-check observations in one shape.
 /// </summary>
 public sealed record CiWorkflowEvidencePacket
 {
-    public const int CurrentContractVersion = 1;
-    public const string CurrentSchema = "ciai.workflow-evidence.v1";
+    public const string CurrentSchema = "ciai.workflow-evidence";
 
     private CiWorkflowEvidencePacket(
         CiWorkflowRunEvidenceObservation observedRun,
         CiWorkflowProvenanceRecord provenance,
         bool workflowDefinitionTrusted,
-        bool checkoutVerified)
+        bool checkoutVerified,
+        IReadOnlyList<CiWorkflowRequiredCheckObservation>? requiredChecks = null)
     {
         ObservedRun = observedRun;
         Provenance = provenance;
         WorkflowDefinitionTrusted = workflowDefinitionTrusted;
         CheckoutVerified = checkoutVerified;
+        RequiredChecks = Array.AsReadOnly((requiredChecks ?? Array.Empty<CiWorkflowRequiredCheckObservation>()).ToArray());
+        ValidateRequiredChecks(RequiredChecks);
         CandidateRef = provenance.CheckoutRef;
         CandidateSha = provenance.CheckoutSha;
         BlockingReasons = Array.AsReadOnly(BuildBlockingReasons().ToArray());
     }
 
     /// <summary>
-    /// Creates v1 only from exact-run provenance already parsed by the trusted artifact retriever.
+    /// Creates the unnumbered packet only from exact-run provenance already parsed by the trusted artifact retriever.
     /// The host must set workflowDefinitionTrusted only after independently matching WorkflowRef
     /// and WorkflowSha against its protected control-plane policy. This flag is not a substitute
     /// for that host-side verification.
     /// </summary>
     /// <summary>
-    /// Builds v1 from the exact collected run/job attempt and a separately validated provenance
+    /// Builds the unnumbered packet from the exact collected run/job attempt and a separately validated provenance
     /// artifact. The caller must obtain provenance through the trusted provider artifact boundary
     /// and apply protected workflow-definition policy before setting the trust argument.
     /// </summary>
@@ -109,7 +109,9 @@ public sealed record CiWorkflowEvidencePacket
             !string.Equals(providerWorkflowRef, provenanceWorkflowRef, StringComparison.Ordinal))
             throw new InvalidDataException("Workflow provenance ref does not match the independently observed GitHub workflow ref.");
         var jobsComplete = !jobCollection.IsTruncated && jobCollection.TotalCount == jobCollection.Jobs.Count;
-        var discoveryComplete = !runCollection.IsTruncated && runCollection.TotalCount == runCollection.Runs.Count;
+        // This envelope is scoped to one uniquely selected run ID + attempt. Optional same-SHA
+        // inventory completeness is diagnostic and must not invalidate exact required-run evidence.
+        var discoveryComplete = matchingRuns.Length == 1;
         var observedRun = new CiWorkflowRunEvidenceObservation(
             observation.Run.Repository,
             observation.WorkflowPath,
@@ -189,6 +191,22 @@ public sealed record CiWorkflowEvidencePacket
         return FromValidatedProvenance(observedRun, provenance, trustDecision.IsTrusted, candidateCheckoutEvidence);
     }
 
+    /// <summary>Creates the canonical pre-release packet with host-registered required-check bindings applied.</summary>
+    public static CiWorkflowEvidencePacket FromValidatedProvenance(
+        CiWorkflowRunEvidenceObservation observedRun,
+        CiWorkflowProvenanceRecord provenance,
+        CiWorkflowDefinitionTrustDecision trustDecision,
+        IEnumerable<CiWorkflowRequiredCheckBinding> requiredChecks,
+        CiWorkflowCandidateCheckoutEvidence? candidateCheckoutEvidence)
+    {
+        ArgumentNullException.ThrowIfNull(requiredChecks);
+        var packet = FromValidatedProvenance(
+            observedRun, provenance, trustDecision,
+            pullRequestIdentity: null,
+            candidateCheckoutEvidence: candidateCheckoutEvidence);
+        return packet.WithRequiredChecks(requiredChecks);
+    }
+
     public static CiWorkflowEvidencePacket FromValidatedProvenance(
         CiWorkflowRunEvidenceObservation observedRun,
         CiWorkflowProvenanceRecord provenance,
@@ -241,7 +259,7 @@ public sealed record CiWorkflowEvidencePacket
                 throw new InvalidDataException("Candidate checkout evidence does not match the independently recorded checkout ref and SHA.");
 
             // The internal job observation is used only to corroborate the named resolution and
-            // verification steps. The actual ref/SHA comes exclusively from the v1 provenance artifact.
+            // verification steps. The actual ref/SHA comes exclusively from the unnumbered provenance artifact.
             checkoutVerified = observedRun.CandidateCheckoutVerified;
         }
         else
@@ -263,31 +281,87 @@ public sealed record CiWorkflowEvidencePacket
             observedRun, provenance, workflowDefinitionTrusted, checkoutVerified);
     }
 
-    public int ContractVersion => CurrentContractVersion;
     public string Schema => CurrentSchema;
     public CiWorkflowRunEvidenceObservation ObservedRun { get; }
     public CiWorkflowProvenanceRecord Provenance { get; }
+    public string Repository => ObservedRun.Repository;
+    public string WorkflowPath => ObservedRun.WorkflowPath;
+    public long RunId => ObservedRun.RunId;
+    public int RunAttempt => ObservedRun.RunAttempt;
+    public DateTimeOffset ObservedAt => ObservedRun.ObservedAt;
     public bool WorkflowDefinitionTrusted { get; }
     public string CandidateRef { get; }
     public string CandidateSha { get; }
     public bool CheckoutVerified { get; }
+    public IReadOnlyList<CiWorkflowRequiredCheckObservation> RequiredChecks { get; }
+    public string PayloadSha256 => Convert.ToHexString(SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(ToJson(indented: false)))).ToLowerInvariant();
+    public DateTimeOffset StartedAt => RequiredChecks.Where(check => check.StartedAt.HasValue)
+        .Select(check => check.StartedAt!.Value).DefaultIfEmpty(ObservedRun.ObservedAt).Min();
     public bool PullRequestIdentityVerified => Provenance.PullRequest is null ||
         ObservedRun.ProviderPullRequestObservation is not null &&
         ObservedRun.ProviderPullRequestIdentity is not null &&
         ObservedRun.ProviderPullRequestIdentity.Matches(Provenance) &&
         ObservedRun.ProviderPullRequestIdentity.Matches(ObservedRun.ProviderPullRequestObservation);
-    public bool EvidenceComplete => ObservedRun.EvidenceComplete;
+    public bool EvidenceComplete => ObservedRun.EvidenceComplete &&
+        (RequiredChecks.Count == 0 || RequiredChecks.All(check =>
+            check.State == "observed" && check.JobId is > 0 && check.Status == "completed" &&
+            check.Conclusion is not null && check.StartedAt.HasValue && check.CompletedAt.HasValue &&
+            check.CompletedAt.Value >= check.StartedAt.Value));
     public bool IsSuccessful =>
         WorkflowDefinitionTrusted &&
         CheckoutVerified &&
         EvidenceComplete &&
         ObservedRun.Conclusion == CiRunConclusion.Success &&
-        ObservedRun.Jobs.All(job => job.Status == "completed" && job.Conclusion == "success");
+        (RequiredChecks.Count > 0
+            ? RequiredChecks.All(check => check.Conclusion == "success")
+            : ObservedRun.Jobs.All(job => job.Status == "completed" && job.Conclusion == "success"));
+    public bool HasActionableDiagnostics =>
+        RequiredChecks.Count > 0 && EvidenceComplete && WorkflowDefinitionTrusted && CheckoutVerified &&
+        ObservedRun.Status == CiRunStatus.Completed &&
+        ObservedRun.Conclusion == CiRunConclusion.Failure &&
+        RequiredChecks.All(check => check.Conclusion is "success" or "failure") &&
+        RequiredChecks.Any(check => check.Status == "completed" && check.Conclusion == "failure");
+    public string? DiagnosticsFingerprint
+    {
+        get
+        {
+            if (!HasActionableDiagnostics) return null;
+            var material = string.Join("\n", RequiredChecks.OrderBy(check => check.Key, StringComparer.Ordinal)
+                .Select(check => string.Join("|", check.Key,
+                    check.JobId!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    check.Status, check.Conclusion)));
+            return Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(material))).ToLowerInvariant();
+        }
+    }
+
+    public CiWorkflowEvidencePacket WithRequiredChecks(IEnumerable<CiWorkflowRequiredCheckBinding> requiredChecks)
+    {
+        ArgumentNullException.ThrowIfNull(requiredChecks);
+        var bindings = requiredChecks.ToArray();
+        ValidateRequiredCheckBindings(bindings);
+        var observations = bindings.Select(binding =>
+        {
+            var matches = ObservedRun.Jobs.Where(job =>
+                string.Equals(job.Name, binding.JobName, StringComparison.Ordinal)).ToArray();
+            if (matches.Length == 0)
+                return new CiWorkflowRequiredCheckObservation(binding.Key, binding.JobName,
+                    "missing", null, null, null, null, null, null);
+            if (matches.Length > 1)
+                return new CiWorkflowRequiredCheckObservation(binding.Key, binding.JobName,
+                    "ambiguous", null, null, null, null, null, null);
+            var job = matches[0];
+            return new CiWorkflowRequiredCheckObservation(binding.Key, binding.JobName,
+                "observed", job.JobId, job.Status, job.Conclusion, job.EvidenceUrl, job.StartedAt, job.CompletedAt);
+        }).ToArray();
+        return new CiWorkflowEvidencePacket(ObservedRun, Provenance, WorkflowDefinitionTrusted,
+            CheckoutVerified, observations);
+    }
 
     public IReadOnlyList<string> BlockingReasons { get; }
 
     /// <summary>
-    /// Serializes the v1 envelope without persisting the host's workflow-trust decision.
+    /// Serializes the pre-release envelope without persisting the host's workflow-trust decision.
     /// Trust must be re-evaluated by the host whenever the durable packet is reloaded.
     /// </summary>
     public string ToJson(bool indented = true)
@@ -317,16 +391,16 @@ public sealed record CiWorkflowEvidencePacket
         var observedRun = JsonSerializer.SerializeToElement(ObservedRun, ObservationJsonOptions);
         var envelope = new
         {
-            contractVersion = CurrentContractVersion,
             schema = CurrentSchema,
             observedRun,
-            provenance
+            provenance,
+            requiredChecks = RequiredChecks
         };
         return JsonSerializer.Serialize(envelope, new JsonSerializerOptions { WriteIndented = indented });
     }
 
     /// <summary>
-    /// Reloads v1 evidence after revalidating the embedded provenance payload. The caller must
+    /// Reloads unnumbered evidence after revalidating the embedded provenance payload. The caller must
     /// independently re-check protected workflow-definition policy and supply that result;
     /// the trust decision is deliberately not serialized as self-authenticating evidence.
     /// </summary>
@@ -336,7 +410,8 @@ public sealed record CiWorkflowEvidencePacket
         long expectedRunId,
         int expectedRunAttempt,
         string expectedPacketSha256,
-        bool workflowDefinitionTrusted)
+        bool workflowDefinitionTrusted,
+        IEnumerable<CiWorkflowRequiredCheckBinding>? expectedRequiredChecks = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         ArgumentException.ThrowIfNullOrWhiteSpace(expectedPacketSha256);
@@ -346,15 +421,12 @@ public sealed record CiWorkflowEvidencePacket
         var actualPacketDigest = SHA256.HashData(jsonBytes);
         if (!CryptographicOperations.FixedTimeEquals(
             actualPacketDigest, Convert.FromHexString(expectedPacketSha256)))
-            throw new InvalidDataException("Evidence packet v1 content digest does not match the trusted durable-store value.");
+            throw new InvalidDataException("Evidence packet content digest does not match the trusted durable-store value.");
 
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         ValidateNoDuplicateProperties(root);
         if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty("contractVersion", out var version) ||
-            !version.TryGetInt32(out var parsedVersion) ||
-            parsedVersion != CurrentContractVersion ||
             !root.TryGetProperty("schema", out var schema) ||
             schema.ValueKind != JsonValueKind.String ||
             !string.Equals(schema.GetString(), CurrentSchema, StringComparison.Ordinal) ||
@@ -362,11 +434,11 @@ public sealed record CiWorkflowEvidencePacket
             observedRunElement.ValueKind != JsonValueKind.Object ||
             !root.TryGetProperty("provenance", out var provenanceElement) ||
             provenanceElement.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("Evidence packet v1 contract version or schema is unsupported.");
+            throw new InvalidDataException("Evidence packet pre-release contract version or schema is unsupported.");
 
         var observedRun = JsonSerializer.Deserialize<CiWorkflowRunEvidenceObservation>(
             observedRunElement.GetRawText(), ObservationJsonOptions)
-            ?? throw new InvalidDataException("Evidence packet v1 observed-run data produced no observation.");
+            ?? throw new InvalidDataException("Evidence packet observed-run data produced no observation.");
         var provenanceBytes = JsonSerializer.SerializeToUtf8Bytes(provenanceElement);
         var provenance = CiWorkflowProvenanceRecord.ParseAndValidate(
             provenanceBytes,
@@ -375,12 +447,70 @@ public sealed record CiWorkflowEvidencePacket
             expectedRunAttempt,
             Convert.ToHexString(SHA256.HashData(provenanceBytes)));
 
-        return FromValidatedProvenance(
+        var packet = FromValidatedProvenance(
             observedRun,
             provenance,
             workflowDefinitionTrusted,
             observedRun.CandidateCheckoutEvidence);
+        if (root.TryGetProperty("requiredChecks", out var requiredChecksElement))
+        {
+            if (requiredChecksElement.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Evidence packet required-check list must be an array.");
+            var checks = JsonSerializer.Deserialize<CiWorkflowRequiredCheckObservation[]>(
+                requiredChecksElement.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web))
+                ?? throw new InvalidDataException("Evidence packet required-check list is invalid.");
+            if (expectedRequiredChecks is not null && checks.Length == 0)
+                throw new InvalidDataException("Evidence packet is missing host-registered required-check observations.");
+            if (checks.Length > 0)
+            {
+                if (expectedRequiredChecks is null)
+                    throw new InvalidDataException("Host-registered required-check bindings are required to trust required-check observations.");
+                var expected = expectedRequiredChecks.ToArray();
+                ValidateRequiredCheckBindings(expected);
+                var packetBindings = checks.Select(check =>
+                    new CiWorkflowRequiredCheckBinding(check.Key, check.JobName)).ToArray();
+                ValidateRequiredCheckBindings(packetBindings);
+                if (!expected.OrderBy(x => x.Key, StringComparer.Ordinal)
+                    .SequenceEqual(packetBindings.OrderBy(x => x.Key, StringComparer.Ordinal)))
+                    throw new InvalidDataException("Evidence packet required-check set does not match the trusted host registration.");
+                var recomputed = packet.WithRequiredChecks(expected);
+                if (!recomputed.RequiredChecks.SequenceEqual(checks))
+                    throw new InvalidDataException("Evidence packet required-check observations do not match the provider-observed job list.");
+                return recomputed;
+            }
+        }
+        else if (expectedRequiredChecks is not null)
+        {
+            var expected = expectedRequiredChecks.ToArray();
+            ValidateRequiredCheckBindings(expected);
+            throw new InvalidDataException("Evidence packet is missing host-registered required-check observations.");
+        }
+        return packet;
     }
+
+    /// <summary>Compatibility overload retaining the host-binding-first argument order.</summary>
+    public static CiWorkflowEvidencePacket FromJson(
+        string json,
+        string expectedRepository,
+        long expectedRunId,
+        int expectedRunAttempt,
+        string expectedPacketSha256,
+        IEnumerable<CiWorkflowRequiredCheckBinding> requiredChecks,
+        bool workflowDefinitionTrusted) =>
+        FromJson(json, expectedRepository, expectedRunId, expectedRunAttempt,
+            expectedPacketSha256, workflowDefinitionTrusted, expectedRequiredChecks: requiredChecks);
+
+    /// <summary>Compatibility overload retaining the host-binding-first argument order.</summary>
+    public static CiWorkflowEvidencePacket FromJson(
+        string json,
+        string expectedRepository,
+        long expectedRunId,
+        int expectedRunAttempt,
+        string expectedPacketSha256,
+        IEnumerable<CiWorkflowRequiredCheckBinding> requiredChecks,
+        CiWorkflowDefinitionTrustDecision trustDecision) =>
+        FromJson(json, expectedRepository, expectedRunId, expectedRunAttempt,
+            expectedPacketSha256, trustDecision, expectedRequiredChecks: requiredChecks);
 
     /// <summary>Reloads evidence using a host-issued protected workflow trust decision.</summary>
     public static CiWorkflowEvidencePacket FromJson(
@@ -390,19 +520,73 @@ public sealed record CiWorkflowEvidencePacket
         int expectedRunAttempt,
         string expectedPacketSha256,
         CiWorkflowDefinitionTrustDecision trustDecision,
-        CiPullRequestProviderIdentity? pullRequestIdentity = null)
+        CiPullRequestProviderIdentity? pullRequestIdentity = null,
+        IEnumerable<CiWorkflowRequiredCheckBinding>? expectedRequiredChecks = null)
     {
         ArgumentNullException.ThrowIfNull(trustDecision);
         var observed = FromJson(
             json, expectedRepository, expectedRunId, expectedRunAttempt,
-            expectedPacketSha256, workflowDefinitionTrusted: false);
-        return FromValidatedProvenance(
+            expectedPacketSha256, workflowDefinitionTrusted: false,
+            expectedRequiredChecks: expectedRequiredChecks);
+        var trusted = FromValidatedProvenance(
             observed.ObservedRun,
             observed.Provenance,
             trustDecision,
             pullRequestIdentity,
             observed.ObservedRun.CandidateCheckoutEvidence);
+        return expectedRequiredChecks is null
+            ? trusted
+            : trusted.WithRequiredChecks(expectedRequiredChecks);
     }
+
+    private static void ValidateRequiredCheckBindings(IReadOnlyList<CiWorkflowRequiredCheckBinding> bindings)
+    {
+        if (bindings.Count == 0 || bindings.Any(binding =>
+            binding is null || string.IsNullOrWhiteSpace(binding.Key) || binding.Key.Length > 100 ||
+            !binding.Key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.') ||
+            string.IsNullOrWhiteSpace(binding.JobName) || binding.JobName.Length > 200 ||
+            binding.JobName.Any(char.IsControl)))
+            throw new ArgumentException("At least one valid required-check key and exact provider job name is required.", nameof(bindings));
+        if (bindings.Select(binding => binding.Key).Distinct(StringComparer.Ordinal).Count() != bindings.Count ||
+            bindings.Select(binding => binding.JobName).Distinct(StringComparer.Ordinal).Count() != bindings.Count)
+            throw new ArgumentException("Required-check keys and provider job names must be unique.", nameof(bindings));
+    }
+
+    private static void ValidateRequiredChecks(IReadOnlyList<CiWorkflowRequiredCheckObservation> checks)
+    {
+        if (checks.Any(check => check is null))
+            throw new InvalidDataException("Evidence packet contains a null required-check observation.");
+        if (checks.Count == 0) return;
+        ValidateRequiredCheckBindings(checks.Select(check =>
+            new CiWorkflowRequiredCheckBinding(check.Key, check.JobName)).ToArray());
+        foreach (var check in checks)
+        {
+            if (check.State is not ("observed" or "missing" or "ambiguous"))
+                throw new InvalidDataException("Evidence packet contains an unknown required-check observation state.");
+            if (check.State == "observed")
+            {
+                if (check.JobId is not > 0 || check.Status is null ||
+                    (check.Conclusion is not null && !IsKnownRequiredCheckConclusion(check.Conclusion)) ||
+                    check.EvidenceUrl is null || !IsSafeRequiredCheckUrl(check.EvidenceUrl) ||
+                    !check.StartedAt.HasValue || !check.CompletedAt.HasValue ||
+                    check.CompletedAt.Value < check.StartedAt.Value)
+                    throw new InvalidDataException("Evidence packet contains malformed provider job evidence.");
+            }
+            else if (check.JobId.HasValue || check.Status is not null || check.Conclusion is not null ||
+                check.EvidenceUrl is not null || check.StartedAt.HasValue || check.CompletedAt.HasValue)
+                throw new InvalidDataException("Missing or ambiguous required checks cannot carry an unverified job identity.");
+        }
+    }
+
+    private static bool IsKnownRequiredCheckConclusion(string value) =>
+        value is "success" or "failure" or "cancelled" or "timed_out" or "action_required" or
+            "neutral" or "skipped" or "stale" or "startup_failure";
+
+    private static bool IsSafeRequiredCheckUrl(Uri uri) =>
+        uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort &&
+        string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) &&
+        string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Query) &&
+        string.IsNullOrEmpty(uri.Fragment);
 
     private static JsonSerializerOptions ObservationJsonOptions => new()
     {
@@ -418,7 +602,7 @@ public sealed record CiWorkflowEvidencePacket
             foreach (var property in element.EnumerateObject())
             {
                 if (!names.Add(property.Name))
-                    throw new InvalidDataException($"Evidence packet v1 contains duplicate property '{property.Name}'.");
+                    throw new InvalidDataException($"Evidence packet contains duplicate property '{property.Name}'.");
                 ValidateNoDuplicateProperties(property.Value);
             }
         }
@@ -433,7 +617,7 @@ public sealed record CiWorkflowEvidencePacket
     {
         foreach (var reason in ObservedRun.BlockingReasons)
         {
-            // the observation's candidate checkout bit is not authoritative for v1; replace it with
+            // the observation's candidate checkout bit is not authoritative for the unnumbered packet; replace it with
             // the independently checked provenance result below.
             if (!string.Equals(reason, "candidate.checkout-unverified", StringComparison.Ordinal))
                 yield return reason;
@@ -447,3 +631,18 @@ public sealed record CiWorkflowEvidencePacket
             yield return "candidate.checkout-unverified";
     }
 }
+
+/// <summary>Trusted host registration for one required provider job.</summary>
+public sealed record CiWorkflowRequiredCheckBinding(string Key, string JobName);
+
+/// <summary>Provider-observed result for one required job, or an explicit missing/ambiguous state.</summary>
+public sealed record CiWorkflowRequiredCheckObservation(
+    string Key,
+    string JobName,
+    string State,
+    long? JobId,
+    string? Status,
+    string? Conclusion,
+    Uri? EvidenceUrl,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? CompletedAt);

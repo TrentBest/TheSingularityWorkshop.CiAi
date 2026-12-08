@@ -408,10 +408,12 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}"),
             DateTimeOffset.Parse("2026-11-28T00:02:00Z"),
             Array.AsReadOnly(new[] { job }), true, true);
-        var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(observedRun, provenance, trustDecision);
-        var packetV2 = CiWorkflowEvidencePacketV2.FromPacket(packet,
-            new[] { new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test") });
-        return CiAiDependencyRegistrationSourceVerification.Verify(snapshot, packetV2, trustDecision,
+        var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(observedRun, provenance, trustDecision)
+            .WithRequiredChecks(new[]
+            {
+                new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test")
+            });
+        return CiAiDependencyRegistrationSourceVerification.Verify(snapshot, packet, trustDecision,
             allowedSourceRefs ?? new[] { sourceRef });
     }
 

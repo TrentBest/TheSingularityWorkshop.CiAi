@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Legacy Foundry publisher contract for canonical ciai.test-results.v1 report bytes.
+/// Legacy Foundry publisher contract for canonical ciai.test-results report bytes.
 /// Kept separate from the dispatch-bound FSM_Execution publisher contract.
 /// </summary>
 public interface ICiTestResultArtifactPublisher
@@ -21,7 +21,7 @@ public interface ICiTestResultArtifactPublisher
 public sealed class CiTestResultFoundryNoticeEnqueuer
 {
     public const string CapabilityId = "ciai.test-results";
-    public const string CapabilityVersion = "1";
+    public const string CapabilityVersion = "alpha";
     public const string MediaType = "application/json";
 
     private readonly ICiTestResultArtifactPublisher _publisher;
@@ -49,9 +49,8 @@ public sealed class CiTestResultFoundryNoticeEnqueuer
         ArgumentException.ThrowIfNullOrWhiteSpace(noticeId);
         if (notifiedAt == default)
             throw new ArgumentException("Notice timestamp is required.", nameof(notifiedAt));
-        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal) ||
-            report.ContractVersion != CiTestResultReport.CurrentContractVersion)
-            throw new InvalidDataException("Only the canonical ciai.test-results.v1 report can be published to Foundry.");
+        if (!string.Equals(report.Schema, CiTestResultReport.CurrentSchema, StringComparison.Ordinal))
+            throw new InvalidDataException("Only the canonical ciai.test-results report can be published to Foundry.");
 
         var reportBytes = report.ToCanonicalUtf8Bytes();
         var reportDigest = SHA256.HashData(reportBytes);

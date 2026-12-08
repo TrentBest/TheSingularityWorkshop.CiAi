@@ -5,7 +5,7 @@
 
 ## Purpose
 
-`CiTestResultFoundryNoticeEnqueuer` connects CiAi's canonical `ciai.test-results.v1` report to Foundry's metadata-only `ArtifactReadyNotice` transport.
+`CiTestResultFoundryNoticeEnqueuer` connects CiAi's canonical `ciai.test-results` report to Foundry's metadata-only `ArtifactReadyNotice` transport.
 
 It does not send test-result JSON inside the notice. A host-supplied `ICiTestResultArtifactPublisher` stores the exact canonical report bytes and returns an `ArtifactManifest` that points to the stored object. CiAi validates that manifest before it persists a notice in the Foundry notice outbox.
 
@@ -17,7 +17,7 @@ The enqueuer passes a copy of the exact `ToCanonicalUtf8Bytes()` output to the p
 - Exact SHA-256 digest and byte length
 - `application/json` media type
 - Repository, candidate SHA, and provider run ID
-- Capability `ciai.test-results` version `1`
+- Capability `ciai.test-results` version `alpha`
 - Intended recipient identity
 - Creation, notification, and expiry time ordering
 

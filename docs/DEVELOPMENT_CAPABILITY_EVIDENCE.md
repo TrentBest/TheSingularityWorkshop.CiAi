@@ -1,4 +1,4 @@
-# Development Capability Evidence v1
+# Development Capability Evidence
 
 ## Purpose
 

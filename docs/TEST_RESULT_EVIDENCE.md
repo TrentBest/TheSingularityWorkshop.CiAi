@@ -1,7 +1,6 @@
 # CiAi test-result evidence contract
 
-**Contract:** `ciai.test-results.v1`  
-**Version:** 1  
+**Contract:** `ciai.test-results`  
 **Status:** Implemented contract; integration acceptance remains owned by the consuming host.
 
 This page explains the end-to-end trust path for a test-result report. The report is a normalized, bounded statement about one test job in one exact GitHub Actions workflow attempt. It is not a replacement for provider evidence, a general CI verdict, or an authorization receipt.
@@ -13,7 +12,7 @@ This page explains the end-to-end trust path for a test-result report. The repor
 | Participant | Owns | Does not own |
 |---|---|---|
 | GitHub Actions | Authoritative workflow/run/job state and provider artifact metadata | CiAi's normalized contract |
-| CiAi producer | Exact-run evidence validation, artifact binding checks, TRX normalization, versioned report | Host authorization or downstream task lifecycle |
+| CiAi producer | Exact-run evidence validation, artifact binding checks, TRX normalization, unnumbered report | Host authorization or downstream task lifecycle |
 | Trusted host / retriever | Independent provider observations, archive download, provider digest verification, safe extraction, accepted-byte identity | Reinterpreting untrusted report fields as provider facts |
 | Foundry | Accepted-evidence context, task/lease/replay lifecycle, authorization, governed execution | Producing the original CI verdict |
 | HeadlessAi | Consuming bounded accepted context and returning a proposal | Provider authentication, task authorization, or execution |
@@ -28,7 +27,7 @@ The core rule is that **report JSON cannot authenticate itself**. In particular,
 4. Download the artifact and verify the provider-reported SHA-256 digest over the ZIP bytes before extraction.
 5. Safely extract the expected provenance and TRX payload under archive-entry, size, and path constraints.
 6. Validate the provenance payload's own content SHA-256 and its repository/run/attempt/workflow/event/checkout identity against the independently observed run.
-7. Validate the TRX payload's exact size and SHA-256, parse it with bounded XML handling, normalize result outcomes, and produce the v1 report.
+7. Validate the TRX payload's exact size and SHA-256, parse it with bounded XML handling, normalize result outcomes, and produce the unnumbered report.
 8. Persist/deliver the report through the host's configured handoff. Consumers must still authenticate the delivery and bind it to the expected task/candidate.
 
 The implementation entry points are `CiTestResultArtifactSource.FromVerifiedProviderObservation`, `CiWorkflowProvenanceRecord.ParseAndValidate`, and `CiTestResultReport.ParseAndValidate`.
@@ -37,7 +36,7 @@ The implementation entry points are `CiTestResultArtifactSource.FromVerifiedProv
 
 The report carries:
 
-- Contract identity: `contractVersion` and `schema`.
+- Contract identity: `schema`.
 - Candidate identity: canonical repository, candidate ref, and full candidate SHA.
 - Workflow identity: workflow path, definition ref and SHA, event name/ref/SHA, and any pull-request head/base refs and SHAs.
 - Execution identity: run ID, attempt, job ID/name, status, conclusion, and provider evidence URLs.
@@ -68,7 +67,7 @@ Before accepting a report, the host must independently verify:
 - Source artifact identity is backed by provider-observed metadata and the exact artifact-to-job association; do not trust a nested binding copied from report JSON.
 - The report's verdict is accepted only from the authenticated CiAi producer path and only under the host's configured policy.
 - Replay/idempotency handling binds the same key to the same immutable report and source-artifact identity.
-- Any ambiguity, stale evidence, mismatch, duplicate identity, incomplete retrieval, or unsupported contract version fails closed.
+- Any ambiguity, stale evidence, mismatch, duplicate identity, incomplete retrieval, or unsupported contract schema fails closed.
 
 CiAi's source artifact verifier proves byte and archive consistency within its stated boundary. It does not authenticate the sender or prove that a notice was accepted by Foundry. Those remain host responsibilities.
 
@@ -88,7 +87,7 @@ This contract does not, by itself:
 - Define a global CI policy for every repository.
 - Authorize repairs, merges, NuGet publication, releases, or deployments.
 - Guarantee that a timed-out downstream action has stopped.
-- Establish that every test framework or report format is supported; v1 currently normalizes TRX.
+- Establish that every test framework or report format is supported; the initial alpha contract currently normalizes TRX.
 
 ## 7. Implementation references
 
