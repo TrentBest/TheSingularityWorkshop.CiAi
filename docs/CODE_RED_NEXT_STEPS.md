@@ -1,78 +1,78 @@
 # CODE RED — implementation status and next steps
 
-> Status snapshot: 2026-11-25. Verified implementation commit: `7eb9727e8854255064f2bfb674ff40cedc0db24b`. This document distinguishes implemented contracts from the next capabilities to build.
+> Status snapshot: 2026-12-08. Verified development head: `56164acf46c49bfeab473368559e10c4f53e571f`. Exact-head Contract Verification, Exact Commit Evidence, Pages build, and Sith Policy workflows all completed successfully. The Pages artifact was built; the deployment job was intentionally skipped under this repository's owner-controlled publication rule.
 
-## Implemented path
+## What is implemented on development
 
-The current CiAi self-hosting path now has a complete, independently observed CI evidence loop:
+### Evidence and trust
 
-1. A development push resolves to one exact source SHA and workflow revision.
-2. The authoritative CI workflow restores and builds with the pinned .NET 10 SDK, verifies GrammarAi/ProtocolAi source pins, runs the contract harness, and writes genuine TRX results.
-3. CI emits a workflow-provenance artifact and a test-result artifact for the exact run/attempt. It packages the current CiAi NuGet candidate into an isolated local feed and builds an external package consumer against that feed.
-4. The separate observer resolves the authoritative CI run and attempt for the same source SHA, downloads the exact provenance and TRX artifacts, builds a pinned observer, validates workflow provenance, provider identity, required-job status, archive digest and test diagnostics, then retains JSON and Markdown evidence.
-5. The observer does not turn model output or candidate-controlled booleans into a passing verdict. Missing, mismatched, stale, incomplete, or untrusted evidence remains non-passing.
+- Exact workflow/run/attempt and full-commit observation, including provider-derived jobs and steps.
+- Workflow-definition trust checks, provenance validation, and separation of PR head, base, and merge identities.
+- Required-check evaluation that fails closed for missing, ambiguous, stale, incomplete, or unsuccessful evidence.
+- Digest-verified bounded TRX archive reading, normalized test results, structured diagnostics, and evidence receipts/outboxes.
+- Exact-source contract verification, external package-consumer validation, and a separate read-only evidence observer.
 
-The verified run set for the implementation commit:
+### Repository and pipeline composition
 
-- Contract verification: run `45536719071` — success.
-- Exact-source evidence observer: run `45536719066` — success.
-- Cog ecosystem integration checks: run `45536719218` — success.
+- The canonical immutable `CiAiRepositoryBuilder` and repository manifest remain the composition surface.
+- Directed repository relationships and immutable change-notice identity support explicit producer/consumer/Experience graphs.
+- Workflow planning, deterministic scheduling, Await/Gate contracts, CI Matrix expansion, and typed GrammarAi/ProtocolAi workflow semantics.
+- Pages publication-plan composition and deterministic workflow generation, kept separate from provider execution and deployment.
+- Reusable evidence contracts and read-only consumer integrations, including the raWWar/SURPS relationship proof.
 
-The CI workflow produced a package candidate artifact for inspection. **It did not publish to NuGet.**
+### Authority boundaries
 
-## Implemented capabilities
+- CiAi owns orchestration contracts, evidence correlation, policy evaluation, and bounded work context.
+- GitHub Actions remains authoritative for build/test execution and provider facts.
+- The authenticated host owns identity, authentication, authorization, scoped capabilities, and human approval.
+- FSM_Execution executes only accepted host-authorized work and owns its execution lifecycle; it does not authenticate callers or grant repository authority.
+- Model output is untrusted proposal input. A green check is evidence, not permission.
 
-- **Workflow provenance and trust:** exact workflow/run/attempt identity, protected workflow-definition comparison, and distinct PR head/base/merge identities.
-- **Test-result evidence:** required-job policy, provider artifact binding, digest-verified bounded TRX archive reading, structured test diagnostics, and evidence receipts/outboxes.
-- **Foundry handoff contracts:** Foundry artifact-ready notice, delivery coordination, and outbox contracts. These are contracts for the `FSM_Foundry` host boundary; a live host adapter is still future work.
-- **Execution planning:** typed workflow plans, deterministic scheduling, fail-closed in-process execution-result contracts, and Pages publication-plan composition.
-- **Await/Gate:** durable file-backed registrations and gate contracts plus an event outbox.
-- **CI Matrix:** deterministic bounded expansion, stable cell identity, and explicit exclusions.
-- **Semantic stack:** typed GrammarAi/ProtocolAi workflow catalogs and cross-reference validation.
-- **CommandAi/1 proposals:** deterministic command identity, idempotency keys, and explicit outcomes.
-- **Repository foundation:** the existing `CiAiRepositoryBuilder` and repository manifest remain the canonical composition API.
-- **Branch policy:** Sith continues to enforce the exact `master` + `development` inventory. It is intentionally non-compliant until the owner removes the 20 extra refs.
+## Exact-head verification
 
-The 22-family workflow catalog remains a vocabulary inventory. A family appearing in the catalog is not evidence that its runtime, provider adapter, or release gate is implemented.
+For `56164acf46c49bfeab473368559e10c4f53e571f`:
 
-## Deferred intent — rebuild from this plan, not from parallel branches
+- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/47985946070) — success.
+- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/47985946232) — success.
+- [Pages build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/47985946082) — success; deployment skipped by design.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/47985946054) — workflow success, but repository inventory remains non-compliant because six feature/fix branches remain beyond `development` and `master`.
 
-### 1. Durable rerun and dispatch requests
+## Candidate work — not yet part of development
 
-The versioned evidence work introduced a distinct intent for `CiWorkflowDispatchInputContract`, `CiWorkflowRerunRequest`, and an append-only `FileCiWorkflowRerunRequestLedger`. These are not in the current implementation. When built, they must:
+These drafts contain useful work, but their divergence means they must be reconciled against current development before integration. Do not treat their tests or documentation as proof for the current branch.
 
-- bind one repository, workflow path, exact source SHA, source run and attempt;
-- make branch and SHA targeting mutually exclusive and explicit;
-- carry an idempotency key and bounded attempt policy;
-- require host authorization before dispatch or rerun;
-- preserve an immutable audit record and never silently retry or dispatch.
+### ADP address book and admission — [PR #123](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/123)
 
-### 2. Repository enrollment and README badges
+The candidate adds typed repository enrollment, a durable single-host file-store reference implementation, entitlement evaluation, admission contracts, and an HTTP artifact publisher. Its own limits are explicit: production shared transactional storage, signed issuer verification/key and revocation infrastructure, authenticated host integration, and end-to-end capacity refusal/receipt behavior remain unproven. The branch is 159 commits ahead and 34 behind current development. It must be reconciled and revalidated at one exact candidate SHA before review can advance.
 
-The competing `CiAiRepositoryComposition` API and its README-stamper CLI were intentionally not imported. Extend the existing `CiAiRepositoryBuilder` and manifest rather than introducing a second public composition model.
+### Human interaction and Pages prototype — [PR #125](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/125)
 
-The intended feature is a deterministic, idempotent managed README region with check-only CI validation. It should support Sith and Autonomous Development status badges, derive status from evidence, and report state rather than perform repository mutations. Enrollment must be explicit per repository; no repository is enrolled merely because it is visible to GitHub.
+The candidate adds a clearly synthetic human-facing Pages prototype and host-neutral message/event/session contracts, including a local append-only event store and acknowledgement cursor semantics. It does not connect live GitHub telemetry, an LLM, remote transport, authenticated identity, AnyApp, or a production host. Browser/accessibility review and extraction/validation of the shared GUI contract remain necessary. The branch is 26 commits ahead and 34 behind current development; rebase/reconciliation and exact-head checks are required.
 
-### 3. External observer profiles
+### Durable rerun and dispatch — [PR #92](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/92)
 
-The `CiWorkflowObserverProfile` contract is present, but repository-manifest enrollment and rollout are not complete. Start with CiAi, then the proven raWWar workflow, then AnyApp. Each profile must bind the exact workflow path, required job, artifact templates, provider metadata, and protected workflow revision. A green repository-contract badge is not trusted test evidence and does not authorize autonomous repair.
+The candidate contains durable intent and authorization/replay concepts, but is substantially diverged from development. Rebuild or selectively port the required capabilities against the current canonical contracts rather than merging the stacked branch wholesale.
 
-### 4. FSM_Foundry integration
+### Commercial license and repository entitlement — [PR #94](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/94)
 
-Connect the Foundry notice contracts to an explicit `FSM_Foundry` adapter. The host owns execution, resource isolation, credentials, cleanup, and authorization. CiAi owns evidence validation and gate policy. HeadlessAi may assess validated evidence, but model output cannot change the verdict. Human approval remains authoritative for merge, NuGet publication, release, and deployment.
+This draft contains a proposed license transition and provisional pricing/admission language. Legal review and owner approval are required before any license or commercial enforcement change. Prices are not approved product policy.
 
-### 5. Gauntlet and adversarial execution
+## Next implementation sequence
 
-Gauntlet remains an explicit opt-in design. Do not execute candidate-controlled code in the CI orchestration job. Production disposable-VM/strong-isolation, resource limits, replay protection, and independent qualification must exist before candidate-supplied probes are enabled.
+1. Reconcile the ADP address-book candidate with current development; retain one canonical manifest/evidence schema and prove the production host boundary before treating enrollment as operational.
+2. Reconcile the human-interaction candidate, then validate event ordering, idempotency, acknowledgement gaps, replay, browser accessibility, and the synthetic/live distinction.
+3. Rebuild the durable rerun/dispatch slice on current contracts: exact candidate identity, bounded retries, immutable audit, host authorization, one-shot consumption, and replay protection.
+4. Connect ADP relationship notices to bounded work groups and existing Await/Gate plus FSM_Execution, without inventing a second scheduler.
+5. Prove the full CODE RED red → diagnostic → bounded repair proposal → independent host authorization → isolated candidate change → exact-SHA green loop.
+6. Keep Gauntlet as an explicit opt-in barrier until disposable isolation, resource limits, replay protection, and independent qualification are demonstrated.
+7. Coordinate StoryBuilder's authored scene/beat sequence with CiAi's evidence semantics; every visible capability claim must link to implementation, tests, or exact workflow evidence.
 
-### 6. Dependency graph and performance aggregation
+## Pages and publication
 
-The dependency-readiness and ecosystem-performance documents describe intended gates. A runtime graph evaluator, bounded fan-out, performance aggregation, and provider-specific required-check policy remain separate implementation tasks.
+CiAi's own Pages workflow intentionally builds on push/PR but publishes only after an explicit `workflow_dispatch` from `development` with `deploy=true`. Do not weaken that owner-controlled gate. The current front door is an illustrative, static experience—not a live telemetry dashboard or production ADP host. StoryBuilder owns narrative sequencing and authored assets; CiAi owns its implementation, evidence, and policy semantics.
 
-## Deliberate non-actions
+## Branch and authority discipline
 
-- No NuGet package was published.
-- No release or deployment was created.
-- No canonical branch was deleted or rewritten.
-- No branch was deleted by the assistant.
-- No automatic merge, rerun, or candidate-code execution was authorized by a passing evidence report.
+The canonical branch inventory is exactly `development` plus `master`. Current inventory contains six additional feature/fix branches. Inventory and recover their unique work before any owner-directed cleanup; no branch is deleted here.
+
+No merge, NuGet publication, release, Pages deployment, credential change, or branch deletion is authorized by a passing build or evidence report.
