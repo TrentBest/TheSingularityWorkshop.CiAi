@@ -1,6 +1,6 @@
 # CI Workflow Implementation Audit
 
-> Snapshot: 2026-11-25. Verified implementation commit: `7eb9727e8854255064f2bfb674ff40cedc0db24b`. The workflow-family catalog is an inventory of vocabulary and intended coverage; this audit records only capabilities exercised by code and workflow evidence.
+> Current snapshot: 2026-12-08. Current verified development baseline before this documentation-only refresh: `d28965b4046f2b6525e6b98e56f23285923da5c2`. [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642870), [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642831), [Pages build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642817), and [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642869) succeeded at that exact SHA; Pages deployment was skipped by design. Sith Policy reports six additional feature/fix branches beyond `development` and `master`. The workflow-family catalog is an inventory of vocabulary and intended coverage; this audit records only capabilities exercised by code and workflow evidence. The older `7eb9727e...` run set below is retained as historical evidence, not the current baseline.
 
 ## Verified self-hosting path
 
@@ -34,10 +34,10 @@ Verified runs for commit `7eb9727e8854255064f2bfb674ff40cedc0db24b`:
 | Pages publication plan | Implemented as a plan | No Pages deployment or publication action |
 | Workflow provenance and PR identity | Implemented | Protected workflow bytes and provider head/base/merge identities are independently checked |
 | TRX diagnostics and artifact archive | Implemented | Exact-run binding and bounded digest verification |
-| Foundry artifact-ready notices | Implemented as contracts | Live `FSM_Foundry` host adapter remains |
+| Artifact-ready notices | Implemented as contracts | Host integration is owned by `FSM_Execution`; no live production adapter is claimed here |
 | Repository builder and manifest | Implemented | Existing builder is canonical; repository-wide enrollment and README stamping remain |
 | External observer profiles | Partial | Profile contract exists; broad manifest-driven enrollment is deferred |
-| Durable rerun/dispatch ledger | Not implemented | See `CODE_RED_NEXT_STEPS.md` |
+| Durable rerun intent and dispatch authorization | Implemented reference slice | Exact-candidate request, bounded attempts, idempotent file-backed intent ledger, fresh-observation authorization evaluator, one-shot hash-chain replay ledger, and single-dispatch coordinator; production authenticated host and distributed storage remain unproven |
 | Repository README badge stamper | Not implemented | Do not introduce a competing composition API |
 | Gauntlet candidate execution | Not enabled | Explicit opt-in and independently qualified host isolation required |
 | Dependency graph execution gates | Partial/design | Runtime graph evaluation and bounded orchestration remain |
