@@ -1,5 +1,7 @@
 # Destination-specific publication policy and Pages experience contract
 
+**Current exact-head verification (2026-12-08, development `d28965b4046f2b6525e6b98e56f23285923da5c2`):** [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642870), [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642831), [Pages build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642817), and [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48005642869) all completed successfully. The Pages deployment was intentionally not triggered. Sith Policy reports six additional feature/fix branches beyond `development` and `master`; no branch was deleted.
+
 **Historical verification (2026-11-26):** The policy evaluator, deterministic Pages plan, and workflow text generator are implemented on `development`. Contract Verification, Exact Commit Evidence, Sith Policy, and the existing Pages deployment all succeeded for exact SHA `900cda96c18c2b4cc3dbe27d4ecd280202a01ec8`. The preceding source-contract baseline `711ccd529d75bda0b7e586e5448d8499aa52ab75` passed 123/123 contract tests and also passed Cog Ecosystem Integration. The GitHub Actions Pages host adapter, durable site assembly, and GUI.Blazer integration remain planned and unverified.
 
 ## Why publication policy belongs to the destination
