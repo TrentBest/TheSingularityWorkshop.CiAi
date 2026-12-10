@@ -24,6 +24,12 @@ public sealed record CiWorkflowJobObservation(
 {
     public DateTimeOffset? StartedAt { get; init; }
     public DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>
+    /// True only when GitHub reports an inverted timestamp pair for a completed skipped job.
+    /// The original provider timestamps remain unchanged and must not be treated as a duration.
+    /// </summary>
+    public bool HasTimestampOrderAnomaly { get; init; }
 }
 
 /// <summary>A bounded job collection for one explicit workflow run attempt.</summary>
@@ -158,14 +164,19 @@ public sealed class GitHubActionsWorkflowJobCollector
 
         var startedAt = OptionalTimestamp(root, "started_at");
         var completedAt = OptionalTimestamp(root, "completed_at");
-        if (startedAt.HasValue && completedAt.HasValue && completedAt.Value < startedAt.Value)
+        var hasTimestampOrderAnomaly = startedAt.HasValue && completedAt.HasValue &&
+            completedAt.Value < startedAt.Value;
+        if (hasTimestampOrderAnomaly &&
+            !(string.Equals(status, "completed", StringComparison.Ordinal) &&
+              string.Equals(conclusion, "skipped", StringComparison.Ordinal)))
             throw new InvalidDataException("GitHub job completion timestamp predates its start timestamp.");
 
         return new CiWorkflowJobObservation(id, runId, attempt, name, status, conclusion, url,
             Array.AsReadOnly(steps.OrderBy(x => x.Number).ToArray()))
         {
             StartedAt = startedAt,
-            CompletedAt = completedAt
+            CompletedAt = completedAt,
+            HasTimestampOrderAnomaly = hasTimestampOrderAnomaly
         };
     }
 
