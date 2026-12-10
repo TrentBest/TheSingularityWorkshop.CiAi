@@ -124,6 +124,64 @@ internal static class GitHubActionsWorkflowJobCollectorTests
 
         using (var client = new HttpClient(new StubHandler((_, _) =>
         {
+            var skippedWithInvertedTimes = response
+                .Replace("\"conclusion\": \"failure\"", "\"conclusion\": \"skipped\"")
+                .Replace("2026-10-24T04:01:00Z", "2026-10-24T03:57:59Z");
+            return Task.FromResult(JsonResponse(skippedWithInvertedTimes));
+        })))
+        {
+            var result = await new GitHubActionsWorkflowJobCollector(client)
+                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2);
+            Assert(result.Jobs[0].HasTimestampOrderAnomaly &&
+                result.Jobs[0].StartedAt == DateTimeOffset.Parse("2026-10-24T03:58:00Z") &&
+                result.Jobs[0].CompletedAt == DateTimeOffset.Parse("2026-10-24T03:57:59Z"),
+                "completed skipped job must preserve inverted provider timestamps and mark the timing anomaly");
+        }
+
+        using (var client = new HttpClient(new StubHandler((_, _) =>
+        {
+            var successfulWithInvertedTimes = response
+                .Replace("\"conclusion\": \"failure\"", "\"conclusion\": \"success\"")
+                .Replace("2026-10-24T04:01:00Z", "2026-10-24T03:57:59Z");
+            return Task.FromResult(JsonResponse(successfulWithInvertedTimes));
+        })))
+        {
+            await ThrowsAsync<InvalidDataException>(() => new GitHubActionsWorkflowJobCollector(client)
+                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2));
+        }
+
+        using (var client = new HttpClient(new StubHandler((_, _) =>
+        {
+            var normalSkipped = response
+                .Replace("\"conclusion\": \"failure\"", "\"conclusion\": \"skipped\"");
+            return Task.FromResult(JsonResponse(normalSkipped));
+        })))
+        {
+            var result = await new GitHubActionsWorkflowJobCollector(client)
+                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2);
+            Assert(!result.Jobs[0].HasTimestampOrderAnomaly &&
+                result.Jobs[0].StartedAt.HasValue && result.Jobs[0].CompletedAt.HasValue &&
+                result.Jobs[0].CompletedAt >= result.Jobs[0].StartedAt,
+                "normally ordered skipped-job timestamps should remain ordinary provider facts");
+        }
+
+        using (var client = new HttpClient(new StubHandler((_, _) =>
+        {
+            var missingTimes = response
+                .Replace("\"started_at\": \"2026-10-24T03:58:00Z\",", string.Empty)
+                .Replace("\"completed_at\": \"2026-10-24T04:01:00Z\",", string.Empty);
+            return Task.FromResult(JsonResponse(missingTimes));
+        })))
+        {
+            var result = await new GitHubActionsWorkflowJobCollector(client)
+                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2);
+            Assert(result.Jobs[0].StartedAt is null && result.Jobs[0].CompletedAt is null &&
+                !result.Jobs[0].HasTimestampOrderAnomaly,
+                "missing provider timestamps must remain absent rather than being synthesized");
+        }
+
+        using (var client = new HttpClient(new StubHandler((_, _) =>
+        {
             var invalidTimes = response.Replace("2026-10-24T04:01:00Z", "2026-10-24T03:00:00Z");
             return Task.FromResult(JsonResponse(invalidTimes));
         })))
@@ -196,7 +254,7 @@ internal static class GitHubActionsWorkflowJobCollectorTests
             new GitHubActionsWorkflowJobCollector(new HttpClient()).GetJobsForAttemptAsync(
                 "TrentBest/SimpleDemos", 42, 0));
 
-        Console.WriteLine("PASS: 13 GitHub Actions workflow job collector checks.");
+        Console.WriteLine("PASS: 17 GitHub Actions workflow job collector checks.");
     }
 
     private static string Job(long id, long runId, int attempt) =>
