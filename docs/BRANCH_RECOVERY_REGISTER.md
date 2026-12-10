@@ -29,7 +29,7 @@ The candidate has valuable, overlapping work across several domains and is subst
 - exact-run evidence and required-check changes;
 - a single pre-release manifest/evidence contract shape.
 
-The version-shape correction is now partly integrated. The repository-manifest slice was recovered onto `development` in the manifest migration commits (`CiAiRepositoryManifest` now accepts only `ciai.repository.v1`; the v1 schema includes optional relationships/ADP settings; legacy v1 manifests without those fields remain readable; `schemas/ciai.repository.v2.schema.json` and `CurrentSchemaV2` are removed). The remaining workflow-evidence migration is still candidate-only: current `development` retains `schemas/ciai.workflow-evidence.v2.schema.json`, `CiWorkflowEvidencePacketV2`, `CiWorkflowEvidenceV2Outbox`, the v2 execution-notice enqueuer, and related tests/docs. Track the next slice under [issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128); inventory external consumers and persisted payloads before removing the evidence reader/writer path.
+The version-shape correction is now partly integrated. The repository-manifest slice was recovered onto `development` in the manifest migration commits (`CiAiRepositoryManifest` now accepts only `ciai.repository.v1`; the v1 schema includes optional relationships/ADP settings; legacy v1 manifests without those fields remain readable; `schemas/ciai.repository.v2.schema.json` and `CurrentSchemaV2` are removed). The remaining workflow-evidence migration is still candidate-only: current `development` retains `schemas/ciai.workflow-evidence.v2.schema.json`, `CiWorkflowEvidencePacketV2`, `CiWorkflowEvidenceV2Outbox`, the v2 execution-notice enqueuer, and related tests/docs. Track the next slice under [issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128); inventory external consumers and persisted payloads before removing the evidence reader/writer path. The consumer audit found: FSM_Execution PR #50 already consumes the unnumbered `ciai.workflow-evidence` packet; ServerApp PR #24 composes that host boundary; raWWar PR #15 still validates `ciai.workflow-evidence.v2` and must migrate with the producer; HeadlessAi PR #13 intentionally retains the separately owner-approved `ciai.test-results.v1` report identity. Do not port #123's unnumbered `CiTestResultReport` change without a new owner decision.
 
 The latest capacity-reactivation correction is commit `0d491b209858021b200c5fdf4db52efd464a580a`: a Removed repository must consume capacity again when reactivated, while an already-active idempotent enrollment/rename remains idempotent. No exact-head workflow result for that fix has been observed; do not call it validated yet. The fix remains on the candidate branch and has not been ported to `development` or validated on its exact candidate head.
 
@@ -39,6 +39,16 @@ Remaining admission blockers:
 - production issuer keys, signature verification, and revocation infrastructure;
 - authenticated host admission integration;
 - a real artifact endpoint and end-to-end capacity refusal/receipt proof.
+
+### Cross-repository contract consumers
+
+The evidence contract is a producer/consumer chain, not a CiAi-only rename:
+- [FSM_Execution PR #50](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/pull/50) currently consumes the unnumbered workflow-evidence packet through CiAi's parser.
+- [ServerApp PR #24](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/pull/24) composes the authenticated host/lifecycle boundary and must remain in downstream exact-SHA validation.
+- [raWWar PR #15](https://github.com/TrentBest/raWWar/pull/15) still validates `ciai.workflow-evidence.v2` and `workflowEvidenceV2`; update it with the producer migration, preserving CompletePass and ActionableFailure.
+- [HeadlessAi PR #13](https://github.com/TrentBest/TheSingularityWorkshop.HeadlessAi/pull/13) uses the separately approved `ciai.test-results.v1` report identity. Preserve it; do not port #123's unnumbered test-results change without an explicit owner decision.
+
+No downstream source branch was changed during this audit. Coordination notes were added to CiAi issue #128 and raWWar PR #15.
 
 ### #122 and #124 — donor branches
 
