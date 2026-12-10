@@ -1,6 +1,6 @@
 # CODE RED — implementation status and next steps
 
-> Status snapshot: 2026-12-09. Canonical implementation branch: `development`. The latest verified head is `26f8a9b5b37f1d100d0b9a120e7109b2affa54ea`; its Contract Verification, Exact Commit Evidence, Pages artifact build, and Sith Policy workflows all passed. The repository-manifest v1 consolidation is integrated on this head. Cog Ecosystem Integration (including vertical contract and live-provider evidence verification) passed on the preceding implementation baseline `5345dc2feba6566a2be6cba8a4793229e9e56882`. Pages deployment was intentionally skipped. Six extra feature/fix branches remain; a successful policy workflow does not mean the branch inventory is compliant.
+> Status snapshot: 2026-12-09. Canonical implementation branch: `development`. The latest verified audit head is `e55648e542eae051d482dd966a15670679651f2c`; Contract Verification, Exact Commit Evidence, Pages artifact build, and Sith Policy all passed. The repository-manifest v1 consolidation is integrated; the workflow-evidence v2 family remains an explicitly tracked, consumer-coordinated migration under issue #128. Cog Ecosystem Integration (including vertical contract and live-provider evidence verification) passed on the preceding implementation baseline `5345dc2feba6566a2be6cba8a4793229e9e56882`. Pages deployment was intentionally skipped. Six extra feature/fix branches remain.
 
 ## What is implemented on development
 
@@ -37,13 +37,13 @@ This is a host-side reference implementation, not an authenticated transport, li
 
 ## Exact-head verification
 
-For the verified development head `26f8a9b5b37f1d100d0b9a120e7109b2affa54ea`:
-- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752661) — success, including package packing and an isolated external consumer restore/build.
-- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752401) — success.
-- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752553) — success; deployment job skipped.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752466) — workflow success; inventory still contains six extra feature/fix branches.
+For the verified development/audit head `e55648e542eae051d482dd966a15670679651f2c`:
+- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463345877) — success, including package packing and an isolated external consumer restore/build.
+- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463345856) — success.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463345901) — success; deployment job skipped.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463346198) — workflow success; inventory still contains six extra feature/fix branches.
 
-The preceding implementation head `5345dc2feba6566a2be6cba8a4793229e9e56882` passed [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988710), including vertical contract and live-provider evidence verification. The manifest migration and subsequent documentation/Pages audit were verified separately on the exact development head.
+The preceding implementation head `5345dc2feba6566a2be6cba8a4793229e9e56882` passed [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988710), including vertical contract and live-provider evidence verification. The repository-manifest migration and downstream consumer audit were verified separately on the exact development head.
 
 ## Candidate work — not yet integrated wholesale
 
