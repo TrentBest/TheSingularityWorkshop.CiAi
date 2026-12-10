@@ -35,7 +35,7 @@ dotnet run --project samples/TheSingularityWorkshop.CiAi.ObserveRun -- TrentBest
 
 Use a real 40-character SHA in place of the placeholder. The observer uses bounded pagination and writes raw run/job evidence. To evaluate a policy, configure `CIAI_REQUIRED_WORKFLOW_PATHS` as a semicolon-separated list of exact workflow paths. Missing, duplicate, non-terminal, unsuccessful, or incomplete required evidence fails closed. The report separates API discovery completeness, required-evidence completeness, terminality, and success. Without a configured required-workflow policy, `complete` is false. The report is a raw, read-only observation—not a release verdict or publication approval.
 
-## 02 — Agentic development: CODE RED
+## 03 — Agentic development: CODE RED
 
 **The primary product direction is CiAi-driven, turn-stepped AI development.** An LLM is the developer under test: it receives bounded task context, proposes a typed repository operation, and must earn a fresh CiAi verdict for the exact candidate commit. A green CI result is evidence, not permission to mutate a repository.
 
@@ -60,14 +60,14 @@ Track the coordinated acceptance path:
 - [CommandAi proposal composition through AiCi](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/37)
 - [Experiences Minesweeper pilot](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/37)
 
-## 03 — First real consumer: AnyApp
+## 04 — First real consumer: AnyApp
 
 AnyApp is CiAi's first source-based consumer pilot. It keeps GitHub Actions as the authoritative build/test/publish executor and uses CiAi to observe the exact AnyApp commit, run attempt, jobs, and steps. The integration is read-only and advisory; its first real runs are still exercising the failure-evidence path.
 
 - [AnyApp consumer walkthrough and evidence-lane map](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/blob/development/docs/Samples/AnyApp.md)
 - [AnyApp CiAi evidence workflow](https://github.com/TrentBest/AnyApp/blob/development/.github/workflows/ciai-evidence.yml)
 
-## 04 — New consumer: SingularityUniversalRoleplayingSystem
+## 05 — New consumer: SingularityUniversalRoleplayingSystem
 
 SURPS is the Workshop's shared roleplaying ontology. Its root AgentOnboarding contract passes CiAi v1 at an exact commit, and a pinned read-only observer reports its Pages workflow with separate completeness, terminality, and success facts. The Pages build and deployment now both succeed. SURPS consumes CiAi's pinned reusable `deploy-pages.yml`; its site-specific build remains owned by SURPS.
 
@@ -76,7 +76,7 @@ SURPS is the Workshop's shared roleplaying ontology. Its root AgentOnboarding co
 - [SURPS onboarding issue](https://github.com/TrentBest/TheSingularityWorkshop.SingularityUniversalRoleplayingSystem/issues/1)
 - [CiAi onboarding issue](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/84)
 
-## 05 — Next consumer: ServerSC2
+## 06 — Next consumer: ServerSC2
 
 ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritative SC2 match/replay evidence; CiAi owns exact GitHub workflow/artifact provenance, test-result normalization, and the CI verdict. This integration is coordinated but not yet implemented or verified.
 
@@ -99,7 +99,7 @@ ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritativ
 
 - [CODE RED implementation status and next steps](docs/CODE_RED_NEXT_STEPS.md) — verified evidence path, implemented capabilities, and deliberately deferred work.
 
-## 06 — Architecture and proof
+## 07 — Architecture and proof
 
 - [Pages publication contract](docs/PAGES_PUBLICATION_CONTRACT.md) — destination-specific approval policy, failure-safe last-known-good experience, operational dashboard, and current implementation status.
 - [Ecosystem Atlas Pages contract](docs/ECOSYSTEM_ATLAS_PAGES_CONTRACT.md) — observed territory, discovery frontier, explicit ADP membership, provenance, and safe build-terrace rules.
