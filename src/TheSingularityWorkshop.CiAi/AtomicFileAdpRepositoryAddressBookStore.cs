@@ -141,7 +141,7 @@ public sealed class AtomicFileAdpRepositoryAddressBookStore : IAdpRepositoryAddr
                 item.State != AdpRepositoryEnrollmentState.Removed &&
                 string.Equals(item.LicenseeProfileId, enrollment.LicenseeProfileId, StringComparison.Ordinal));
             var isReactivation = existingById is not null;
-            if (!isReactivation && configuredCount >= entitlement.MaximumConfiguredRepositories)
+            if (configuredCount >= entitlement.MaximumConfiguredRepositories)
                 return Result(AdpRepositoryEnrollmentOutcome.UpgradeRequired, null,
                     "CIAI_LICENSE_REPOSITORY_LIMIT_EXCEEDED", correlationId);
 
