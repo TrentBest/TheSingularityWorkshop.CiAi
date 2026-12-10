@@ -1,0 +1,69 @@
+# CiAi branch recovery register
+
+**Snapshot:** 2026-12-09 (local date).  
+**Canonical policy:** `development` is the mutable integration line; `master` is the published, release-aligned state. Preserve every noncanonical branch until its unique work has been reviewed and the owner explicitly authorizes retirement. This register is an inventory, not permission to delete or rewrite branches.
+
+## Current inventory
+
+| Branch | PR | Compare to `development` at snapshot | Purpose and recovery status |
+|---|---:|---:|---|
+| `development` | — | canonical | Active implementation and dependency-integration line. |
+| `master` | — | canonical | Published state. Do not use as a development scratch branch. |
+| `feature/adp-address-book-admission` | [#123](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/123) | 161 ahead / 51 behind | ADP repository address book, atomic single-host enrollment reference, entitlement/admission contracts, HTTP artifact publisher, exact-run evidence corrections, and pre-release contract consolidation. Keep as the primary recovery candidate; do not merge wholesale. |
+| `feature/commercial-license-and-repository-entitlement` | [#94](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/94) | 20 ahead / 229 behind | Custom commercial source-license proposal, five-repository allowance, entitlement evaluator, and provisional pricing/admission research. Preserve for legal/product review; no license transition, pricing commitment, or billing activation is approved. |
+| `feature/dispatch-bound-http-artifact-publisher` | [#124](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/124), closed | 11 ahead / 51 behind | Original dispatch-bound HTTP artifact publisher, host-owned credential-provider contract, and tests. Adapted publisher work is present on #123, but the donor branch is not yet recoverable into current `development`; preserve until #123 is reconciled or the publisher is separately integrated and verified. |
+| `feature/durable-ci-rerun-requests-development` | [#92](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/92) | 226 ahead / 229 behind | Durable rerun intent, one-shot authorization/replay ledger, receipt reconciliation, evidence delivery, and broad cross-repository CODE RED coordination. Current `development` already contains important rerun/dispatch reference foundations; compare behavior and downstream pins slice by slice. Do not merge wholesale or delete. |
+| `feature/human-interaction-pages` | [#125](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/125) | 26 ahead / 51 behind | Human-interaction Pages prototype and presentation packaging. Its session/message/event/acknowledgement contracts and reference stores have already been ported to `development`; remaining unique value is the visual prototype and its Pages packaging/accessibility review. Do not merge wholesale. |
+| `fix/exact-run-observer-evidence` | [#122](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/122), closed | 12 ahead / 51 behind | Exact-run observer/evidence completeness correction. Its evaluator and regression-test files are byte-identical to the versions on #123, but those candidate changes are not yet integrated into `development`. Preserve until that recovery is completed and verified. |
+
+The comparisons above are point-in-time counts from the snapshot date. Re-run the compare immediately before any integration or owner-directed cleanup.
+
+## Recovery decisions
+
+### #123 — primary ADP recovery candidate
+
+The candidate has valuable, overlapping work across several domains and is substantially diverged. Its current diff against `development` includes:
+- typed ADP enrollment and repository-admission contracts;
+- an atomic, cross-process-locked **single-host reference** address-book store;
+- HTTP artifact publication and a host-supplied credential-provider contract;
+- exact-run evidence and required-check changes;
+- a single pre-release manifest/evidence contract shape.
+
+The version-shape correction is important: the #123 branch removes `schemas/ciai.repository.v2.schema.json`, `schemas/ciai.workflow-evidence.v2.schema.json`, `CiWorkflowEvidencePacketV2`, and the parallel v2 outbox, and carries the useful manifest/evidence behavior in the canonical pre-release v1 surfaces. Current `development` still contains those v2 surfaces. Recover this consolidation deliberately; do not reintroduce v2 identifiers before the first v1 release.
+
+The latest capacity-reactivation correction is commit `0d491b209858021b200c5fdf4db52efd464a580a`: a Removed repository must consume capacity again when reactivated, while an already-active idempotent enrollment/rename remains idempotent. No exact-head workflow result for that fix has been observed; do not call it validated yet.
+
+Remaining admission blockers:
+- a trusted host authorization proof (or an explicitly internal trusted-host-only store seam) bound to actor + ADP + immutable repository + operation;
+- production shared transactional storage rather than the single-host file-store reference;
+- production issuer keys, signature verification, and revocation infrastructure;
+- authenticated host admission integration;
+- a real artifact endpoint and end-to-end capacity refusal/receipt proof.
+
+### #122 and #124 — donor branches
+
+Both PRs are closed, but their branches remain. The exact-run evaluator/tests from #122 are byte-identical to the versions carried by #123. The publisher from #124 is adapted into #123's candidate contract. Neither donor branch is yet fully recovered into current `development`; closure of a PR is not branch-deletion authorization.
+
+### #92 — durable rerun and CODE RED work
+
+The branch contains a large, divergent set of rerun, authorization, replay, receipt, publisher, workflow, documentation, and downstream-integration changes. Some reference foundations are already present in current `development`, so file-level additions in a merge-base diff must not be assumed to be new capabilities. Recover only after semantic comparison against current source and consumer pins. Preserve the exact-candidate and one-shot authorization invariants; ambiguous dispatch outcomes remain unknown and are not automatically retried.
+
+### #94 — commercial licensing
+
+This branch changes the root license and adds a historical MIT copy plus provisional commercial pricing. Those are product/legal decisions, not implementation defaults. Keep the branch for review; do not merge, publish, enforce pricing, or activate billing without explicit approval.
+
+### #125 — human interaction Pages
+
+The typed interaction contracts, append-only event reference store, acknowledgement cursor, and registered contract tests are already on `development`. The remaining prototype is synthetic/local-only. Reconcile only the visual surface and build packaging; preserve the explicit non-claims around live telemetry, authenticated transport, remote session sync, LLM connectivity, and repository-write authority.
+
+## Safe retirement gate
+
+A noncanonical branch is eligible for owner review for retirement only after:
+1. its purpose and associated PR/issues are identified;
+2. every unique commit and changed file has been reviewed;
+3. useful work is integrated into `development`, or explicitly rejected with the reason recorded;
+4. exact-head build, contract, policy, and relevant downstream consumer checks pass on the integrated candidate;
+5. no open PR, workflow, pinned consumer, release process, or human review still depends on it; and
+6. the owner explicitly authorizes deletion.
+
+No branch was deleted or rewritten to produce this register. Branch-count compliance remains a human-owned cleanup decision.
