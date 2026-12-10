@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
 using TheSingularityWorkshop.CiAi;
 
 internal static class AtomicFileAdpRepositoryAddressBookStoreTests
@@ -86,6 +89,30 @@ internal static class AtomicFileAdpRepositoryAddressBookStoreTests
             Assert(emptyProof.Outcome == AdpRepositoryEnrollmentOutcome.InvalidRequest,
                 "empty signed entitlement proof must be rejected before verification");
 
+            // Model a removed membership, then consume the newly freed slot with another
+            // repository. Reactivation must be treated as a new active enrollment.
+            var reactivationRoot = Path.Combine(root, "reactivation");
+            var reactivationStore = new AtomicFileAdpRepositoryAddressBookStore(reactivationRoot, verifier, time);
+            for (var index = 1; index <= 5; index++)
+            {
+                var enrolled = await reactivationStore.TryEnrollAsync(
+                    Enrollment(index, "Owner", $"Repo{index}", "adp-a"), proof);
+                if (enrolled.Outcome != AdpRepositoryEnrollmentOutcome.Enrolled)
+                    throw new InvalidOperationException("Reactivation fixture must begin at the five-repository limit.");
+            }
+
+            MarkFirstEnrollmentRemoved(reactivationRoot);
+            var replacement = await reactivationStore.TryEnrollAsync(
+                Enrollment(6, "Other", "Repo6", "adp-b"), proof);
+            Assert(replacement.Outcome == AdpRepositoryEnrollmentOutcome.Enrolled && replacement.MayStartWork,
+                "a different repository must be able to consume the slot freed by removal");
+
+            var reactivation = await reactivationStore.TryEnrollAsync(
+                Enrollment(1, "Owner", "Repo1", "adp-a"), proof);
+            Assert(reactivation.Outcome == AdpRepositoryEnrollmentOutcome.UpgradeRequired &&
+                !reactivation.MayStartWork,
+                "reactivating a removed repository must consume a slot and fail when the licensee is at capacity");
+
             var concurrentStore = new AtomicFileAdpRepositoryAddressBookStore(
                 Path.Combine(root, "concurrent"), verifier, time);
             var concurrentResults = await Task.WhenAll(Enumerable.Range(1, 12).Select(index =>
@@ -106,12 +133,27 @@ internal static class AtomicFileAdpRepositoryAddressBookStoreTests
             var corruptStore = new AtomicFileAdpRepositoryAddressBookStore(corruptRoot, verifier, time);
             await ThrowsAsync<InvalidDataException>(() => corruptStore.FindByGitHubRepositoryIdAsync(1).AsTask());
 
-            return 19;
+            return 21;
         }
         finally
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    private static void MarkFirstEnrollmentRemoved(string directory)
+    {
+        var path = Path.Combine(directory, "address-book.json");
+        var envelope = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        var payload = envelope["payloadJson"]!.GetValue<string>();
+        var entries = JsonNode.Parse(payload)!.AsArray();
+        entries[0]!["state"] = (int)AdpRepositoryEnrollmentState.Removed;
+
+        var updatedPayload = entries.ToJsonString();
+        envelope["payloadJson"] = updatedPayload;
+        envelope["payloadSha256"] = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(updatedPayload))).ToLowerInvariant();
+        File.WriteAllText(path, envelope.ToJsonString());
     }
 
     private static AdpRepositoryEnrollment Enrollment(long id, string owner, string repository, string adp) =>
