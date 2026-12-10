@@ -1,6 +1,6 @@
 # CODE RED — implementation status and next steps
 
-> Status snapshot: 2026-12-09. Canonical implementation branch: `development`. The latest source-integrated implementation baseline `5345dc2feba6566a2be6cba8a4793229e9e56882` passed Build, Contract Verification, Cog Ecosystem Integration (including vertical contract and live-provider evidence verification), Exact Commit Evidence, and Sith Policy. Subsequent documentation/Pages commits `2d88fb802ac34cb02230216cfb067aa4c5fc8d9f` and `a04179b4dca0fe605cc939d83842b0bc8ea4359d` also passed their exact-head Contract Verification, Exact Commit Evidence, Pages artifact build, and Sith Policy workflows. The deployment job was intentionally skipped on both. A successful policy workflow does not mean the branch inventory is compliant: six extra feature/fix branches remain.
+> Status snapshot: 2026-12-09. Canonical implementation branch: `development`. The latest verified head is `26f8a9b5b37f1d100d0b9a120e7109b2affa54ea`; its Contract Verification, Exact Commit Evidence, Pages artifact build, and Sith Policy workflows all passed. The repository-manifest v1 consolidation is integrated on this head. Cog Ecosystem Integration (including vertical contract and live-provider evidence verification) passed on the preceding implementation baseline `5345dc2feba6566a2be6cba8a4793229e9e56882`. Pages deployment was intentionally skipped. Six extra feature/fix branches remain; a successful policy workflow does not mean the branch inventory is compliant.
 
 ## What is implemented on development
 
@@ -12,7 +12,8 @@
 - Exact-source contract verification, external package-consumer validation, and a separate read-only evidence observer.
 
 ### Repository and pipeline composition
-- The canonical immutable `CiAiRepositoryBuilder` and repository manifest remain the composition surface.
+- The canonical immutable `CiAiRepositoryBuilder` remains the composition surface.
+- `CiAiRepositoryManifest` now has one pre-release `ciai.repository.v1` schema: provider-neutral badges, optional directed relationships, and bounded ADP settings share that shape. Older v1 manifests without the optional fields remain readable and serialize to the canonical complete v1 form; the parallel repository-manifest v2 schema/parser has been removed from `development`.
 - Directed repository relationships and immutable change-notice identity support explicit producer/consumer/Experience graphs.
 - Workflow planning, deterministic scheduling, Await/Gate contracts, CI Matrix expansion, and typed GrammarAi/ProtocolAi workflow semantics.
 - Pages publication-plan composition and deterministic workflow generation, kept separate from provider execution and deployment.
@@ -36,25 +37,25 @@ This is a host-side reference implementation, not an authenticated transport, li
 
 ## Exact-head verification
 
-For the latest documentation/Pages audit head `a04179b4dca0fe605cc939d83842b0bc8ea4359d`:
-- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459782577) — success; deployment job skipped.
-- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459782352) — success.
-- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459782473) — success.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459782493) — workflow success; inventory still contains six extra feature/fix branches.
+For the verified development head `26f8a9b5b37f1d100d0b9a120e7109b2affa54ea`:
+- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752661) — success, including package packing and an isolated external consumer restore/build.
+- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752401) — success.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752553) — success; deployment job skipped.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48462752466) — workflow success; inventory still contains six extra feature/fix branches.
 
-The preceding source-integrated implementation head `5345dc2feba6566a2be6cba8a4793229e9e56882` passed [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988710), including vertical contract and live-provider evidence verification. The intervening commits only refreshed exact-head Pages evidence links, corrected README section numbering, and reconciled this status record.
+The preceding implementation head `5345dc2feba6566a2be6cba8a4793229e9e56882` passed [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988710), including vertical contract and live-provider evidence verification. The manifest migration and subsequent documentation/Pages audit were verified separately on the exact development head.
 
 ## Candidate work — not yet integrated wholesale
 
 These drafts contain useful work, but divergence means they must be reconciled against current development before integration. Do not treat their tests or documentation as proof for the current branch.
 
 ### ADP address book and admission — [PR #123](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/123)
-The candidate adds typed repository enrollment, a durable single-host file-store reference implementation, entitlement evaluation, admission contracts, and an HTTP artifact publisher. Its limits remain explicit: production shared transactional storage, signed issuer/key and revocation infrastructure, authenticated host integration, and end-to-end capacity refusal/receipt behavior remain unproven. The last measured comparison on 2026-12-09 was 161 commits ahead and 50 behind `development`; compare again before any reconciliation because this count moves as `development` advances.
+The candidate adds typed repository enrollment, a durable single-host file-store reference implementation, entitlement evaluation, admission contracts, and an HTTP artifact publisher. Its limits remain explicit: production shared transactional storage, signed issuer/key and revocation infrastructure, authenticated host integration, and end-to-end capacity refusal/receipt behavior remain unproven. The last measured comparison at the branch-register snapshot was 161 commits ahead and 51 behind `development`; compare again before any reconciliation because this count moves as `development` advances.
 
-The previously identified capacity-reactivation edge case now has a regression-test fix committed on the candidate branch (`0d491b209858021b200c5fdf4db52efd464a580a`): reactivation is checked against the licensee-wide limit while active idempotent enrollment/rename remains idempotent. No exact-head workflow result for that fix has been observed, so it is not yet validated. The separate host-issued authorization proof/store-seam review remains open. The candidate now removes the parallel `v2` manifest/evidence schemas, `CiWorkflowEvidencePacketV2`, and the v2 outbox, folding useful behavior into one pre-release v1 shape; current `development` still contains those v2 surfaces. This is a valuable recovery target, but it must be reconciled and validated as a focused contract migration rather than merged wholesale. Close the host trust seam and rerun exact-head verification before considering integration.
+The previously identified capacity-reactivation edge case now has a regression-test fix committed on the candidate branch (`0d491b209858021b200c5fdf4db52efd464a580a`): reactivation is checked against the licensee-wide limit while active idempotent enrollment/rename remains idempotent. No exact-head workflow result for that fix has been observed, so it is not yet validated. The separate host-issued authorization proof/store-seam review remains open. The candidate removes the parallel v2 manifest/evidence schemas and folds useful behavior into one pre-release v1 shape. The repository-manifest portion is now recovered on `development`: `CurrentSchemaV2` and `schemas/ciai.repository.v2.schema.json` are gone, and the v1 schema/parser/tests/docs agree. The remaining evidence-contract migration is still candidate-only: current `development` retains `ciai.workflow-evidence.v2`, `CiWorkflowEvidencePacketV2`, the v2 outbox/enqueuer, and related tests/docs. Recover that as a separate, compatibility-aware slice rather than merging #123 wholesale. Close the host trust seam and rerun exact-head verification before considering the remaining candidate work.
 
 ### Human interaction Pages prototype — [PR #125](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/125)
-The host-neutral interaction contracts, event store, acknowledgement store, and contract tests have already been ported to canonical `development`; do not merge this PR wholesale or duplicate those files. The remaining value is the Pages visual prototype and build packaging. The last measured comparison on 2026-12-09 was 26 commits ahead and 50 behind `development`; isolate/reconcile its visual surface against the current Pages workflow, then perform browser, keyboard, reduced-motion, mobile, and accessibility review. Keep it draft until that work is validated. It remains synthetic/local-only and is not deployed.
+The host-neutral interaction contracts, event store, acknowledgement store, and contract tests have already been ported to canonical `development`; do not merge this PR wholesale or duplicate those files. The remaining value is the Pages visual prototype and build packaging. The last measured comparison at the branch-register snapshot was 26 commits ahead and 51 behind `development`; isolate/reconcile its visual surface against the current Pages workflow, then perform browser, keyboard, reduced-motion, mobile, and accessibility review. Keep it draft until that work is validated. It remains synthetic/local-only and is not deployed.
 
 ### Durable rerun and dispatch — implemented foundation on development
 Development contains an immutable exact-candidate dispatch input contract; a bounded rerun-intent contract (maximum three additional attempts and a seven-day request lifetime); an idempotent file-backed request ledger; a fail-closed authorization evaluator bound to a fresh host observation (60-second default freshness) and short-lived host authorization (15-minute default lifetime); an append-only file-backed authorization replay ledger with an SHA-256 hash chain; and a coordinator that consumes one authorization immediately before issuing one GitHub Actions `workflow_dispatch`. Ambiguous dispatch outcomes are classified as unknown and are not automatically retried with the consumed authorization.
@@ -67,12 +68,13 @@ This draft contains proposed license transition and provisional pricing/admissio
 ## Next implementation sequence
 
 1. Complete the narrow trusted-host integration for the human-interaction stream: authenticate the user/device, bind authorization to session and repository scope, allocate sequences server-side, deliver/replay events, and persist acknowledgements without exposing repository-write authority.
-2. Reconcile the ADP address-book candidate with current development; preserve one canonical manifest/evidence schema, fix reactivation capacity accounting, and prove the host authorization seam before describing enrollment as end-to-end operational.
-3. Reconcile the remaining PR #125 Pages prototype/visual surface without duplicating the already-integrated contracts; validate the browser and accessibility experience.
-4. Connect ADP relationship notices to bounded work groups and existing Await/Gate plus FSM_Execution, without inventing a second scheduler.
-5. Prove the full CODE RED red → diagnostic → bounded repair proposal → independent host authorization → isolated candidate change → exact-SHA green loop using the implemented dispatch coordinator, with ambiguous outcomes remaining non-retryable.
-6. Keep Gauntlet as an explicit opt-in barrier until disposable isolation, resource limits, replay protection, and independent qualification are demonstrated.
-7. Coordinate StoryBuilder's authored scene/beat sequence with CiAi's evidence semantics; every visible capability claim must link to implementation, tests, or exact workflow evidence.
+2. Complete the focused workflow-evidence v1 consolidation from #123 after inventorying external consumers and persisted payloads; preserve deliberate read compatibility where evidence requires it, and remove the parallel v2 packet/outbox only after exact contract tests pass.
+3. Reconcile the ADP address-book candidate with current development; preserve one canonical evidence schema, validate the reactivation capacity fix, and prove the host authorization seam before describing enrollment as end-to-end operational.
+4. Reconcile the remaining PR #125 Pages prototype/visual surface without duplicating the already-integrated contracts; validate the browser and accessibility experience.
+5. Connect ADP relationship notices to bounded work groups and existing Await/Gate plus FSM_Execution, without inventing a second scheduler.
+6. Prove the full CODE RED red → diagnostic → bounded repair proposal → independent host authorization → isolated candidate change → exact-SHA green loop using the implemented dispatch coordinator, with ambiguous outcomes remaining non-retryable.
+7. Keep Gauntlet as an explicit opt-in barrier until disposable isolation, resource limits, replay protection, and independent qualification are demonstrated.
+8. Coordinate StoryBuilder's authored scene/beat sequence with CiAi's evidence semantics; every visible capability claim must link to implementation, tests, or exact workflow evidence.
 
 ## Pages and publication
 
