@@ -1,6 +1,6 @@
 # CODE RED — implementation status and next steps
 
-> Status snapshot: 2026-12-09. Canonical implementation branch: `development`, current verified head `5345dc2feba6566a2be6cba8a4793229e9e56882`. Exact-head Build, Contract Verification, Cog Ecosystem Integration (including vertical contract and live-provider evidence verification), Exact Commit Evidence, and Sith Policy workflows all completed successfully. The Pages artifact build succeeded; the deployment job was intentionally skipped. A successful policy workflow does not mean the branch inventory is compliant: six extra feature/fix branches remain.
+> Status snapshot: 2026-12-09. Canonical implementation branch: `development`, current verified head `2d88fb802ac34cb02230216cfb067aa4c5fc8d9f`. The latest documentation/Pages follow-up passed exact-head Contract Verification, Exact Commit Evidence, Pages artifact build, and Sith Policy. The preceding implementation head `5345dc2feba6566a2be6cba8a4793229e9e56882` also passed Cog Ecosystem Integration, including vertical contract and live-provider evidence verification. The Pages artifact build succeeded; deployment was intentionally skipped. A successful policy workflow does not mean the branch inventory is compliant: six extra feature/fix branches remain.
 
 ## What is implemented on development
 
@@ -36,24 +36,25 @@ This is a host-side reference implementation, not an authenticated transport, li
 
 ## Exact-head verification
 
-For `5345dc2feba6566a2be6cba8a4793229e9e56882`:
-- [Build and Pages artifact workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988450) — success; Pages deployment job skipped.
-- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988475) — success.
-- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988710) — success, including vertical contract and live-provider evidence verification.
-- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988537) — success.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988443) — workflow success; inventory still contains six extra feature/fix branches.
+For the latest verified development head `2d88fb802ac34cb02230216cfb067aa4c5fc8d9f`:
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459185200) — success; deployment job skipped.
+- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459185284) — success.
+- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459185230) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48459185211) — workflow success; inventory still contains six extra feature/fix branches.
+
+The preceding implementation head `5345dc2feba6566a2be6cba8a4793229e9e56882` also passed [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48222988710), including vertical contract and live-provider evidence verification. That source/integration proof is retained as the implementation baseline; the later commits only refresh Pages evidence links and README section numbering.
 
 ## Candidate work — not yet integrated wholesale
 
 These drafts contain useful work, but divergence means they must be reconciled against current development before integration. Do not treat their tests or documentation as proof for the current branch.
 
 ### ADP address book and admission — [PR #123](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/123)
-The candidate adds typed repository enrollment, a durable single-host file-store reference implementation, entitlement evaluation, admission contracts, and an HTTP artifact publisher. Its limits remain explicit: production shared transactional storage, signed issuer/key and revocation infrastructure, authenticated host integration, and end-to-end capacity refusal/receipt behavior remain unproven. It is currently 159 commits ahead and 46 behind `development`.
+The candidate adds typed repository enrollment, a durable single-host file-store reference implementation, entitlement evaluation, admission contracts, and an HTTP artifact publisher. Its limits remain explicit: production shared transactional storage, signed issuer/key and revocation infrastructure, authenticated host integration, and end-to-end capacity refusal/receipt behavior remain unproven. It is currently 161 commits ahead and 49 behind `development`.
 
-A review identified a capacity edge case: reactivating a previously removed repository may be treated as an existing enrollment and bypass the licensee-wide configured-repository limit. The candidate must distinguish idempotent active enrollment from reactivation and add a regression test proving reactivation consumes capacity. A separate review also requires a host-issued authorization proof (or an explicitly internal trusted-host-only store seam) bound to actor + ADP + immutable repository + operation. The draft must also retain the single canonical pre-1.0 schema/contract shape; do not introduce `v2` identifiers before an actual v1 release. Reconcile and rerun exact-head verification before considering integration.
+The previously identified capacity-reactivation edge case now has a regression-test fix committed on the candidate branch (`0d491b209858021b200c5fdf4db52efd464a580a`): reactivation is checked against the licensee-wide limit while active idempotent enrollment/rename remains idempotent. No exact-head workflow result for that fix has been observed, so it is not yet validated. The separate host-issued authorization proof/store-seam review remains open. The current candidate file set still contains parallel `v2` manifest/evidence schema files and `*V2` implementation surfaces, contrary to the pre-1.0 single-contract rule. Reconcile the candidate against current development, preserve one canonical contract shape, close the host trust seam, and rerun exact-head verification before considering integration.
 
 ### Human interaction Pages prototype — [PR #125](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/125)
-The host-neutral interaction contracts, event store, acknowledgement store, and contract tests have already been ported to canonical `development`; do not merge this PR wholesale or duplicate those files. The remaining value is the Pages visual prototype and build packaging. The PR is 26 commits ahead and 46 behind `development`; isolate/reconcile its visual surface against the current Pages workflow, then perform browser, keyboard, reduced-motion, mobile, and accessibility review. Keep it draft until that work is validated. It remains synthetic/local-only and is not deployed.
+The host-neutral interaction contracts, event store, acknowledgement store, and contract tests have already been ported to canonical `development`; do not merge this PR wholesale or duplicate those files. The remaining value is the Pages visual prototype and build packaging. The PR is 26 commits ahead and 49 behind `development`; isolate/reconcile its visual surface against the current Pages workflow, then perform browser, keyboard, reduced-motion, mobile, and accessibility review. Keep it draft until that work is validated. It remains synthetic/local-only and is not deployed.
 
 ### Durable rerun and dispatch — implemented foundation on development
 Development contains an immutable exact-candidate dispatch input contract; a bounded rerun-intent contract (maximum three additional attempts and a seven-day request lifetime); an idempotent file-backed request ledger; a fail-closed authorization evaluator bound to a fresh host observation (60-second default freshness) and short-lived host authorization (15-minute default lifetime); an append-only file-backed authorization replay ledger with an SHA-256 hash chain; and a coordinator that consumes one authorization immediately before issuing one GitHub Actions `workflow_dispatch`. Ambiguous dispatch outcomes are classified as unknown and are not automatically retried with the consumed authorization.
