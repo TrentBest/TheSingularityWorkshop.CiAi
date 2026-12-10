@@ -5,7 +5,7 @@
   "description": "The single pre-release v1 manifest shape. Relationships, provider-neutral badge metadata, and bounded ADP settings are optional declarations; none grants execution or repository-write authority.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "repository", "badges", "dependencies", "extensions", "relationships", "adp"],
+  "required": ["schema", "repository", "badges", "dependencies", "extensions"],
   "properties": {
     "schema": { "const": "ciai.repository.v1" },
     "repository": { "$ref": "#/$defs/repository" },
