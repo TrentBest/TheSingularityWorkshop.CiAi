@@ -98,6 +98,7 @@ ServerSC2 is the next CODE RED evidence integration. ServerSC2 owns authoritativ
 - [Composite pipeline gates](docs/COMPOSITE_PIPELINE_GATES.md) and [dependency readiness policy](docs/DEPENDENCY_READINESS_POLICY.md) — fail-closed dependency and gate composition.
 
 - [CODE RED implementation status and next steps](docs/CODE_RED_NEXT_STEPS.md) — verified evidence path, implemented capabilities, and deliberately deferred work.
+- [Branch recovery register](docs/BRANCH_RECOVERY_REGISTER.md) — point-in-time inventory of noncanonical branches, unique work, and owner-controlled retirement gates.
 
 ## 07 — Architecture and proof
 
