@@ -1,6 +1,6 @@
 # CODE RED — implementation status and next steps
 
-> Status snapshot: 2026-12-09. Canonical implementation branch: `development`. The latest verified audit head is `e55648e542eae051d482dd966a15670679651f2c`; Contract Verification, Exact Commit Evidence, Pages artifact build, and Sith Policy all passed. The repository-manifest v1 consolidation is integrated; the workflow-evidence v2 family remains an explicitly tracked, consumer-coordinated migration under issue #128. Cog Ecosystem Integration (including vertical contract and live-provider evidence verification) passed on the preceding implementation baseline `5345dc2feba6566a2be6cba8a4793229e9e56882`. Pages deployment was intentionally skipped. Six extra feature/fix branches remain.
+> Status snapshot: 2026-12-12. Canonical implementation branch: `development`. The latest exact-head implementation verified in this status record is `99f6efa091bf6366d6f77ea9b8139d2ff33b3795`; Contract Verification, Cog Ecosystem Integration, Exact Commit Evidence, Pages artifact build, and Sith Policy all passed. The skipped-job timestamp compatibility fix (#126) is implemented and exact-head verified. The repository-manifest v1 consolidation is integrated; the workflow-evidence v2 family remains an explicitly tracked, consumer-coordinated migration under issue #128. Pages artifact validation succeeded; public deployment was intentionally not triggered. The current branch inventory includes `development`, `master`, and six additional noncanonical branches; no branch was deleted.
 
 ## What is implemented on development
 
@@ -37,7 +37,16 @@ This is a host-side reference implementation, not an authenticated transport, li
 
 ## Exact-head verification
 
-For the verified development/audit head `e55648e542eae051d482dd966a15670679651f2c`:
+For the latest verified implementation head `99f6efa091bf6366d6f77ea9b8139d2ff33b3795`:
+- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447170) — success, including the registered skipped-job timestamp regression tests, package packing, and isolated external-consumer restore/build.
+- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447162) — success, including vertical-contract and live-provider evidence verification.
+- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447236) — success; the exact source workflow run/attempt and provenance archive were resolved and validated.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447946) — success; this validates the artifact only, and the owner-controlled deployment job was not run.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447172) — workflow success; this is not branch-cleanup authorization.
+
+The #126 collector fix preserves raw inverted timestamps only for completed/skipped jobs and marks `HasTimestampOrderAnomaly`; inverted timestamps for jobs that ran remain rejected. Missing timestamps remain absent. See [issue #126](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/126) and commits [ae775ae](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/ae775aed457d1e4de98349b3b2bba93b36515c02) and [99f6efa](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/99f6efa091bf6366d6f77ea9b8139d2ff33b3795).
+
+For the earlier verified development/audit head `e55648e542eae051d482dd966a15670679651f2c`:
 - [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463345877) — success, including package packing and an isolated external consumer restore/build.
 - [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463345856) — success.
 - [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48463345901) — success; deployment job skipped.
