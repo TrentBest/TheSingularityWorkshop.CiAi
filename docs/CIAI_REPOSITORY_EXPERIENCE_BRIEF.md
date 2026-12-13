@@ -71,16 +71,16 @@ The StoryBuilder roster should identify CiAi as the Workshop's evidence/governan
 - [x] The Pages workflow separates artifact validation from owner-controlled deployment.
 - [ ] Browser and accessibility review of the current visitor journey is recorded at an exact source revision.
 - [ ] Every status indicator shown as current is backed by an exact provider run/attempt or explicitly labelled as a fixture.
-- [ ] StoryBuilder adds CiAi to the coordinated repository experience roster with its evidence/governance role.
+- [x] StoryBuilder has added the existing `ciai` destination as the evidence/governance control room; its roster evidence snapshot should be refreshed as new exact-head artifacts are accepted.
 - [ ] Any future live dashboard is backed by a safe, provenance-bound projection; Pages never receives credentials or performs consequential actions.
 
 ## Current verification snapshot
 
-This brief was updated against CiAi `development` source `d236a255d7ecbfb64075a7930bc724746eb66882` (2026-12-13). All four exact-head workflows completed successfully:
+This brief's current verification snapshot is CiAi `development` source `d009673d58776c0075f17019e678fa67e9b5e086` (2026-12-13). All four exact-head workflows completed successfully:
 
-- [Contract Verification #1758](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665909)
-- [Exact Commit Evidence #398](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665876)
-- [Sith Policy #1770](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665902)
-- [Pages workflow #551](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665918)
+- [Contract Verification #1759](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665081)
+- [Exact Commit Evidence #399](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665087)
+- [Sith Policy #1771](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665121)
+- [Pages artifact validation #552](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665104) — uploaded artifact [16703309776](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665104/artifacts/16703309776).
 
 The Pages run was push-triggered validation; it is not evidence of public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The current public experience therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
