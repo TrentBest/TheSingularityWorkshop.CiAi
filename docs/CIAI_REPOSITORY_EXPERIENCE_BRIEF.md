@@ -61,6 +61,8 @@ Track the shared experience work in [StoryBuilder issue #26](https://github.com/
 
 The StoryBuilder roster should identify CiAi as the Workshop's evidence/governance instrument, not as a generic CI status badge or a live autonomous agent. The shared visitor journey should link visitors from the synthetic demonstration into the actual source workflows, observer sample, contract documentation, and relevant owning repositories.
 
+**Consumer alignment is part of this coordination.** StoryBuilder's current `.ciai/repository.json` on `development` still declares `ciai.repository.v2`, while current CiAi `development` accepts the canonical pre-release `ciai.repository.v1` manifest. StoryBuilder PR #1 also carries the v2 identity and must migrate its manifest, pinned validator, and reusable-workflow inputs before it can claim compatibility with current CiAi. Preserve all six directed relationship declarations and `adp: null`; those edges describe build relationships, not ADP enrollment. This handoff is recorded on [StoryBuilder PR #1](https://github.com/TrentBest/StoryBuilder/pull/1) and CiAi [issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128).
+
 ## Acceptance checklist
 
 - [x] The landing page explains what CiAi is and what it deliberately is not.
@@ -74,5 +76,12 @@ The StoryBuilder roster should identify CiAi as the Workshop's evidence/governan
 
 ## Current verification snapshot
 
-The brief is authored against CiAi `development` source `37fe7505e4f2e54df7a54926a86d4179f0fbe01e` (2026-12-13). At inspection, Contract Verification, Exact Commit Evidence, and Pages artifact/deployment workflow runs for that exact source revision completed successfully. The deployment workflow's successful run means the workflow completed; the repository's explicit dispatch gate remains the authority for whether a public deployment actually occurred. Re-check the exact run and deployment record before updating this snapshot or claiming a newly published visitor experience.
+This brief's current verification snapshot is CiAi `development` source `e501e522e61571380002443409f52bb4e572d654` (2026-12-13). The following exact-head workflows completed successfully:
+
+- [Contract Verification #1757](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190145)
+- [Exact Commit Evidence #397](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190167)
+- [Sith Policy #1769](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190131)
+- [Pages workflow #550](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190166)
+
+The Pages run was push-triggered validation; it is not evidence of public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The current public experience therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
 
