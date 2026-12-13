@@ -61,7 +61,7 @@ Track the shared experience work in [StoryBuilder issue #26](https://github.com/
 
 The StoryBuilder roster should identify CiAi as the Workshop's evidence/governance instrument, not as a generic CI status badge or a live autonomous agent. The shared visitor journey should link visitors from the synthetic demonstration into the actual source workflows, observer sample, contract documentation, and relevant owning repositories.
 
-**Consumer alignment is part of this coordination.** StoryBuilder's current `.ciai/repository.json` on `development` still declares `ciai.repository.v2`, while current CiAi `development` accepts the canonical pre-release `ciai.repository.v1` manifest. StoryBuilder PR #1 also carries the v2 identity and must migrate its manifest, pinned validator, and reusable-workflow inputs before it can claim compatibility with current CiAi. Preserve all six directed relationship declarations and `adp: null`; those edges describe build relationships, not ADP enrollment. This handoff is recorded on [StoryBuilder PR #1](https://github.com/TrentBest/StoryBuilder/pull/1) and CiAi [issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128).
+**Consumer alignment is verified on the current StoryBuilder development source.** StoryBuilder's `.ciai/repository.json` declares `ciai.repository.v1`. Its `.github/workflows/pages.yml` calls CiAi's reusable `ciai-contracts.yml` pinned to immutable commit `99a28915ce1c9c959f4477e25d0fee9c442bbee7` and passes the same SHA as `ciai-ref`; the Pages artifact build asserts `ciai.repository.v1`. The pinned CiAi validator documentation also specifies the single pre-release v1 manifest. The earlier report of a StoryBuilder v2 manifest and historical-validator mismatch was stale and is withdrawn; no schema migration is required for this consumer based on the current source. Preserve StoryBuilder's six directed relationship declarations and `adp: null`. The current consumer-head validation runs are [StoryBuilder dotnet #2254](https://github.com/TrentBest/StoryBuilder/actions/runs/49181577422), [Pages #989](https://github.com/TrentBest/StoryBuilder/actions/runs/49181577427), and [Sith Policy #1509](https://github.com/TrentBest/StoryBuilder/actions/runs/49181577181); these were queued when this snapshot was written and must not be represented as passed. The handoff correction is recorded on [StoryBuilder issue #26](https://github.com/TrentBest/StoryBuilder/issues/26) and CiAi [issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128).
 
 ## Acceptance checklist
 
@@ -76,12 +76,11 @@ The StoryBuilder roster should identify CiAi as the Workshop's evidence/governan
 
 ## Current verification snapshot
 
-This brief's current verification snapshot is CiAi `development` source `e501e522e61571380002443409f52bb4e572d654` (2026-12-13). The following exact-head workflows completed successfully:
+This brief was updated against CiAi `development` source `d236a255d7ecbfb64075a7930bc724746eb66882` (2026-12-13). All four exact-head workflows completed successfully:
 
-- [Contract Verification #1757](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190145)
-- [Exact Commit Evidence #397](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190167)
-- [Sith Policy #1769](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190131)
-- [Pages workflow #550](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180190166)
+- [Contract Verification #1758](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665909)
+- [Exact Commit Evidence #398](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665876)
+- [Sith Policy #1770](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665902)
+- [Pages workflow #551](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49180665918)
 
 The Pages run was push-triggered validation; it is not evidence of public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The current public experience therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
-
