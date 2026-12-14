@@ -48,8 +48,21 @@ public sealed record CiAiDependencyRegistrationLedger
     public static CiAiDependencyRegistrationApplyResult ApplyVerifiedSnapshot(
         CiAiDependencyRegistrationLedger? current,
         CiAiDependencyRegistrationSnapshot snapshot,
+        long sourceRevision)
+        => ApplyVerifiedSnapshotCore(current, snapshot, sourceRevision, null);
+
+    internal static CiAiDependencyRegistrationApplyResult ApplyVerifiedSnapshot(
+        CiAiDependencyRegistrationLedger? current,
+        CiAiDependencyRegistrationSnapshot snapshot,
         long sourceRevision,
-        CiAiDependencyRegistrationVerificationAudit? verificationAudit = null)
+        CiAiDependencyRegistrationVerificationAudit verificationAudit)
+        => ApplyVerifiedSnapshotCore(current, snapshot, sourceRevision, verificationAudit);
+
+    private static CiAiDependencyRegistrationApplyResult ApplyVerifiedSnapshotCore(
+        CiAiDependencyRegistrationLedger? current,
+        CiAiDependencyRegistrationSnapshot snapshot,
+        long sourceRevision,
+        CiAiDependencyRegistrationVerificationAudit? verificationAudit)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         if (sourceRevision < 1)
