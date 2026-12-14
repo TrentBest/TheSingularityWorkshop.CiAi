@@ -3,7 +3,7 @@
 ## Current V1 implementation snapshot — 2026-12-14
 
 Canonical branch: `development`  
-Latest validated head: [`8c1b14d793209b079f2347706aaac0e3013a13b9`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/8c1b14d793209b079f2347706aaac0e3013a13b9)  
+Latest validated head: [`0682429918406a67e577e647b4eaed39c41a8042`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/0682429918406a67e577e647b4eaed39c41a8042)  
 Validated implementation baseline: [`5dff82d776709388a9adffce47c8c7ef7f393de6`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/5dff82d776709388a9adffce47c8c7ef7f393de6)
 
 CiAi has one active workflow-evidence packet and delivery path. The serialized packet is explicitly `contractVersion: 1` with schema `ciai.workflow-evidence.v1`. Provider run/job observations, provenance, and host-registered required-check bindings/observations are carried together. The outbox verifies packet/binding parity, rejects duplicate JSON properties in both packet and outer JSONL wrapper, preserves exact payload bytes/digests on replay, and never restores host trust from durable data. The dispatch enqueuer requires complete evidence, trusted workflow definition, verified checkout, and a non-empty host-registered required-check set.
@@ -12,16 +12,17 @@ The parallel evidence packet, outbox, enqueuer, schema, and test suites have bee
 
 ## Exact-head validation
 
-The latest `development` head, `8c1b14d793209b079f2347706aaac0e3013a13b9`, passed all five push-triggered workflows:
-- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092752) — success. The contract job completed successfully, including the contract harness with the new HTTP inventory-provider suite.
-- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092746) — success.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092842) — success.
-- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092758) — both vertical-contract and live-provider-evidence jobs succeeded.
-- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092803) — static site build and artifact upload succeeded; the deploy job was skipped by design because this was a push event, not an explicit publication dispatch.
+The latest `development` head, `0682429918406a67e577e647b4eaed39c41a8042`, passed all four workflows triggered by its documentation-only push:
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49213040972) — success, including build, contract harness, package validation, and isolated external package-consumer validation.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49213041022) — success; exact source evidence was observed and validated.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49213041245) — success.
+- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49213041053) — static site build and artifact upload succeeded; deploy job skipped by design because this was a push event, not an explicit publication dispatch.
 
-The Pages artifact is [`16716902697`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092803), 28,151 bytes, SHA-256 `7f075915ef87105222bb70153c8a083125ca19799ca40aa177949e4e4e31b7cf`. This is a validated build artifact, not evidence of a public deployment. The Pages workflow requires a deliberate `workflow_dispatch` with `deploy=true` from `development`; no such dispatch was made.
+Cog Ecosystem Integration did not run for this documentation-only commit; its latest source-code validation remains the successful run on `8c1b14d793209b079f2347706aaac0e3013a13b9` ([run](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092758)), where both vertical-contract and live-provider-evidence jobs succeeded.
 
-The earlier exact-head validation at `0718396bcba6c9bbcc6ad352a1b2d0be3164a580` also passed all five push-triggered workflows. Its artifact and run records are historical evidence; the current exact-head results above supersede them.
+The current Pages artifact is [`16717582595`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49213041053), 28,150 bytes, SHA-256 `6c7fe4011053aeae7fbbc5f9f2859e39f7d040a7b5f674066ffd8db383992cc2`. This is a validated build artifact, not evidence of a public deployment. The Pages workflow requires a deliberate `workflow_dispatch` with `deploy=true` from `development`; no such dispatch was made.
+
+The preceding source-code head `8c1b14d793209b079f2347706aaac0e3013a13b9` passed all five workflows, including Cog integration and the HTTP inventory-provider contract suite.
 
 ## Pages experience and StoryBuilder handoff
 
@@ -46,7 +47,7 @@ The installation-scoped `GitHubInstallationRepositoryInventoryProvider` is imple
 
 The durable `FileCiAiRepositoryInventoryRevisionProvider` now has focused contract coverage for revision sequencing and fail-closed persisted-state handling. The HTTP inventory provider now has a dedicated `GitHubInstallationRepositoryInventoryProviderTests` suite registered in the contract harness. It exercises the installation repositories endpoint and pinned request headers/bearer authorization; one- and multi-page retrieval; total-count reconciliation and changing totals; duplicate identities; premature termination and page-limit exhaustion; malformed payloads and invalid full names; HTTP failure propagation; pre-cancelled requests without revision allocation; stable SHA-256 evidence digests; and invalid installation IDs. The corrected cancellation stub explicitly observes the cancellation token. This validates the provider's acquisition boundary, not inventory-to-ledger coverage.
 
-This is inventory acquisition, not inventory-to-graph coverage proof. `CiAiEcosystemGraphSnapshot.FromLedgers(...)` remains deliberately `Partial`; accepted source ledgers retain exact source revision/SHA and registration identity. No implemented adapter yet proves that every inventoried repository has a matching accepted source ledger or emits the complete canonical Atlas/dashboard projection envelope. The Atlas remains a contract and design target, not a live data feed or deployed dashboard.
+This is inventory acquisition, not inventory-to-graph coverage proof. `CiAiEcosystemGraphSnapshot.FromLedgers(...)` remains deliberately `Partial`; accepted source ledgers retain exact source revision/SHA and registration identity. A source-verification boundary already exists: `CiAiDependencyRegistrationSourceVerification.Verify(...)` binds a dependency snapshot to the exact successful push run, run attempt, candidate SHA/ref, complete required checks, and host-issued protected-workflow trust decision. However, `FileCiAiDependencyRegistrationLedgerStore` currently persists only the snapshot JSON, source revision, source SHA, and snapshot digest. It does not retain the verification's run attempt, evidence payload digest, workflow path/ref, observation time, or protected trust decision. That provenance is therefore transient at the durable-ledger boundary and cannot yet support an auditable post-restart inventory coverage proof. The next safe implementation step is to define and test a durable, integrity-checked verified-source envelope before building reconciliation; do not treat the current ledger store as proof of retained verification. No implemented adapter yet proves that every inventoried repository has a matching accepted, durably evidenced source record or emits the complete canonical Atlas/dashboard projection envelope. The Atlas remains a contract and design target, not a live data feed or deployed dashboard.
 
 ## Remaining boundary and authority
 
