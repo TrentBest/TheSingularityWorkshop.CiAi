@@ -12,6 +12,7 @@ public sealed class CiAiDependencyRegistrationSourceVerification
         CiWorkflowDefinitionTrustDecision trustDecision)
     {
         Snapshot = snapshot;
+        Evidence = evidence;
         SourceRevision = evidence.RunId;
         SourceRunAttempt = evidence.RunAttempt;
         EvidencePayloadSha256 = evidence.PayloadSha256;
@@ -22,6 +23,8 @@ public sealed class CiAiDependencyRegistrationSourceVerification
     }
 
     public CiAiDependencyRegistrationSnapshot Snapshot { get; }
+    /// <summary>The exact-run packet retained for durable source-verification audit.</summary>
+    public CiWorkflowEvidencePacket Evidence { get; }
     public string SourceRepository => Snapshot.SourceRepository;
     public string SourceCommitSha => Snapshot.SourceCommitSha;
 

@@ -7,6 +7,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
 {
     private const string Focal = "TrentBest/TheSingularityWorkshop.CiAi";
     private const string Target = "TrentBest/TheSingularityWorkshop.GUI";
+    private const string WorkflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     public static int Run()
     {
@@ -97,10 +98,79 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
         });
 
         var snapshot = CiAiDependencyRegistrationSnapshot.FromJson(json);
-        var applied = CiAiDependencyRegistrationLedger.ApplyVerifiedSnapshot(null, snapshot, revision);
-        Assert(applied.Status == CiAiDependencyRegistrationApplyStatus.Applied && applied.Ledger is not null,
-            "valid exact-source snapshot did not apply");
-        return applied.Ledger!;
+        var directory = Path.Combine(Path.GetTempPath(), "ciai-graph-ledger-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new FileCiAiDependencyRegistrationLedgerStore(directory);
+            var applied = store.ApplyVerifiedSnapshot(CreateVerification(snapshot, revision));
+            Assert(applied.Status == CiAiDependencyRegistrationApplyStatus.Applied && applied.Ledger is not null &&
+                applied.Ledger.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess,
+                "valid exact-source snapshot did not apply with current-process verification");
+            return applied.Ledger!;
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static CiAiDependencyRegistrationSourceVerification CreateVerification(
+        CiAiDependencyRegistrationSnapshot snapshot, long runId)
+    {
+        const string sourceRef = "refs/heads/development";
+        var provenanceJson = $$"""
+        {
+          "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
+          "repository": "{{snapshot.SourceRepository}}",
+          "runId": {{runId}},
+          "runAttempt": 1,
+          "workflow": {
+            "ref": "{{snapshot.SourceRepository}}/.github/workflows/ci.yml@{{sourceRef}}",
+            "sha": "{{WorkflowSha}}"
+          },
+          "event": {
+            "name": "push",
+            "ref": "{{sourceRef}}",
+            "sha": "{{snapshot.SourceCommitSha}}",
+            "pullRequest": null
+          },
+          "checkout": {
+            "ref": "{{sourceRef}}",
+            "sha": "{{snapshot.SourceCommitSha}}"
+          }
+        }
+        """;
+        var bytes = Encoding.UTF8.GetBytes(provenanceJson);
+        var provenance = CiWorkflowProvenanceRecord.ParseAndValidate(bytes, snapshot.SourceRepository,
+            runId, 1, Convert.ToHexString(SHA256.HashData(bytes)));
+        var policy = new CiWorkflowDefinitionTrustPolicy(snapshot.SourceRepository,
+            ".github/workflows/ci.yml", sourceRef, WorkflowSha);
+        var workflowBytes = Encoding.UTF8.GetBytes("name: trusted source CI");
+        var trustDecision = policy.Evaluate(provenance, workflowBytes, workflowBytes);
+        var job = new CiWorkflowJobObservation(100, runId, 1, "build-and-test", "completed", "success",
+            new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}/job/100"),
+            Array.AsReadOnly(new[]
+            {
+                new CiWorkflowStepObservation(1, "Build and test", "completed", "success",
+                    "2026-11-28T00:00:00Z")
+            }))
+        {
+            StartedAt = DateTimeOffset.Parse("2026-11-28T00:00:00Z"),
+            CompletedAt = DateTimeOffset.Parse("2026-11-28T00:01:00Z")
+        };
+        var observedRun = new CiWorkflowRunEvidenceObservation(snapshot.SourceRepository,
+            ".github/workflows/ci.yml", runId, 1, sourceRef, snapshot.SourceCommitSha,
+            "push", "CI", CiRunStatus.Completed, CiRunConclusion.Success,
+            new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}"),
+            DateTimeOffset.Parse("2026-11-28T00:02:00Z"),
+            Array.AsReadOnly(new[] { job }), true, true);
+        var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(observedRun, provenance, trustDecision)
+            .WithRequiredChecks(new[]
+            {
+                new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test")
+            });
+        return CiAiDependencyRegistrationSourceVerification.Verify(snapshot, packet, trustDecision,
+            new[] { sourceRef });
     }
 
     private static string RegistrationId(string source, string target, int index)

@@ -60,6 +60,11 @@ public sealed record CiAiEcosystemGraphSnapshot
                 ledger.SourceCommitSha is not { Length: 40 } || !ledger.SourceCommitSha.All(Uri.IsHexDigit))
                 throw new ArgumentException("Every ledger must have a canonical source, positive revision, and exact full commit SHA.", nameof(ledgers));
 
+            if (ledger.VerificationStatus != CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess ||
+                ledger.VerificationAudit is null)
+                throw new InvalidDataException(
+                    $"Source ledger '{ledger.SourceRepository}' must be host-revalidated in this process before graph projection.");
+
             if (!ledgerBySource.TryAdd(ledger.SourceRepository, ledger))
                 throw new ArgumentException($"More than one accepted ledger was supplied for '{ledger.SourceRepository}'.", nameof(ledgers));
 
