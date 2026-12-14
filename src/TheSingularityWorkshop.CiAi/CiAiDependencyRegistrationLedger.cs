@@ -10,17 +10,28 @@ public sealed record CiAiDependencyRegistrationLedger
         string sourceRepository,
         long sourceRevision,
         string sourceCommitSha,
-        IReadOnlyList<CiAiDependencyRegistration> registrations)
+        IReadOnlyList<CiAiDependencyRegistration> registrations,
+        CiAiDependencyRegistrationVerificationAudit? verificationAudit,
+        CiAiDependencyRegistrationVerificationStatus verificationStatus)
     {
         SourceRepository = sourceRepository;
         SourceRevision = sourceRevision;
         SourceCommitSha = sourceCommitSha;
         Registrations = Array.AsReadOnly(registrations.ToArray());
+        VerificationAudit = verificationAudit;
+        VerificationStatus = verificationStatus;
     }
 
     public string SourceRepository { get; }
     public long SourceRevision { get; }
     public string SourceCommitSha { get; }
+    public CiAiDependencyRegistrationVerificationAudit? VerificationAudit { get; }
+
+    /// <summary>
+    /// Trust state for the current process. A durable audit record is not itself a trust credential:
+    /// reloaded records require host revalidation, while schema-v1 records have no retained audit.
+    /// </summary>
+    public CiAiDependencyRegistrationVerificationStatus VerificationStatus { get; }
 
     /// <summary>
     /// The complete active registration set at SourceRevision.
@@ -37,12 +48,14 @@ public sealed record CiAiDependencyRegistrationLedger
     public static CiAiDependencyRegistrationApplyResult ApplyVerifiedSnapshot(
         CiAiDependencyRegistrationLedger? current,
         CiAiDependencyRegistrationSnapshot snapshot,
-        long sourceRevision)
+        long sourceRevision,
+        CiAiDependencyRegistrationVerificationAudit? verificationAudit = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         if (sourceRevision < 1)
             throw new ArgumentOutOfRangeException(nameof(sourceRevision),
                 "A verified source revision must be a positive, monotonically increasing value.");
+        verificationAudit?.ValidateFor(snapshot, sourceRevision);
 
         if (current is not null &&
             !string.Equals(current.SourceRepository, snapshot.SourceRepository, StringComparison.OrdinalIgnoreCase))
@@ -68,9 +81,40 @@ public sealed record CiAiDependencyRegistrationLedger
             snapshot.SourceRepository,
             sourceRevision,
             snapshot.SourceCommitSha,
-            snapshot.Registrations);
+            snapshot.Registrations,
+            verificationAudit,
+            verificationAudit is null
+                ? CiAiDependencyRegistrationVerificationStatus.LegacyUnverified
+                : CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess);
         return new(CiAiDependencyRegistrationApplyStatus.Applied, next);
     }
+
+    internal static CiAiDependencyRegistrationLedger RestoreFromDurableSnapshot(
+        CiAiDependencyRegistrationSnapshot snapshot,
+        long sourceRevision,
+        CiAiDependencyRegistrationVerificationAudit? verificationAudit,
+        CiAiDependencyRegistrationVerificationStatus verificationStatus)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (sourceRevision < 1) throw new ArgumentOutOfRangeException(nameof(sourceRevision));
+        if (verificationStatus == CiAiDependencyRegistrationVerificationStatus.RequiresHostRevalidation &&
+            verificationAudit is null)
+            throw new ArgumentException("Host revalidation state requires a retained verification audit.", nameof(verificationAudit));
+        if (verificationStatus == CiAiDependencyRegistrationVerificationStatus.LegacyUnverified &&
+            verificationAudit is not null)
+            throw new ArgumentException("Legacy-unverified state cannot carry a verification audit.", nameof(verificationAudit));
+        verificationAudit?.ValidateFor(snapshot, sourceRevision);
+        return new CiAiDependencyRegistrationLedger(snapshot.SourceRepository, sourceRevision,
+            snapshot.SourceCommitSha, snapshot.Registrations, verificationAudit, verificationStatus);
+    }
+}
+
+/// <summary>Describes whether source verification is current, must be repeated, or was never retained.</summary>
+public enum CiAiDependencyRegistrationVerificationStatus
+{
+    VerifiedInCurrentProcess,
+    RequiresHostRevalidation,
+    LegacyUnverified
 }
 
 /// <summary>Outcome of applying a complete, externally verified source snapshot.</summary>
