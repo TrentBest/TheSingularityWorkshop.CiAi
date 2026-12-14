@@ -83,8 +83,8 @@ internal static class CiWorkflowGrammarContractTests
         });
         Check("stale schema, unknown wire version, malformed and oversized proposals fail closed",()=>{
             var json=CiWorkflowGrammarMap.CreateProposal(plan).Json;
-            Throws<ArgumentException>(()=>CiWorkflowGrammarMap.ValidateProposal(json.Replace("\"gv\":2","\"gv\":3",StringComparison.Ordinal)));
-            Throws<ArgumentException>(()=>CiWorkflowGrammarMap.ValidateProposal(json.Replace("\"v\":2","\"v\":99",StringComparison.Ordinal)));
+            Throws<ArgumentException>(()=>CiWorkflowGrammarMap.ValidateProposal(json.Replace($"\"gv\":{CiWorkflowGrammarMap.SchemaVersion}","\"gv\":99",StringComparison.Ordinal)));
+            Throws<ArgumentException>(()=>CiWorkflowGrammarMap.ValidateProposal(json.Replace($"\"v\":{GrammarStructureProposalCodec.CurrentWireVersion}","\"v\":99",StringComparison.Ordinal)));
             Throws<ArgumentException>(()=>CiWorkflowGrammarMap.ValidateProposal("{not-json"));
             Throws<ArgumentException>(()=>CiWorkflowGrammarMap.ValidateProposal(new string('x',GrammarLimits.MaxProposalCharacters+1)));
         });
