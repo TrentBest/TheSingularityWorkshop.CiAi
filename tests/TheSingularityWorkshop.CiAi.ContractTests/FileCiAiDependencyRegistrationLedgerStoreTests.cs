@@ -22,7 +22,7 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit, trustedAtAcceptance: false));
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
                 evidencePayloadSha256: new string('0', 64)));
-            AssertThrows<System.Text.Json.JsonException>(() => RebuildAudit(audit, evidencePacketJson: "{"));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit, evidencePacketJson: "{"));
             AssertThrows<InvalidDataException>(() => audit.ValidateFor(
                 CreateSnapshot("5123456789abcdef0123456789abcdef01234567"), 42));
             AssertThrows<InvalidDataException>(() => audit.ValidateFor(first, 41));
