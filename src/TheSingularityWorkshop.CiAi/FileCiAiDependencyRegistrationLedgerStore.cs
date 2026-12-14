@@ -41,7 +41,10 @@ public sealed class FileCiAiDependencyRegistrationLedgerStore : ICiAiDependencyR
         var current = File.Exists(path) ? Read(path) : null;
         var result = CiAiDependencyRegistrationLedger.ApplyVerifiedSnapshot(
             current, snapshot, sourceRevision, audit);
-        if (result.Status != CiAiDependencyRegistrationApplyStatus.Applied)
+        var isExplicitRevalidation = result.Status == CiAiDependencyRegistrationApplyStatus.Duplicate &&
+            current?.VerificationStatus != CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess &&
+            result.Ledger?.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess;
+        if (result.Status != CiAiDependencyRegistrationApplyStatus.Applied && !isExplicitRevalidation)
             return result;
 
         var payload = snapshot.ToJson();
