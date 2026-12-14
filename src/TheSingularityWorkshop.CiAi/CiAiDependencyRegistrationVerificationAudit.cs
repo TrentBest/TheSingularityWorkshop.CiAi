@@ -13,7 +13,7 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
 {
     public const string CurrentSchema = "ciai.dependency-registration-source-audit.v1";
 
-    private CiAiDependencyRegistrationVerificationAudit(
+    public CiAiDependencyRegistrationVerificationAudit(
         string sourceRepository, string sourceCommitSha, long sourceRunId, int sourceRunAttempt,
         string evidencePayloadSha256, string evidencePacketJson, string workflowPath, string sourceRef,
         DateTimeOffset observedAt, string trustDecisionReasonCode, string trustDecisionRepository,
