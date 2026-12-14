@@ -33,6 +33,7 @@ RunSuite("CiAiDevelopmentCandidateTests", () => CiAiDevelopmentCandidateTests.Ru
 RunSuite("CiAiDevelopmentApiTests", () => CiAiDevelopmentApiTests.Run());
 RunSuite("CiRepositoryRelationshipContractTests", () => CiRepositoryRelationshipContractTests.Run());
 RunSuite("CiAiEcosystemGraphSnapshotContractTests", () => CiAiEcosystemGraphSnapshotContractTests.Run());
+await RunSuiteAsync("FileCiAiRepositoryInventoryRevisionProviderTests", () => FileCiAiRepositoryInventoryRevisionProviderTests.RunAsync());
 RunSuite("CiWorkflowGrammarContractTests", () => CiWorkflowGrammarContractTests.Run());
 RunSuite("BenchmarkBuildDispatchTests", () => BenchmarkBuildDispatchTests.Run());
 RunSuite("SuccessfulBuildBenchmarkCoordinatorTests", () => SuccessfulBuildBenchmarkCoordinatorTests.Run());
