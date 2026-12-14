@@ -1,6 +1,6 @@
 # Ecosystem dashboard snapshot v1
 
-**Status: contract/schema draft; no live cross-repository producer or dashboard consumer is implemented.**
+**Status: contract/schema draft; no live cross-repository dashboard snapshot producer or dashboard consumer is implemented.** An installation-scoped GitHub App inventory reader exists, but it does not yet join accepted source ledgers, prove per-repository declaration coverage, or produce this dashboard snapshot.
 
 The dashboard, compact SVG, JSON download, and future host-consumable endpoint must all be projections of one immutable snapshot. This contract deliberately keeps three independent facts separate:
 
