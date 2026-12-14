@@ -130,6 +130,6 @@ The current metadata-only CiAi ready-notice client targets the Execution-owned v
 The manifest capability identity/version selects the bounded consumer. Keep these payload contracts distinct:
 
 - `ciai.test-results.v1` is diagnostic context for a bounded HeadlessAi turn. Its verdict is not authoritative workflow evidence and grants no operation authority.
-- `ciai.workflow-evidence.v2` is the authoritative exact-run/candidate evidence packet used by Execution's evidence and gate policy.
+- `ciai.workflow-evidence.v1` is the authoritative exact-run/candidate evidence packet used by Execution's evidence and gate policy.
 
 A receiver must validate the outer notice first, then dispatch by the registered capability identity/version to the matching bounded payload consumer. It must never parse one payload as the other or infer authorization from a report verdict. The normative host route, authentication, request mapping, receipt, and retrieval rules remain in [Execution's callback contract](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/blob/development/docs/CIAI_ARTIFACT_CALLBACK_CONTRACT.md). The receiver is not yet implemented on current Execution development; this mapping is a producer-side contract alignment, not proof of a live callback.
