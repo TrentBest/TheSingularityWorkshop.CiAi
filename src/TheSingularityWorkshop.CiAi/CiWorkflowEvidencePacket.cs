@@ -32,13 +32,13 @@ public sealed record CiWorkflowEvidencePacket
     }
 
     /// <summary>
-    /// Creates the unnumbered packet only from exact-run provenance already parsed by the trusted artifact retriever.
+    /// Creates the V1 packet only from exact-run provenance already parsed by the trusted artifact retriever.
     /// The host must set workflowDefinitionTrusted only after independently matching WorkflowRef
     /// and WorkflowSha against its protected control-plane policy. This flag is not a substitute
     /// for that host-side verification.
     /// </summary>
     /// <summary>
-    /// Builds the unnumbered packet from the exact collected run/job attempt and a separately validated provenance
+    /// Builds the V1 packet from the exact collected run/job attempt and a separately validated provenance
     /// artifact. The caller must obtain provenance through the trusted provider artifact boundary
     /// and apply protected workflow-definition policy before setting the trust argument.
     /// </summary>
@@ -260,7 +260,7 @@ public sealed record CiWorkflowEvidencePacket
                 throw new InvalidDataException("Candidate checkout evidence does not match the independently recorded checkout ref and SHA.");
 
             // The internal job observation is used only to corroborate the named resolution and
-            // verification steps. The actual ref/SHA comes exclusively from the unnumbered provenance artifact.
+            // verification steps. The actual ref/SHA comes exclusively from the V1 provenance artifact.
             checkoutVerified = observedRun.CandidateCheckoutVerified;
         }
         else
@@ -622,7 +622,7 @@ public sealed record CiWorkflowEvidencePacket
     {
         foreach (var reason in ObservedRun.BlockingReasons)
         {
-            // the observation's candidate checkout bit is not authoritative for the unnumbered packet; replace it with
+            // the observation's candidate checkout bit is not authoritative for the V1 packet; replace it with
             // the independently checked provenance result below.
             if (!string.Equals(reason, "candidate.checkout-unverified", StringComparison.Ordinal))
                 yield return reason;
