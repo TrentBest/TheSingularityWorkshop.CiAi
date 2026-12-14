@@ -124,8 +124,11 @@ internal static class GitHubInstallationRepositoryInventoryProviderTests
                     .GetCompleteInventoryAsync().AsTask());
         }
 
-        using (var client = new HttpClient(new StubHandler((_, _) =>
-            Task.FromResult(JsonResponse(Page(1, new[] { "Org/Repo000" }))))))
+        using (var client = new HttpClient(new StubHandler((_, cancellationToken) =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(JsonResponse(Page(1, new[] { "Org/Repo000" })));
+        })))
         using (var cancellation = new CancellationTokenSource())
         {
             cancellation.Cancel();
