@@ -12,14 +12,16 @@ The parallel evidence packet, outbox, enqueuer, schema, and test suites have bee
 
 ## PR #131 candidate validation
 
-The draft source-audit candidate at [2c1ef5a90fa0a9c6a1a6e7dad131356d76c9e374](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/2c1ef5a90fa0a9c6a1a6e7dad131356d76c9e374) passed:
-- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49223612699), including contract harness, package validation, and isolated external package-consumer build.
-- [CiAi ADP — First Live Loop](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49223612650), including exact-candidate build/test and evidence delivery.
-- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49223612915), including vertical-contract and live-provider-evidence jobs.
-- Sith Policy on the same candidate push.
-- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49223612621), where static artifact build/upload succeeded and deployment was skipped.
+The draft source-audit candidate at [0e101cc9106ff87a51db72160f5c3a045ae8c243](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/0e101cc9106ff87a51db72160f5c3a045ae8c243) passed:
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49226107406), including the expanded contract suite, package validation, and isolated external package-consumer build.
+- [CiAi ADP — First Live Loop](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49226107422), including exact-candidate build/test and evidence delivery.
+- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49226107478), including vertical-contract and live-provider-evidence jobs.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49226103437).
+- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49226107411), where static artifact build/upload succeeded and deployment was skipped.
 
-Codecov reports 92.24% patch coverage with 28 changed lines uncovered. Review the remaining coverage before treating the candidate as fully polished. PR #131 remains draft and unmerged; successful validation does not make it part of `development` or authorize publication.
+The source-audit contract suite now reports 69 checks in its durable dependency ledger test group. Codecov patch coverage improved to 95.01%; 20 changed lines remain uncovered. Review the remaining paths before treating the candidate as fully polished. PR #131 remains draft and unmerged; successful validation does not make it part of `development` or authorize publication.
+
+Next proof boundary: [issue #132 — reconcile installation inventory into complete ecosystem graph snapshots](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/132). Until that work and the subsequent immutable Atlas projection are implemented, graph coverage remains Partial and Atlas is not a live feed.
 ## Exact-head validation
 
 The latest `development` head, `ae45d363a85a79f21eb1a23b5cff897bb73e893a`, passed all four workflows triggered by its documentation-only push:
@@ -61,7 +63,7 @@ This is inventory acquisition, not inventory-to-graph coverage proof. `CiAiEcosy
 
 Candidate PR [#131](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/131) adds a versioned schema-v2 audit envelope retaining those facts and the exact V1 evidence-packet JSON. The audit digest detects accidental corruption only; it is not an authenticity mechanism. A newly accepted record is marked `VerifiedInCurrentProcess`, but a reload is explicitly `RequiresHostRevalidation`; legacy schema-v1 records remain readable as `LegacyUnverified`. The graph projection now rejects both reloaded and legacy ledgers until a host revalidates them in the current process. The store now supports explicit same-revision revalidation: a host must independently reacquire the exact run/provenance/workflow evidence, reconstruct a fresh `CiAiDependencyRegistrationSourceVerification`, and apply it again. Only that newly verified call can promote an identical durable snapshot to `VerifiedInCurrentProcess`; a snapshot-only replay cannot. The provider orchestration that performs those independent refetches and invokes this path is not implemented yet, so post-restart ledgers remain graph-ineligible until a host performs the revalidation. PR #131 remains a draft candidate, but exact head `2c1ef5a90fa0a9c6a1a6e7dad131356d76c9e374` has now passed CiAi Contract Verification, ADP First Live Loop, Cog vertical-contract and live-provider-evidence integration, and Sith Policy. Its Pages artifact build/upload also passed with deployment skipped. Codecov reports 92.24% patch coverage with 28 changed lines uncovered. These candidate changes are not yet part of `development`.
 
-No implemented adapter yet proves that every inventoried repository has a matching accepted, durably evidenced source record or emits the complete canonical Atlas/dashboard projection envelope. The Atlas remains a contract and design target, not a live data feed or deployed dashboard.
+No implemented adapter yet proves that every inventoried repository has a matching accepted, durably evidenced source record or emits the complete canonical Atlas/dashboard projection envelope. [Issue #132](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/132) defines the next inventory-to-ledger reconciliation milestone. The Atlas remains a contract and design target, not a live data feed or deployed dashboard.
 
 ## Remaining boundary and authority
 
