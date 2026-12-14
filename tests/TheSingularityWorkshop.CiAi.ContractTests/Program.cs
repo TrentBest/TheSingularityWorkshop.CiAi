@@ -17,6 +17,7 @@ RunSuite("CiWorkflowRerunRequestLedgerTests", () => CiWorkflowRerunRequestLedger
 RunSuite("CiTestResultArtifactArchiveTests", () => CiTestResultArtifactArchiveTests.Run());
 RunSuite("CiWorkflowEvidenceDeliveryTests", () => CiWorkflowEvidenceDeliveryTests.Run());
 RunSuite("CiWorkflowEvidenceReceiptLedgerV2Tests", () => CiWorkflowEvidenceReceiptLedgerV2Tests.Run());
+RunSuite("CiWorkflowEvidenceV2OutboxTests", () => CiWorkflowEvidenceV2OutboxTests.Run());
 await RunSuiteAsync("FoundryArtifactReadyNoticeClientTests", () => FoundryArtifactReadyNoticeClientTests.RunAsync());
 RunSuite("FoundryArtifactReadyNoticeOutboxTests", () => FoundryArtifactReadyNoticeOutboxTests.Run());
 await RunSuiteAsync("FoundryArtifactReadyNoticeDeliveryCoordinatorTests", () => FoundryArtifactReadyNoticeDeliveryCoordinatorTests.RunAsync());
