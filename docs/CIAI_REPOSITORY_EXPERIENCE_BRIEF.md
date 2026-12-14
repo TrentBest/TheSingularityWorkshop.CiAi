@@ -76,12 +76,12 @@ The StoryBuilder roster should identify CiAi as the Workshop's evidence/governan
 
 ## Current verification snapshot
 
-This brief's current verification snapshot is CiAi `development` source [`1ad09e2798b2988a46e840da3bc7e9aed37b83a3`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/1ad09e2798b2988a46e840da3bc7e9aed37b83a3) (2026-12-14). All five exact-head workflows completed successfully:
+This brief's current verification snapshot is CiAi `development` source [`47be96c7b7f1f578b36f58a2e8359a4dfabf3a08`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/47be96c7b7f1f578b36f58a2e8359a4dfabf3a08) (2026-12-14). All five exact-head workflows completed successfully:
 
-- [Contract Verification #1762](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198775)
-- [Exact Commit Evidence #402](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198780)
-- [Sith Policy #1774](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198801)
-- [Pages artifact build #555](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198777) — uploaded artifact [16704263739](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198777/artifacts/16704263739).
-- [Cog Ecosystem Integration #1141](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198788)
+- [Contract Verification #1768](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49183653813) — build, contract checks, coverage, package validation, and isolated external-consumer verification passed.
+- [Exact Commit Evidence #408](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49183653789) — exact source/run/attempt provenance observation passed.
+- [Sith Policy #1780](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49183653938) — permanent branch policy passed.
+- [Pages artifact build #561](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49183653790) — build succeeded and uploaded [artifact 16705471586](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49183653790/artifacts/16705471586) (28,150 bytes; SHA-256 `6bcec35c3a0fd8d6999f500797050d9f700249ef57ab3b1733c13ef952b29bb5`).
+- [Cog Ecosystem Integration #1146](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49183653795) — vertical contract and retrieved live-provider evidence verification passed.
 
-The Pages workflow's `build` job succeeded and uploaded the `github-pages` artifact (28,150 bytes); its `deploy` job was skipped. This is validated artifact evidence, not a public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The public route therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
+The Pages workflow's `build` job succeeded and uploaded the artifact; its `deploy` job was skipped. This is validated artifact evidence, not a new public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The public route therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
