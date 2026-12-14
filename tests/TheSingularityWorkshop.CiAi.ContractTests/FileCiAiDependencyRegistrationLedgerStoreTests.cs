@@ -356,6 +356,21 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
                 "schema-v1 ledger was not retained as explicitly legacy and unverified");
             AssertThrows<InvalidDataException>(() =>
                 CiAiEcosystemGraphSnapshot.FromLedgers("TrentBest/Consumer", new[] { legacyLedger! }));
+            var unverifiedReplay = CiAiDependencyRegistrationLedger.ApplyVerifiedSnapshot(
+                legacyLedger, first, legacyLedger!.SourceRevision);
+            Assert(unverifiedReplay.Status == CiAiDependencyRegistrationApplyStatus.Duplicate &&
+                unverifiedReplay.Ledger!.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.LegacyUnverified,
+                "snapshot-only replay incorrectly promoted a legacy ledger");
+            var legacyStore = new FileCiAiDependencyRegistrationLedgerStore(legacyRoot);
+            var revalidated = legacyStore.ApplyVerifiedSnapshot(CreateVerification(first, legacyLedger.SourceRevision));
+            Assert(revalidated.Status == CiAiDependencyRegistrationApplyStatus.Duplicate &&
+                revalidated.Ledger!.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess,
+                "fresh exact-run verification did not revalidate an identical durable snapshot");
+            var reloadedRevalidated = new FileCiAiDependencyRegistrationLedgerStore(legacyRoot)
+                .Load(first.SourceRepository);
+            Assert(reloadedRevalidated!.VerificationStatus ==
+                CiAiDependencyRegistrationVerificationStatus.RequiresHostRevalidation,
+                "revalidated ledger did not return to host-revalidation state after another restart");
 
             var stale = CreateSnapshot("1123456789abcdef0123456789abcdef01234567", "TrentBest/Stale");
             Assert(reopened.ApplyVerifiedSnapshot(CreateVerification(stale, 41)).Status == CiAiDependencyRegistrationApplyStatus.Stale,
@@ -388,8 +403,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 57 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 57;
+            Console.WriteLine("PASS: 60 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 60;
         }
         finally
         {
