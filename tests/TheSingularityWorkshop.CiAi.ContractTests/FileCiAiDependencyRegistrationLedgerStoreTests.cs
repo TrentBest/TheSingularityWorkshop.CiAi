@@ -409,9 +409,9 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             DateTimeOffset.Parse("2026-11-28T00:02:00Z"),
             Array.AsReadOnly(new[] { job }), true, true);
         var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(observedRun, provenance, trustDecision);
-        var packetV2 = CiWorkflowEvidencePacketV2.FromPacket(packet,
+        var boundPacket = packet.WithRequiredChecks(
             new[] { new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test") });
-        return CiAiDependencyRegistrationSourceVerification.Verify(snapshot, packetV2, trustDecision,
+        return CiAiDependencyRegistrationSourceVerification.Verify(snapshot, boundPacket, trustDecision,
             allowedSourceRefs ?? new[] { sourceRef });
     }
 
