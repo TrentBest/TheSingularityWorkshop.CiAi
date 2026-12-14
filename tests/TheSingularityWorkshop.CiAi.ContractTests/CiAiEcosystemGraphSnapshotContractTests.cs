@@ -97,7 +97,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
         Check("incomplete inventory, missing source ledger, and focal repository outside inventory fail closed", () =>
         {
             Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
-                Inventory(isComplete: false, Focal), new[] { Ledger(Focal, 13, new string('c', 40)) }));
+                Inventory(false, Focal), new[] { Ledger(Focal, 13, new string('c', 40)) }));
             Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
                 Inventory(Focal, Target), new[] { Ledger(Focal, 14, new string('d', 40)) }));
             Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
@@ -117,6 +117,15 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 "out-of-scope ledger was silently folded into installation coverage");
             Assert(graph.ObservedSourceRepositories.Count == 2,
                 "out-of-scope source was counted toward installation coverage");
+        });
+
+        Check("source audit identity mismatches fail against repository, commit SHA, and run revision", () =>
+        {
+            var ledger = Ledger(Focal, 21, new string('5', 40));
+            var audit = ledger.VerificationAudit!;
+            Throws<InvalidDataException>(() => audit.ValidateFor("TrentBest/Other", ledger.SourceCommitSha, ledger.SourceRevision));
+            Throws<InvalidDataException>(() => audit.ValidateFor(Focal, new string('6', 40), ledger.SourceRevision));
+            Throws<InvalidDataException>(() => audit.ValidateFor(Focal, ledger.SourceCommitSha, ledger.SourceRevision + 1));
         });
 
         Check("reloaded and legacy source ledgers cannot establish complete inventory coverage", () =>
@@ -139,7 +148,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
     }
 
     private static CiAiRepositoryInventorySnapshot Inventory(params string[] repositories)
-        => Inventory(isComplete: true, repositories);
+        => Inventory(true, repositories);
 
     private static CiAiRepositoryInventorySnapshot Inventory(bool isComplete, params string[] repositories)
         => CiAiRepositoryInventorySnapshot.CreateFromTrustedProvider(
