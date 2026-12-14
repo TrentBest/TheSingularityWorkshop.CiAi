@@ -295,15 +295,63 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             AssertThrows<InvalidDataException>(() =>
                 receiptIngestor.IngestAsync(acceptedReceipt.Payload, delivery, "TrentBest/PriorDependent")
                     .AsTask().GetAwaiter().GetResult());
-            Assert(applied.Status == CiAiDependencyRegistrationApplyStatus.Applied, "initial snapshot was not applied");
+            Assert(applied.Status == CiAiDependencyRegistrationApplyStatus.Applied &&
+                applied.Ledger!.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess &&
+                applied.Ledger.VerificationAudit is not null,
+                "initial snapshot did not retain its in-process verification audit");
             Assert(store.ApplyVerifiedSnapshot(CreateVerification(first, 42)).Status == CiAiDependencyRegistrationApplyStatus.Duplicate,
                 "identical replay was not idempotent");
 
             var reopened = new FileCiAiDependencyRegistrationLedgerStore(root);
             var loaded = reopened.Load("TrentBest/Consumer");
             Assert(loaded is not null && loaded.SourceRevision == 42 &&
-                loaded.Registrations.Single().TargetRepository == "TrentBest/Provider",
-                "ledger did not survive store reconstruction");
+                loaded.Registrations.Single().TargetRepository == "TrentBest/Provider" &&
+                loaded.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.RequiresHostRevalidation &&
+                loaded.VerificationAudit is not null &&
+                loaded.VerificationAudit.SourceRunId == 42 &&
+                loaded.VerificationAudit.SourceRunAttempt == 1 &&
+                loaded.VerificationAudit.EvidencePayloadSha256 == verification.EvidencePayloadSha256 &&
+                loaded.VerificationAudit.WorkflowPath == verification.WorkflowPath &&
+                loaded.VerificationAudit.SourceRef == verification.SourceRef &&
+                loaded.VerificationAudit.TrustedAtAcceptance,
+                "ledger reload did not preserve audit facts or require host revalidation");
+
+            var consumerKey = Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes("TRENTBEST/CONSUMER")));
+            var consumerPath = Path.Combine(root, consumerKey + ".json");
+            var consumerEnvelope = File.ReadAllText(consumerPath);
+            var tamperedAudit = System.Text.RegularExpressions.Regex.Replace(consumerEnvelope,
+                "\\\"VerificationAuditSha256\\\": \\"[0-9a-f]{64}\\\"",
+                "\\\"VerificationAuditSha256\\\": \\"" + new string('0', 64) + "\\\"");
+            Assert(!string.Equals(consumerEnvelope, tamperedAudit, StringComparison.Ordinal),
+                "audit tamper fixture did not locate the verification digest");
+            File.WriteAllText(consumerPath, tamperedAudit);
+            AssertThrows<InvalidDataException>(() => reopened.Load("TrentBest/Consumer"));
+            File.WriteAllText(consumerPath, consumerEnvelope);
+
+            var legacyRoot = Path.Combine(root, "legacy-v1");
+            Directory.CreateDirectory(legacyRoot);
+            var legacyPayload = first.ToJson();
+            var legacyDigest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(legacyPayload)))
+                .ToLowerInvariant();
+            var legacyEnvelope = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                SchemaVersion = 1,
+                SourceRepository = first.SourceRepository,
+                SourceRevision = 9,
+                SourceCommitSha = first.SourceCommitSha,
+                SnapshotJson = legacyPayload,
+                SnapshotSha256 = legacyDigest
+            }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            var legacyKey = Convert.ToHexString(SHA256.HashData(
+                Encoding.UTF8.GetBytes(first.SourceRepository.ToUpperInvariant())));
+            File.WriteAllText(Path.Combine(legacyRoot, legacyKey + ".json"), legacyEnvelope);
+            var legacyLedger = new FileCiAiDependencyRegistrationLedgerStore(legacyRoot)
+                .Load(first.SourceRepository);
+            Assert(legacyLedger is not null &&
+                legacyLedger.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.LegacyUnverified &&
+                legacyLedger.VerificationAudit is null,
+                "schema-v1 ledger was not retained as explicitly legacy and unverified");
 
             var stale = CreateSnapshot("1123456789abcdef0123456789abcdef01234567", "TrentBest/Stale");
             Assert(reopened.ApplyVerifiedSnapshot(CreateVerification(stale, 41)).Status == CiAiDependencyRegistrationApplyStatus.Stale,
@@ -336,8 +384,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 50 durable dependency federation, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 50;
+            Console.WriteLine("PASS: 54 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 54;
         }
         finally
         {
