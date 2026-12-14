@@ -78,7 +78,7 @@ public sealed class CiAiDependencyRegistrationSourceVerification
             throw new InvalidDataException("Source workflow does not have a matching host-issued protected-definition trust decision.");
         if (evidence.RequiredChecks.Count == 0 || !evidence.EvidenceComplete || !evidence.IsSuccessful ||
             !evidence.WorkflowDefinitionTrusted ||
-            !evidence.WorkflowEvidence.CheckoutVerified)
+            !evidence.CheckoutVerified)
             throw new InvalidDataException("Source workflow evidence is incomplete, untrusted, or unsuccessful.");
         if (evidence.RunId <= 0 || evidence.RunAttempt <= 0)
             throw new InvalidDataException("Source workflow run identity is invalid.");
