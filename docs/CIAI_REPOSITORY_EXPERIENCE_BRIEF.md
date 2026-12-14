@@ -76,11 +76,12 @@ The StoryBuilder roster should identify CiAi as the Workshop's evidence/governan
 
 ## Current verification snapshot
 
-This brief's current verification snapshot is CiAi `development` source `d009673d58776c0075f17019e678fa67e9b5e086` (2026-12-13). All four exact-head workflows completed successfully:
+This brief's current verification snapshot is CiAi `development` source [`1ad09e2798b2988a46e840da3bc7e9aed37b83a3`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/1ad09e2798b2988a46e840da3bc7e9aed37b83a3) (2026-12-14). All five exact-head workflows completed successfully:
 
-- [Contract Verification #1759](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665081)
-- [Exact Commit Evidence #399](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665087)
-- [Sith Policy #1771](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665121)
-- [Pages artifact validation #552](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665104) — uploaded artifact [16703309776](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49181665104/artifacts/16703309776).
+- [Contract Verification #1762](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198775)
+- [Exact Commit Evidence #402](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198780)
+- [Sith Policy #1774](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198801)
+- [Pages artifact build #555](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198777) — uploaded artifact [16704263739](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198777/artifacts/16704263739).
+- [Cog Ecosystem Integration #1141](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49182198788)
 
-The Pages run was push-triggered validation; it is not evidence of public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The current public experience therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
+The Pages workflow's `build` job succeeded and uploaded the `github-pages` artifact (28,150 bytes); its `deploy` job was skipped. This is validated artifact evidence, not a public deployment. Publication remains an explicit `workflow_dispatch` with `deploy=true` from `development`. The public route therefore remains the previously published revision until an owner-authorized deployment is performed and independently verified.
