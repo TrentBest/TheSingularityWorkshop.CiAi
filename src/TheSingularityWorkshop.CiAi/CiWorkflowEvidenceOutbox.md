@@ -30,7 +30,7 @@ Both file outboxes use append-only JSONL, exclusive file locking, disk flush, an
 
 On v1 reload, the packet is reparsed against the stored repository/run/attempt and digest. On v2 reload, the caller must additionally supply the host's expected, non-empty required-check bindings; the v2 parser compares those bindings with the packet and recomputes every required-check observation from the nested provider-observed jobs. Neither outbox restores workflow-definition trust. A matching payload digest is not a substitute for current host policy.
 
-The v2 outbox record also stores a sibling copy of the required-check binding identities. The current reader verifies that this copy is present and non-empty; packet contents plus the host-supplied expected bindings remain the authority. Comparing the sibling copy with the packet is a follow-up consistency hardening item tracked in issue #128.
+The v2 outbox record also stores a sibling copy of the required-check binding identities. On reload, the reader now compares that copy with the identities inside the hashed packet (order-independently) and rejects any mismatch. It also recursively rejects duplicate JSON properties in the outer journal record before deserialization, preventing ambiguous last-property-wins wrapper parsing. The packet digest and host-supplied expected bindings remain authoritative; the sibling copy is a consistency check, not an independent trust source.
 
 ## Receipt semantics
 
