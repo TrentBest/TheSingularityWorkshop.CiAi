@@ -16,6 +16,7 @@ RunSuite("CiTestResultReportTests", () => CiTestResultReportTests.Run());
 RunSuite("CiWorkflowRerunRequestLedgerTests", () => CiWorkflowRerunRequestLedgerTests.Run());
 RunSuite("CiTestResultArtifactArchiveTests", () => CiTestResultArtifactArchiveTests.Run());
 RunSuite("CiWorkflowEvidenceDeliveryTests", () => CiWorkflowEvidenceDeliveryTests.Run());
+RunSuite("CiWorkflowEvidenceOutboxIntegrityTests", () => CiWorkflowEvidenceOutboxIntegrityTests.Run());
 await RunSuiteAsync("CiWorkflowEvidenceExecutionNoticeEnqueuerTests", () => CiWorkflowEvidenceExecutionNoticeEnqueuerTests.RunAsync());
 RunSuite("CiWorkflowEvidenceReceiptLedgerTests", () => CiWorkflowEvidenceReceiptLedgerTests.Run());
 

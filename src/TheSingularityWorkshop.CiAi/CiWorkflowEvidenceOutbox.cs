@@ -183,6 +183,8 @@ public sealed class FileCiWorkflowEvidenceOutbox
         var records = new List<OutboxRecord>();
         foreach (var line in Encoding.UTF8.GetString(bytes).Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
+            using var document = JsonDocument.Parse(line);
+            ValidateNoDuplicateProperties(document.RootElement);
             var record = JsonSerializer.Deserialize<OutboxRecord>(line)
                 ?? throw new InvalidDataException("Evidence outbox contains an empty record.");
             if (string.IsNullOrWhiteSpace(record.DeliveryId) ||
@@ -204,6 +206,26 @@ public sealed class FileCiWorkflowEvidenceOutbox
             records.Select(record => record.IdempotencyKey).Distinct(StringComparer.Ordinal).Count() != records.Count)
             throw new InvalidDataException("Evidence outbox contains duplicate delivery or attempt identities.");
         return records.ToArray();
+    }
+
+
+    private static void ValidateNoDuplicateProperties(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in element.EnumerateObject())
+            {
+                if (!names.Add(property.Name))
+                    throw new InvalidDataException($"Evidence outbox record contains duplicate property '{property.Name}'.");
+                ValidateNoDuplicateProperties(property.Value);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                ValidateNoDuplicateProperties(item);
+        }
     }
 
     private static bool IsValidIdempotencyKey(string? value) =>
