@@ -403,8 +403,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 60 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 60;
+            Console.WriteLine("PASS: 58 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 58;
         }
         finally
         {
