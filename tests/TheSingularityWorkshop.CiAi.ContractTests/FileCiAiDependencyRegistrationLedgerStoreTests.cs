@@ -321,8 +321,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             var consumerPath = Path.Combine(root, consumerKey + ".json");
             var consumerEnvelope = File.ReadAllText(consumerPath);
             var tamperedAudit = System.Text.RegularExpressions.Regex.Replace(consumerEnvelope,
-                "\\\"VerificationAuditSha256\\\": \\"[0-9a-f]{64}\\\"",
-                "\\\"VerificationAuditSha256\\\": \\"" + new string('0', 64) + "\\\"");
+                "\"VerificationAuditSha256\": \"[0-9a-f]{64}\"",
+                "\"VerificationAuditSha256\": \"" + new string('0', 64) + "\"");
             Assert(!string.Equals(consumerEnvelope, tamperedAudit, StringComparison.Ordinal),
                 "audit tamper fixture did not locate the verification digest");
             File.WriteAllText(consumerPath, tamperedAudit);
@@ -384,8 +384,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 54 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 54;
+            Console.WriteLine("PASS: 55 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 55;
         }
         finally
         {
