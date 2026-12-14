@@ -13,7 +13,7 @@ CiAi coordinates the engineering pipeline. It does not become the authority for 
 
 ## Enrolled directed relationships
 
-CiAi's `.ciai/repository.json` uses `ciai.repository.v2` and declares three distinct edges:
+CiAi's `.ciai/repository.json` uses `ciai.repository.v1` and declares three distinct edges:
 
 | ID | Direction | Kind | Authority |
 |---|---|---|---|

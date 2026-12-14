@@ -28,7 +28,7 @@ CiAi pins GrammarAi source revision `2582362ad233faeffe82c2de28d464efffb0cda4` a
 - typed input/output declaration nodes with ProtocolAi category/member identities;
 - declared capability, side-effect, evidence-role, and outcome-role references;
 - a request-scoped exposed vocabulary snapshot, digest, and model-facing description;
-- a populated integer-first proposal encoded and decoded by GrammarAi's tagged v2 `GrammarStructureProposalCodec`.
+- a populated integer-first proposal encoded and decoded by GrammarAi's tagged external-reference `GrammarStructureProposalCodec`.
 
 Input/output nodes describe declared parameter names and types; they do not carry runtime values. CiAi continues to own step-domain meaning and semantic dependency policy through its existing catalog and validator. The model-facing catalog is a filtered immutable snapshot; disabled members are omitted from its description and rejected by the GrammarAi resolver. The graph codec is not a second semantic policy engine.
 
