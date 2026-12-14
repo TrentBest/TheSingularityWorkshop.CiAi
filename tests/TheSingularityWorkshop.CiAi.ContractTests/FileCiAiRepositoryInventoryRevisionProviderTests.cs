@@ -25,11 +25,14 @@ internal static class FileCiAiRepositoryInventoryRevisionProviderTests
             Assert(await restartedProvider.GetNextRevisionAsync() == 3,
                 "a new provider instance must continue the persisted revision sequence");
 
-            File.WriteAllText(path, "not-a-revision", Encoding.ASCII);
-            await ThrowsAsync<InvalidDataException>(
-                async () => await provider.GetNextRevisionAsync());
-            Assert(File.ReadAllText(path, Encoding.ASCII) == "not-a-revision",
-                "corrupt revision state must not be silently reset or overwritten");
+            foreach (var corruptValue in new[] { "not-a-revision", "0", "-1", "", "9223372036854775808" })
+            {
+                File.WriteAllText(path, corruptValue, Encoding.ASCII);
+                await ThrowsAsync<InvalidDataException>(
+                    async () => await provider.GetNextRevisionAsync());
+                Assert(File.ReadAllText(path, Encoding.ASCII) == corruptValue,
+                    "corrupt revision state must not be silently reset or overwritten");
+            }
 
             File.WriteAllText(path, long.MaxValue.ToString(CultureInfo.InvariantCulture), Encoding.ASCII);
             await ThrowsAsync<OverflowException>(
@@ -51,7 +54,7 @@ internal static class FileCiAiRepositoryInventoryRevisionProviderTests
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
 
-        Console.WriteLine("PASS: 6 file-backed repository inventory revision checks.");
+        Console.WriteLine("PASS: 18 file-backed repository inventory revision checks.");
     }
 
     private static void Assert(bool condition, string message)
