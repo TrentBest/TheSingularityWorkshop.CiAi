@@ -45,7 +45,7 @@ The latest verified inventory still contains **22 branches**: `master`, `develop
 - All associated PRs are closed.
 - Their required code, tests, and documentation were integrated into `development`, or their distinct remaining intent was deliberately captured as a future task.
 - No open PR depends on any of these branches.
-- The stacked evidence chain (#28 → #30 → #36 → #45) was consolidated into the current V2 evidence, provenance, report, and archive implementation; the unique rerun/dispatch ledger is explicitly deferred.
+- The stacked evidence chain (#28 → #30 → #36 → #45) was consolidated into the current V1 evidence, provenance, report, and archive implementation; the unique rerun/dispatch ledger is explicitly deferred.
 - PR #77 was retargeted to development before selected trust, provider identity, Foundry notice, and observer work was reconciled. The competing repository-composition/stamper API was not imported because development already has a canonical builder.
 
 ## Owner cleanup sequence

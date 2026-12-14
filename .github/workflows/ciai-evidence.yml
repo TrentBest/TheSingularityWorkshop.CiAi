@@ -199,7 +199,8 @@ jobs:
             .exactRunBindingConfigured == true and
             .exactRunBindingValid == true and
             .workflowProvenanceValid == true and
-             .workflowEvidence.schema == "ciai.workflow-evidence.v1" and
+             .workflowEvidence.contractVersion == 1 and
+            .workflowEvidence.schema == "ciai.workflow-evidence.v1" and
             .workflowEvidenceSha256 != null and
             .workflowEvidenceComplete == true and
             .workflowEvidenceSuccessful == true and
