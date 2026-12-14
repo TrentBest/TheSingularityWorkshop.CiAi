@@ -118,7 +118,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
         CiAiDependencyRegistrationSnapshot snapshot, long runId)
     {
         const string sourceRef = "refs/heads/development";
-        var provenanceJson = $"""
+        var provenanceJson = $$"""
         {
           "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
           "repository": "{{snapshot.SourceRepository}}",
