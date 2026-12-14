@@ -2,34 +2,34 @@ using System.Security.Cryptography;
 using System.Text;
 using TheSingularityWorkshop.CiAi;
 
-internal static class CiWorkflowEvidenceReceiptLedgerV2Tests
+internal static class CiWorkflowEvidenceReceiptLedgerTests
 {
     public static int Run()
     {
-        var root = Path.Combine(Path.GetTempPath(), "ciai-v2-receipts-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "ciai-v1-receipts-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
             var packet = CreatePacket();
-            var v2 = CiWorkflowEvidencePacketV2.FromPacket(packet,
+            var boundPacket = packet.WithRequiredChecks(
                 new[] { new CiWorkflowRequiredCheckBinding("required-contract", "required contract job") });
-            var delivery = new CiWorkflowEvidenceV2Delivery("v2-delivery-1", v2);
+            var delivery = new CiWorkflowEvidenceDelivery("v1-delivery-1", boundPacket);
             ICiWorkflowEvidenceDelivery sharedDelivery = delivery;
             var ledger = new FileCiWorkflowEvidenceReceiptLedger(Path.Combine(root, "receipts.jsonl"));
             var receipt = new CiWorkflowEvidenceRemoteReceipt(
-                1, "remote-v2-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
+                1, "remote-v1-receipt-1", delivery.DeliveryId, delivery.IdempotencyKey,
                 delivery.PayloadSha256, CiWorkflowEvidenceReceiptOutcome.Accepted,
                 DateTimeOffset.Parse("2026-11-01T02:00:00Z"));
 
             Assert(ledger.Record(receipt, sharedDelivery) == CiWorkflowEvidenceReceiptRecordOutcome.Recorded,
-                "v2 acceptance receipt was not recorded through the shared delivery contract");
+                "V1 acceptance receipt was not recorded through the shared delivery contract");
             Assert(ledger.Record(receipt, delivery) == CiWorkflowEvidenceReceiptRecordOutcome.Duplicate,
-                "v2 acceptance receipt retry was not idempotent");
+                "V1 acceptance receipt retry was not idempotent");
             Assert(ledger.ReadAcknowledgedDeliveryIds().Contains(delivery.DeliveryId),
-                "v2 acceptance did not acknowledge the exact delivery");
+                "V1 acceptance did not acknowledge the exact delivery");
             Assert(ledger.ReadReceipts().Single().PayloadSha256 == delivery.PayloadSha256,
-                "v2 receipt reload lost the exact payload digest");
-            Console.WriteLine("PASS: 4 shared v2 workflow evidence receipt checks.");
+                "V1 receipt reload lost the exact payload digest");
+            Console.WriteLine("PASS: 4 shared V1 workflow evidence receipt checks.");
             return 4;
         }
         finally
