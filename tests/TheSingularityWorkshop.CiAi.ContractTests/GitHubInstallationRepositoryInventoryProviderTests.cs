@@ -15,19 +15,21 @@ internal static class GitHubInstallationRepositoryInventoryProviderTests
 
         using (var client = new HttpClient(new StubHandler((request, _) =>
         {
-            requests.Add(request.RequestUri!.AbsoluteUri);
+            var requestUri = request.RequestUri ?? throw new InvalidOperationException("inventory request URI is missing");
+            requests.Add(requestUri.AbsoluteUri);
             Assert(request.Method == HttpMethod.Get, "inventory observation must use GET");
-            Assert(request.RequestUri.AbsoluteUri ==
+            Assert(requestUri.AbsoluteUri ==
                 "https://api.github.com/installation/repositories?per_page=100&page=1",
                 "inventory request must target the installation repository endpoint");
-            Assert(request.Headers.Authorization?.Scheme == "Bearer" &&
-                request.Headers.Authorization.Parameter == "installation-token",
+            var authorization = request.Headers.Authorization;
+            Assert(authorization is { Scheme: "Bearer", Parameter: "installation-token" },
                 "inventory request must use the installation-scoped bearer token");
             Assert(request.Headers.Accept.Any(value => value.MediaType == "application/vnd.github+json"),
                 "inventory request must request the GitHub JSON media type");
             Assert(request.Headers.UserAgent.Any(), "inventory request must identify the client");
-            Assert(request.Headers.TryGetValues("X-GitHub-Api-Version", out var versions) &&
-                versions.Single() == "2022-11-28", "inventory request must pin the GitHub API version");
+            var hasApiVersion = request.Headers.TryGetValues("X-GitHub-Api-Version", out var versions);
+            Assert(hasApiVersion && versions is not null && versions.Single() == "2022-11-28",
+                "inventory request must pin the GitHub API version");
             return Task.FromResult(JsonResponse(Page(1, new[] { "Org/Repo000" })));
         })))
         {
@@ -139,9 +141,18 @@ internal static class GitHubInstallationRepositoryInventoryProviderTests
         Assert(digestOne == digestTwo && digestOne.Length == 64 &&
             digestOne.All(Uri.IsHexDigit), "identical observed page payloads must produce a stable SHA-256 digest");
 
-        await ThrowsAsync<ArgumentOutOfRangeException>(() => Task.Run(() =>
+        var invalidInstallationRejected = false;
+        try
+        {
+            using var unusedClient = new HttpClient();
             _ = new GitHubInstallationRepositoryInventoryProvider(
-                new HttpClient(), new StubTokenProvider(), new StubRevisionProvider(), 0)));
+                unusedClient, new StubTokenProvider(), new StubRevisionProvider(), 0);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            invalidInstallationRejected = true;
+        }
+        Assert(invalidInstallationRejected, "installation IDs below one must be rejected at construction time");
 
         Console.WriteLine("PASS: GitHub installation repository inventory provider contract checks.");
     }
