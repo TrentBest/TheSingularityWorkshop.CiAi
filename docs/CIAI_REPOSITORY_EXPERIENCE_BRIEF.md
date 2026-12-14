@@ -3,8 +3,8 @@
 ## Current V1 implementation snapshot — 2026-12-14
 
 Canonical branch: `development`  
-Validated implementation commit: [`5dff82d776709388a9adffce47c8c7ef7f393de6`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/5dff82d776709388a9adffce47c8c7ef7f393de6)  
-Latest validated documentation/contract head: [`158bb196f191fd217119231c3faf13f6f52d0251`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/158bb196f191fd217119231c3faf13f6f52d0251)
+Latest validated head: [`0718396bcba6c9bbcc6ad352a1b2d0be3164a580`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/0718396bcba6c9bbcc6ad352a1b2d0be3164a580)  
+Validated implementation baseline: [`5dff82d776709388a9adffce47c8c7ef7f393de6`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/5dff82d776709388a9adffce47c8c7ef7f393de6)
 
 CiAi has one active workflow-evidence packet and delivery path. The serialized packet is explicitly `contractVersion: 1` with schema `ciai.workflow-evidence.v1`. Provider run/job observations, provenance, and host-registered required-check bindings/observations are carried together. The outbox verifies packet/binding parity, rejects duplicate JSON properties in both packet and outer JSONL wrapper, preserves exact payload bytes/digests on replay, and never restores host trust from durable data. The dispatch enqueuer requires complete evidence, trusted workflow definition, verified checkout, and a non-empty host-registered required-check set.
 
@@ -12,19 +12,24 @@ The parallel evidence packet, outbox, enqueuer, schema, and test suites have bee
 
 ## Exact-head validation
 
-The implementation commit above passed its exact-head validation. The later documentation/contract head `158bb196` also passed:
-- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49202617898) — success.
-- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49202617889) — success.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49202617892) — success.
-- [Pages build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49202617879) — build and artifact upload succeeded; deployment was skipped under the manual-publication gate.
+The latest `development` head, `0718396bcba6c9bbcc6ad352a1b2d0be3164a580`, passed all five push-triggered workflows:
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49208590998) — success. Build, contract harness, package validation, and isolated external package-consumer validation all completed successfully.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49208591040) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49208591016) — success.
+- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49208591059) — success.
+- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49208591014) — static site build and artifact upload succeeded; the deploy job was skipped by design because this was a push event, not an explicit publication dispatch.
 
-The current Pages artifact is [`16713352086`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49202617879), 28,150 bytes, SHA-256 `12f1370951074b6d0c1237f81816ceb1cb55934fe0f5cadd9748240dc1d7d9ca`. This is a validated artifact, not evidence of a public deployment.
+The new `FileCiAiRepositoryInventoryRevisionProviderTests` suite is included in Contract Verification and covers first/incremented revisions, durable restart continuity, malformed/zero/negative/empty/overflowing persisted values, preservation of corrupt bytes, overflow protection, and pre-cancelled allocation. The suite reports 18 assertions. This validates the durable revision counter only; it is not an HTTP inventory-provider contract suite.
+
+The latest Pages artifact is [`16714719614`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49208591014), 28,150 bytes, SHA-256 `c2f824b38a0202dd387b50d2dbcbb7f8d0b49b890406529d06b823cd988dbd27`. This is a validated build artifact, not evidence of a public deployment. The Pages workflow requires a deliberate `workflow_dispatch` with `deploy=true` from `development`; no such dispatch was made.
+
+The earlier documentation/contract head [`158bb196f191fd217119231c3faf13f6f52d0251`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/158bb196f191fd217119231c3faf13f6f52d0251) also passed its exact-head Contract Verification, Exact Commit Evidence, Sith Policy, and Pages build checks.
 
 ## Pages experience and StoryBuilder handoff
 
 The Pages artifact is one self-contained `index.html`. It presents CiAi as an immersive system environment with observe/compose/correlate/govern/evolve instruments, a human control room, bounded change lab, continuous diff viewer, evidence-gate walkthrough, and separate configuration/execution/evidence graphs. Synthetic interactions and non-live telemetry are explicitly labeled; the experience does not grant execution, merge, release, or deployment authority.
 
-The artifact and exact source candidate were handed to [StoryBuilder issue #26](https://github.com/TrentBest/StoryBuilder/issues/26). StoryBuilder's manifest and workflows have since migrated to the same pre-release `ciai.repository.v1` identity: manifest commit [`a81f4b1`](https://github.com/TrentBest/StoryBuilder/commit/a81f4b14ecde61b764f50f5d67ca7a5255c80739), .NET workflow commit [`ce12361`](https://github.com/TrentBest/StoryBuilder/commit/ce123615975220c262274afa16331ef5e8d8428d), and Pages workflow commit [`1f95693`](https://github.com/TrentBest/StoryBuilder/commit/1f95693bbaa1e65413c8d116d83dc6c613a74e88). Both workflows pin CiAi's reusable contract and `ciai-ref` to `99a28915ce1c9c959f4477e25d0fee9c442bbee7). The StoryBuilder source candidate [`47a61a7`](https://github.com/TrentBest/StoryBuilder/commit/47a61a7d44475cd1fb9c0df0125546c60f14b7f2) passed its .NET and Pages validation; the Pages artifact uploaded and deployment was skipped.
+The artifact and exact source candidate were handed to [StoryBuilder issue #26](https://github.com/TrentBest/StoryBuilder/issues/26). StoryBuilder's manifest and workflows have since migrated to the same pre-release `ciai.repository.v1` identity: manifest commit [`a81f4b1`](https://github.com/TrentBest/StoryBuilder/commit/a81f4b14ecde61b764f50f5d67ca7a5255c80739), .NET workflow commit [`ce12361`](https://github.com/TrentBest/StoryBuilder/commit/ce123615975220c262274afa16331ef5e8d8428d), and Pages workflow commit [`1f95693`](https://github.com/TrentBest/StoryBuilder/commit/1f95693bbaa1e65413c8d116d83dc6c613a74e88). Both workflows pin CiAi's reusable contract and `ciai-ref` to `99a28915ce1c9c959f4477e25d0fee9c442bbee7`. The StoryBuilder source candidate [`47a61a7`](https://github.com/TrentBest/StoryBuilder/commit/47a61a7d44475cd1fb9c0df0125546c60f14b7f2) passed its .NET and Pages validation; the Pages artifact uploaded and deployment was skipped.
 
 The `ciai` destination row should remain `readiness: partial` and `canonicalRoute: null` until browser/keyboard/accessibility review, separately owner-authorized deployment, and independent public-route observation are complete. No public deployment occurred.
 
@@ -41,7 +46,9 @@ The latter three candidate PRs have not been merged or changed from this reposit
 
 The installation-scoped `GitHubInstallationRepositoryInventoryProvider` is implemented. It retrieves every page of the GitHub App installation inventory, reconciles `total_count`, rejects duplicate/invalid identities and incomplete pagination, and records a trusted monotonic inventory revision plus a SHA-256 digest of the observed page payloads.
 
-This is inventory acquisition, not inventory-to-graph coverage proof. `CiAiEcosystemGraphSnapshot.FromLedgers(...)` remains deliberately `Partial`; accepted source ledgers retain exact source revision/SHA and registration identity. No implemented adapter yet proves that every inventoried repository has a matching accepted source ledger or emits the complete canonical Atlas/dashboard projection envelope. The Atlas remains a contract and design target, not a live data feed or deployed dashboard. The dedicated inventory-provider contract-test suite is still outstanding.
+The durable `FileCiAiRepositoryInventoryRevisionProvider` now has focused contract coverage for revision sequencing and fail-closed persisted-state handling. The HTTP inventory provider itself still lacks its dedicated contract-test matrix: pagination, changing totals, malformed responses, duplicate identities across pages, premature termination, page-limit exhaustion, HTTP failures, cancellation, request authorization/headers, and digest stability remain to be exercised.
+
+This is inventory acquisition, not inventory-to-graph coverage proof. `CiAiEcosystemGraphSnapshot.FromLedgers(...)` remains deliberately `Partial`; accepted source ledgers retain exact source revision/SHA and registration identity. No implemented adapter yet proves that every inventoried repository has a matching accepted source ledger or emits the complete canonical Atlas/dashboard projection envelope. The Atlas remains a contract and design target, not a live data feed or deployed dashboard.
 
 ## Remaining boundary and authority
 
