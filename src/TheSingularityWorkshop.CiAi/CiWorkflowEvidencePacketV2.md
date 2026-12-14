@@ -43,6 +43,8 @@ A digest proves byte integrity, not sender identity, workflow trust, or authoriz
 
 ## Current implementation boundary
 
-The library contract, v2 JSON serializer/parser, schema, host-bound required-check matching, trust re-evaluation, durable idempotent v2 outbox, shared transport receipt acknowledgement, and contract tests are implemented on the current integration branch. The live provider-observation adapter, v2 artifact publication, authenticated metadata notice delivery, and Execution-side v2 consumer still need to be wired and proven end to end.
+The v2 packet and its `FileCiWorkflowEvidenceV2Outbox` remain a separate dispatch-bound delivery family beside the provider-observation v1 packet/outbox. There is no current compatibility reader or migration utility for previously persisted v2 outbox records into a successor unnumbered envelope. Preserve exact original payload bytes and SHA-256 digests during any future compatibility replay; see [the outbox and receipt-ledger contract](CiWorkflowEvidenceOutbox.md) and [consolidation issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128).
+
+The library contract, v2 JSON serializer/parser, schema, host-bound required-check matching, trust re-evaluation, durable idempotent v2 outbox, shared transport receipt acknowledgement, and contract tests are implemented on the current development branch. A dispatch-bound artifact-publisher interface and the v2 Execution notice enqueuer are also present; a concrete provider artifact publisher, authenticated host transport, and the complete Execution-side consumer path still need to be wired and proven end to end. The provider-observation adapter that creates the v1 packet from live provider data remains a separate integration boundary.
 
 No v2 packet authorizes repository writes, merge, package publication, release, or deployment. Human approval and a fresh narrow host capability remain mandatory for repository side effects.
