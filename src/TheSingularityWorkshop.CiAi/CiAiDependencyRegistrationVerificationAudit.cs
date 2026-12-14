@@ -84,9 +84,15 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
 
     internal void ValidateFor(CiAiDependencyRegistrationSnapshot snapshot, long sourceRevision)
     {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ValidateFor(snapshot.SourceRepository, snapshot.SourceCommitSha, sourceRevision);
+    }
+
+    internal void ValidateFor(string sourceRepository, string sourceCommitSha, long sourceRevision)
+    {
         Validate();
-        if (!string.Equals(SourceRepository, snapshot.SourceRepository, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(SourceCommitSha, snapshot.SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
+        if (!string.Equals(SourceRepository, sourceRepository, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(SourceCommitSha, sourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
             SourceRunId != sourceRevision)
             throw new InvalidDataException("Durable source audit identity does not match its dependency snapshot.");
     }
