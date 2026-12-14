@@ -16,13 +16,23 @@ public sealed record CiAiEcosystemGraphSnapshot
         string focalRepository,
         IReadOnlyList<CiAiEcosystemGraphNode> nodes,
         IReadOnlyList<CiAiEcosystemGraphEdge> edges,
-        IReadOnlyList<string> observedSourceRepositories)
+        IReadOnlyList<string> observedSourceRepositories,
+        CiAiEcosystemGraphCoverage coverage,
+        string? inventoryProviderIdentity = null,
+        long? inventoryRevision = null,
+        string? inventoryEvidencePayloadSha256 = null,
+        IReadOnlyList<string>? outOfScopeSourceRepositories = null)
     {
         FocalRepository = focalRepository;
         Nodes = Array.AsReadOnly(nodes.ToArray());
         Edges = Array.AsReadOnly(edges.ToArray());
         ObservedSourceRepositories = Array.AsReadOnly(observedSourceRepositories.ToArray());
-        Coverage = CiAiEcosystemGraphCoverage.Partial;
+        Coverage = coverage;
+        InventoryProviderIdentity = inventoryProviderIdentity;
+        InventoryRevision = inventoryRevision;
+        InventoryEvidencePayloadSha256 = inventoryEvidencePayloadSha256;
+        OutOfScopeSourceRepositories = Array.AsReadOnly(
+            (outOfScopeSourceRepositories ?? Array.Empty<string>()).ToArray());
         Validate();
     }
 
@@ -31,6 +41,17 @@ public sealed record CiAiEcosystemGraphSnapshot
     public IReadOnlyList<CiAiEcosystemGraphNode> Nodes { get; }
     public IReadOnlyList<CiAiEcosystemGraphEdge> Edges { get; }
     public IReadOnlyList<string> ObservedSourceRepositories { get; }
+
+    /// <summary>Trusted inventory scope that proves complete source coverage, when present.</summary>
+    public string? InventoryProviderIdentity { get; }
+    public long? InventoryRevision { get; }
+    public string? InventoryEvidencePayloadSha256 { get; }
+
+    /// <summary>
+    /// Accepted ledgers supplied by the caller but outside this inventory scope. They are excluded
+    /// from the graph and retained as explicit reconciliation diagnostics.
+    /// </summary>
+    public IReadOnlyList<string> OutOfScopeSourceRepositories { get; }
 
     /// <summary>
     /// Supplied ledgers describe only their own sources. Without an authoritative repository
@@ -151,7 +172,8 @@ public sealed record CiAiEcosystemGraphSnapshot
                 .ThenBy(x => x.DeclarationOrder)
                 .ThenBy(x => x.CandidateOrder)
                 .ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
-            ledgerBySource.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray());
+            ledgerBySource.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
+            CiAiEcosystemGraphCoverage.Partial);
 
         string AddRepository(string repository, bool isFocal)
         {
@@ -178,10 +200,84 @@ public sealed record CiAiEcosystemGraphSnapshot
         }
     }
 
+    /// <summary>
+    /// Builds a graph whose source coverage is complete for one authoritative installation inventory.
+    /// Every inventoried repository must have exactly one current-process verified ledger. Repositories
+    /// outside the inventory are excluded from the source set and listed separately; dependency targets
+    /// outside the inventory remain graph endpoints, not observed sources.
+    /// </summary>
+    public static CiAiEcosystemGraphSnapshot FromInventory(
+        string focalRepository,
+        CiAiRepositoryInventorySnapshot inventory,
+        IEnumerable<CiAiDependencyRegistrationLedger> ledgers,
+        IEnumerable<CiAiAdpClusterDefinition>? adpClusters = null)
+    {
+        if (!RepositoryIdentity.IsValid(focalRepository))
+            throw new ArgumentException("Focal repository must use canonical owner/repository identity.", nameof(focalRepository));
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(ledgers);
+        if (!inventory.IsComplete)
+            throw new InvalidDataException("Incomplete repository inventory cannot establish complete graph coverage.");
+
+        var inventoryRepositories = new HashSet<string>(inventory.Repositories, StringComparer.OrdinalIgnoreCase);
+        if (!inventoryRepositories.Contains(focalRepository))
+            throw new InvalidDataException("Focal repository is outside the authoritative installation inventory.");
+
+        var ledgerBySource = new Dictionary<string, CiAiDependencyRegistrationLedger>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ledger in ledgers)
+        {
+            ArgumentNullException.ThrowIfNull(ledger);
+            if (!RepositoryIdentity.IsValid(ledger.SourceRepository) || ledger.SourceRevision < 1 ||
+                ledger.SourceCommitSha is not { Length: 40 } || !ledger.SourceCommitSha.All(Uri.IsHexDigit))
+                throw new ArgumentException("Every supplied ledger must have a canonical source, positive revision, and exact full commit SHA.", nameof(ledgers));
+            if (!ledgerBySource.TryAdd(ledger.SourceRepository, ledger))
+                throw new ArgumentException($"More than one accepted ledger was supplied for '{ledger.SourceRepository}'.", nameof(ledgers));
+        }
+
+        var inScopeLedgers = new List<CiAiDependencyRegistrationLedger>(inventory.Repositories.Count);
+        foreach (var repository in inventory.Repositories)
+        {
+            if (!ledgerBySource.TryGetValue(repository, out var ledger))
+                throw new InvalidDataException($"Installation inventory repository '{repository}' has no accepted source ledger.");
+            if (ledger.VerificationStatus != CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess ||
+                ledger.VerificationAudit is null)
+                throw new InvalidDataException(
+                    $"Installation inventory source '{repository}' must be host-revalidated in this process.");
+            ledger.VerificationAudit.ValidateFor(ledger.SourceRepository, ledger.SourceCommitSha, ledger.SourceRevision);
+            inScopeLedgers.Add(ledger);
+        }
+
+        var partial = FromLedgers(focalRepository, inScopeLedgers, adpClusters);
+        var excluded = ledgerBySource.Keys.Where(repository => !inventoryRepositories.Contains(repository))
+            .OrderBy(repository => repository, StringComparer.OrdinalIgnoreCase).ToArray();
+        return new CiAiEcosystemGraphSnapshot(
+            focalRepository, partial.Nodes, partial.Edges,
+            inventory.Repositories.OrderBy(repository => repository, StringComparer.OrdinalIgnoreCase).ToArray(),
+            CiAiEcosystemGraphCoverage.CompleteForInventory,
+            inventory.ProviderIdentity, inventory.Revision, inventory.EvidencePayloadSha256, excluded);
+    }
+
     private void Validate()
     {
         if (!RepositoryIdentity.IsValid(FocalRepository))
             throw new ArgumentException("Focal repository identity is invalid.");
+        if (ObservedSourceRepositories.Any(repository => !RepositoryIdentity.IsValid(repository)) ||
+            ObservedSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ObservedSourceRepositories.Count)
+            throw new ArgumentException("Observed source repository identities must be canonical and unique.");
+        if (OutOfScopeSourceRepositories.Any(repository => !RepositoryIdentity.IsValid(repository)) ||
+            OutOfScopeSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != OutOfScopeSourceRepositories.Count ||
+            OutOfScopeSourceRepositories.Any(repository => ObservedSourceRepositories.Contains(repository, StringComparer.OrdinalIgnoreCase)))
+            throw new ArgumentException("Out-of-scope source repository identities must be canonical, unique, and disjoint.");
+        if (Coverage == CiAiEcosystemGraphCoverage.Partial &&
+            (InventoryProviderIdentity is not null || InventoryRevision is not null ||
+             InventoryEvidencePayloadSha256 is not null || OutOfScopeSourceRepositories.Count != 0))
+            throw new ArgumentException("Partial graph coverage cannot claim authoritative inventory metadata.");
+        if (Coverage == CiAiEcosystemGraphCoverage.CompleteForInventory &&
+            (string.IsNullOrWhiteSpace(InventoryProviderIdentity) || InventoryRevision is null or < 1 ||
+             InventoryEvidencePayloadSha256 is not { Length: 64 } ||
+             !InventoryEvidencePayloadSha256.All(Uri.IsHexDigit) ||
+             !ObservedSourceRepositories.Contains(FocalRepository, StringComparer.OrdinalIgnoreCase)))
+            throw new ArgumentException("Complete inventory coverage requires valid inventory provenance and an observed focal source.");
         var nodeIds = Nodes.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         if (nodeIds.Count != Nodes.Count)
             throw new ArgumentException("Ecosystem graph node IDs must be unique.");
@@ -205,7 +301,9 @@ public sealed record CiAiEcosystemGraphSnapshot
 /// <summary>Discovery coverage for an ecosystem projection.</summary>
 public enum CiAiEcosystemGraphCoverage
 {
-    Partial
+    Partial,
+    /// <summary>Every repository in the named authoritative installation inventory has a verified source ledger.</summary>
+    CompleteForInventory
 }
 
 /// <summary>A first-class, explicit ADP cluster; membership is not inferred from graph topology.</summary>
