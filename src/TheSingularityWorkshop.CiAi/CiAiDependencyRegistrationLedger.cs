@@ -84,9 +84,23 @@ public sealed record CiAiDependencyRegistrationLedger
                 var identical = string.Equals(current.SourceCommitSha, snapshot.SourceCommitSha,
                                    StringComparison.OrdinalIgnoreCase) &&
                                current.Registrations.SequenceEqual(snapshot.Registrations);
-                return identical
-                    ? new(CiAiDependencyRegistrationApplyStatus.Duplicate, current)
-                    : new(CiAiDependencyRegistrationApplyStatus.Conflict, current);
+                if (!identical)
+                    return new(CiAiDependencyRegistrationApplyStatus.Conflict, current);
+
+                // A newly supplied, unforgeable verification may revalidate a durable or legacy
+                // record with the same source revision. Do not let the persisted state itself
+                // supply this transition.
+                if (verificationAudit is not null &&
+                    current.VerificationStatus != CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess)
+                {
+                    var revalidated = new CiAiDependencyRegistrationLedger(
+                        snapshot.SourceRepository, sourceRevision, snapshot.SourceCommitSha,
+                        snapshot.Registrations, verificationAudit,
+                        CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess);
+                    return new(CiAiDependencyRegistrationApplyStatus.Duplicate, revalidated);
+                }
+
+                return new(CiAiDependencyRegistrationApplyStatus.Duplicate, current);
             }
         }
 
