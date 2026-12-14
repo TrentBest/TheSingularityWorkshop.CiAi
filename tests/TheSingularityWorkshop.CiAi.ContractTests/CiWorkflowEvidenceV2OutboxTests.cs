@@ -52,8 +52,8 @@ internal static class CiWorkflowEvidenceV2OutboxTests
             };
             AssertThrows<InvalidDataException>(() => outbox.ReadPending(wrongHostBindings));
 
-            Console.WriteLine("PASS: 7 v2 workflow evidence outbox consistency checks.");
-            return 7;
+            Console.WriteLine("PASS: 6 v2 workflow evidence outbox consistency checks.");
+            return 6;
         }
         finally
         {
