@@ -44,7 +44,7 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
         Validate();
     }
 
-    public string Schema { get; }
+    public string Schema { get; init; }
     public string SourceRepository { get; }
     public string SourceCommitSha { get; }
     public long SourceRunId { get; }
@@ -110,6 +110,8 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
             string.IsNullOrWhiteSpace(ApprovedProtectedRef) ||
             ApprovedProtectedRevisionSha is not { Length: 40 } || !ApprovedProtectedRevisionSha.All(Uri.IsHexDigit) ||
             !IsSha256(ObservedContentSha256) || !IsSha256(ApprovedContentSha256) ||
+            !string.Equals(TrustDecisionReasonCode, "workflow-definition.matches-approved-protected-content", StringComparison.Ordinal) ||
+            !string.Equals(ObservedContentSha256, ApprovedContentSha256, StringComparison.Ordinal) ||
             !TrustedAtAcceptance)
             throw new InvalidDataException("Durable source verification audit is incomplete or invalid.");
 
