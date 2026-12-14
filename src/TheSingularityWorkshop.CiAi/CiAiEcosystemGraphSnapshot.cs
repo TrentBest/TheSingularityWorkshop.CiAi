@@ -4,9 +4,9 @@ using System.Text;
 namespace TheSingularityWorkshop.CiAi;
 
 /// <summary>
-/// Renderer-neutral projection of the dependency declarations in a supplied set of accepted
-/// source ledgers. This is intentionally a partial-discovery model, not a claim that every
-/// repository in an ecosystem has been observed.
+/// Renderer-neutral projection of dependency declarations in accepted source ledgers.
+/// FromLedgers is always partial; FromInventory can establish complete source coverage only
+/// for one named, trusted installation inventory.
 /// </summary>
 public sealed record CiAiEcosystemGraphSnapshot
 {
@@ -54,8 +54,9 @@ public sealed record CiAiEcosystemGraphSnapshot
     public IReadOnlyList<string> OutOfScopeSourceRepositories { get; }
 
     /// <summary>
-    /// Supplied ledgers describe only their own sources. Without an authoritative repository
-    /// inventory and verified snapshots for every inventoried source, coverage is always partial.
+    /// FromLedgers reports Partial because a supplied ledger set has no authoritative scope.
+    /// Only FromInventory can report CompleteForInventory, and only after every inventory source
+    /// has one matching current-process verified ledger.
     /// </summary>
     public CiAiEcosystemGraphCoverage Coverage { get; }
 
