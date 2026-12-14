@@ -1,6 +1,6 @@
 # CODE RED — implementation status and next steps
 
-> Status snapshot: 2026-12-14. Canonical implementation branch: `development`. The V1 workflow-evidence consolidation, observer migration, dependency-registration source-verification migration, and supporting documentation are now on the active branch. Exact-head Contract Verification, Cog Ecosystem Integration, Exact Commit Evidence, Pages build, and Sith Policy are being rerun after the latest corrections; do not represent an intermediate failed run as a pass. Pages deployment remains intentionally skipped. No package was published, no public deployment was performed, and no branch was deleted.
+> Status snapshot: 2026-12-14. Canonical implementation branch: `development`. The V1 workflow-evidence consolidation, observer migration, dependency-registration source-verification migration, and supporting documentation are exact-head verified on `5dff82d776709388a9adffce47c8c7ef7f393de6`. Contract Verification, Exact Commit Evidence, Sith Policy, and Pages build all passed; the Pages deployment job was skipped. Cog Ecosystem Integration passed on the source-identical code commit immediately before the final workflow-only checkout correction. No package was published, no public deployment was performed, and no branch was deleted.
 
 ## What is implemented on development
 
@@ -37,12 +37,15 @@ This is a host-side reference implementation, not an authenticated transport, li
 
 ## Exact-head verification
 
-For the latest verified implementation head `99f6efa091bf6366d6f77ea9b8139d2ff33b3795`:
-- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447170) — success, including the registered skipped-job timestamp regression tests, package packing, and isolated external-consumer restore/build.
-- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447162) — success, including vertical-contract and live-provider evidence verification.
-- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447236) — success; the exact source workflow run/attempt and provenance archive were resolved and validated.
-- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447946) — success; this validates the artifact only, and the owner-controlled deployment job was not run.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/48485447172) — workflow success; this is not branch-cleanup authorization.
+For the current exact implementation head `5dff82d776709388a9adffce47c8c7ef7f393de6`:
+- [Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49194309938) — success, including V1 packet/outbox integrity tests, package validation, and isolated external-consumer checks.
+- [Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49194309922) — success; the observer checked out the triggering commit and validated `ciai.commit-observation.v1`, `ciai.workflow-evidence.v1`, contract version 1, required-check bindings, payload digest, and exact source-run binding.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49194309886) — success; this is not branch-cleanup authorization.
+- [Pages artifact build](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49194309926) — success; artifact ID `16709732896`, SHA-256 `00e3e12ea4efc1ad95a405d2f4c980d25dcc65a26b473035d3d26a5ba1068e26`; deployment job skipped.
+- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49193366124) — success on source-identical code commit `54d50d6f5672a03e49926af1872672c21f3d2059`; final `5dff82d` changed only the exact-observer checkout ref in the workflow.
+- Exact evidence artifact ID `16710265847`, SHA-256 `affe77c8184e42f12967a701c7fc1f41aece630c39f668f035ddb0dd28fb6361`.
+
+The Pages build is a verified artifact, not a public deployment. StoryBuilder issue #26 received the refreshed artifact/source handoff; its route remains partial and unverified.
 
 The #126 collector fix preserves raw inverted timestamps only for completed/skipped jobs and marks `HasTimestampOrderAnomaly`; inverted timestamps for jobs that ran remain rejected. Missing timestamps remain absent. See [issue #126](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/126) and commits [ae775ae](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/ae775aed457d1e4de98349b3b2bba93b36515c02) and [99f6efa](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/99f6efa091bf6366d6f77ea9b8139d2ff33b3795).
 
@@ -77,7 +80,7 @@ This draft contains proposed license transition and provisional pricing/admissio
 ## Next implementation sequence
 
 1. Complete the narrow trusted-host integration for the human-interaction stream: authenticate the user/device, bind authorization to session and repository scope, allocate sequences server-side, deliver/replay events, and persist acknowledgements without exposing repository-write authority.
-2. Finish exact-head validation of the integrated V1 workflow-evidence path, then reconcile the FSM_Execution, ServerApp, and raWWar consumer pins and verify any real persisted records before declaring the producer/host/consumer chain aligned.
+2. Reconcile the FSM_Execution, ServerApp, and raWWar consumer pins to the validated V1 producer, verify any real persisted records, and only then declare the producer/host/consumer chain aligned.
 3. Reconcile the ADP address-book candidate with current development; preserve one canonical evidence schema, validate the reactivation capacity fix, and prove the host authorization seam before describing enrollment as end-to-end operational.
 4. Reconcile the remaining PR #125 Pages prototype/visual surface without duplicating the already-integrated contracts; validate the browser and accessibility experience.
 5. Connect ADP relationship notices to bounded work groups and existing Await/Gate plus FSM_Execution, without inventing a second scheduler.

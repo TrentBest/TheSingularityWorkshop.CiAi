@@ -1,6 +1,6 @@
 # CiAi branch recovery register
 
-**Snapshot:** 2026-12-09 (local date).  
+**Branch inventory snapshot:** 2026-12-09. **Implementation status refreshed:** 2026-12-14.  
 **Canonical policy:** `development` is the mutable integration line; `master` is the published, release-aligned state. Preserve every noncanonical branch until its unique work has been reviewed and the owner explicitly authorizes retirement. This register is an inventory, not permission to delete or rewrite branches.
 
 ## Current inventory
@@ -29,7 +29,7 @@ The candidate has valuable, overlapping work across several domains and is subst
 - exact-run evidence and required-check changes;
 - a single pre-release manifest/evidence contract shape.
 
-The repository-manifest and workflow-evidence version-shape corrections are now integrated on `development`. The canonical workflow-evidence packet is explicitly `contractVersion: 1` with schema `ciai.workflow-evidence.v1`; required-check observations and host bindings live in that packet, and one V1 delivery/outbox/receipt/enqueuer path remains. The parallel packet/outbox/enqueuer implementation and schema were removed; V1 outbox duplicate-property and sibling-metadata integrity checks remain covered. The commit-observation report, dependency-registration delivery, and CiAi workflow grammar definition are also V1. Current exact-head validation is tracked on [issue #128](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/128). Cross-repository consumers still need coordinated updates: FSM_Execution PR #50 currently expects an unnumbered packet; ServerApp PR #24 remains a host-composition donor; raWWar PR #15 still validates the older report field names and evidence identity; HeadlessAi PR #13 intentionally retains the separately owner-approved `ciai.test-results.v1` report identity. Do not port #123's unnumbered test-results change without a new owner decision.
+The repository-manifest and workflow-evidence corrections are integrated and exact-head verified on `development` at `5dff82d776709388a9adffce47c8c7ef7f393de6`. Contract Verification #49194309938, Exact Commit Evidence #49194309922, Sith Policy #49194309886, and Pages build #49194309926 passed; the Pages deployment job was skipped. Cog Ecosystem Integration #49193366124 passed on source-identical code commit `54d50d6f5672a03e49926af1872672c21f3d2059`; the final commit changed only the exact-observer checkout ref. The V1 packet is `contractVersion: 1` + `ciai.workflow-evidence.v1`; one V1 delivery/outbox/receipt/enqueuer path remains, with required-check parity and duplicate-property checks. Commit-observation, dependency-registration delivery, and CiAi workflow grammar definitions are also V1. Cross-repository consumers still need source updates: FSM_Execution PR #50 currently expects an unnumbered packet; ServerApp PR #24 remains a host-composition donor; raWWar PR #15 still validates the retired report field names; HeadlessAi PR #13 intentionally retains the separately owner-approved `ciai.test-results.v1` report identity. Coordination comments are posted; no downstream source branch was changed.
 
 The latest capacity-reactivation correction is commit `0d491b209858021b200c5fdf4db52efd464a580a`: a Removed repository must consume capacity again when reactivated, while an already-active idempotent enrollment/rename remains idempotent. No exact-head workflow result for that fix has been observed; do not call it validated yet. The fix remains on the candidate branch and has not been ported to `development` or validated on its exact candidate head.
 
@@ -48,7 +48,7 @@ The evidence contract is a producer/consumer chain, not a CiAi-only rename:
 - [raWWar PR #15](https://github.com/TrentBest/raWWar/pull/15) still validates the retired evidence identity and `workflowEvidenceV2` report fields; update it to the V1 producer output while preserving CompletePass and ActionableFailure.
 - [HeadlessAi PR #13](https://github.com/TrentBest/TheSingularityWorkshop.HeadlessAi/pull/13) uses the separately approved `ciai.test-results.v1` report identity. Preserve it; do not port #123's unnumbered test-results change without an explicit owner decision.
 
-No downstream source branch was changed during this audit. Coordination notes were added to CiAi issue #128 and raWWar PR #15.
+No downstream source branch was changed during this audit. Coordination notes were added to CiAi issue #128, StoryBuilder issue #26, FSM_Execution PR #50, ServerApp PR #24, and raWWar PR #15.
 
 ### #122 and #124 — donor branches
 
