@@ -566,7 +566,7 @@ Check("commit observation Markdown preserves incompleteness and exact identity",
 {
     const string observation = """
     {
-      "schema": "ciai.commit-observation.v2",
+      "schema": "ciai.commit-observation.v1",
       "reportType": "read-only-workflow-observation",
       "repository": "TrentBest/SimpleDemos",
       "headSha": "abcdef0123456789abcdef0123456789abcdef01",
@@ -599,10 +599,10 @@ Check("commit observation Markdown preserves incompleteness and exact identity",
         "observation report failed to distinguish evidence from release certification");
     Assert(markdown.Contains("Required workflow identity", StringComparison.Ordinal) &&
         markdown.Contains(".github/workflows/build.yml#42#1", StringComparison.Ordinal),
-        "v2 report omitted the exact required workflow identity");
+        "V1 report omitted the exact required workflow identity");
     Assert(markdown.Contains("requiredEvidenceComplete:** yes", StringComparison.Ordinal) &&
         markdown.Contains("requiredWorkflowsSuccessful:** no", StringComparison.Ordinal),
-        "v2 report failed to distinguish evidence completeness from success");
+        "V1 report failed to distinguish evidence completeness from success");
 });
 Check("commit observation Markdown rejects unsupported schema and unsafe evidence URLs", () =>
 {

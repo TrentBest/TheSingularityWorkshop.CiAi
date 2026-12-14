@@ -17,7 +17,7 @@ public static class CommitObservationMarkdownRenderer
         if (root.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException("Input is not a supported CiAi commit-observation document.");
         var schema = RequiredString(root, "schema");
-        if (schema != "ciai.commit-observation.v1" && schema != "ciai.commit-observation.v2")
+        if (schema != "ciai.commit-observation.v1")
             throw new InvalidDataException("Input is not a supported CiAi commit-observation document.");
 
         var repository = RequiredString(root, "repository");
