@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using TheSingularityWorkshop.CiAi;
 
 internal static class CiAiRepositoryBuilderContractTests
@@ -320,8 +323,9 @@ internal static class CiAiRepositoryBuilderContractTests
                 CiAi.ForRepository("TrentBest/C").WithDependency("TrentBest/D").Build(), sha);
             var d = CiAiDependencyRegistrationSnapshot.FromDefinition(
                 CiAi.ForRepository("TrentBest/D").WithDependency("TrentBest/A").Build(), sha);
-            var ledgers = new[] { a, b, c, d }.Select(x =>
-                CiAiDependencyRegistrationLedger.ApplyVerifiedSnapshot(null, x, 1).Ledger!).ToArray();
+            var ledgers = new[] { a, b, c, d }
+                .Select((snapshot, index) => CreateVerifiedLedger(snapshot, index + 1))
+                .ToArray();
             var cluster = new CiAiAdpClusterDefinition("adp-core", "Autonomous Development Pipeline",
                 new[] { "TrentBest/A", "TrentBest/D" });
 
@@ -349,6 +353,80 @@ internal static class CiAiRepositoryBuilderContractTests
         {
             try { action(); passed++; }
             catch (Exception exception) { throw new InvalidOperationException($"CiAi repository composition contract failed: {name}", exception); }
+        }
+    }
+
+    private static CiAiDependencyRegistrationLedger CreateVerifiedLedger(
+        CiAiDependencyRegistrationSnapshot snapshot, long runId)
+    {
+        const string sourceRef = "refs/heads/development";
+        const string workflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        var provenanceJson = $"""
+        {
+          "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
+          "repository": "{{snapshot.SourceRepository}}",
+          "runId": {{runId}},
+          "runAttempt": 1,
+          "workflow": {
+            "ref": "{{snapshot.SourceRepository}}/.github/workflows/ci.yml@{{sourceRef}}",
+            "sha": "{{workflowSha}}"
+          },
+          "event": {
+            "name": "push",
+            "ref": "{{sourceRef}}",
+            "sha": "{{snapshot.SourceCommitSha}}",
+            "pullRequest": null
+          },
+          "checkout": {
+            "ref": "{{sourceRef}}",
+            "sha": "{{snapshot.SourceCommitSha}}"
+          }
+        }
+        """;
+        var bytes = Encoding.UTF8.GetBytes(provenanceJson);
+        var provenance = CiWorkflowProvenanceRecord.ParseAndValidate(bytes, snapshot.SourceRepository,
+            runId, 1, Convert.ToHexString(SHA256.HashData(bytes)));
+        var policy = new CiWorkflowDefinitionTrustPolicy(snapshot.SourceRepository,
+            ".github/workflows/ci.yml", sourceRef, workflowSha);
+        var workflowBytes = Encoding.UTF8.GetBytes("name: trusted source CI");
+        var trustDecision = policy.Evaluate(provenance, workflowBytes, workflowBytes);
+        var job = new CiWorkflowJobObservation(100 + runId, runId, 1, "build-and-test", "completed", "success",
+            new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}/job/{100 + runId}"),
+            Array.AsReadOnly(new[]
+            {
+                new CiWorkflowStepObservation(1, "Build and test", "completed", "success",
+                    "2026-11-28T00:00:00Z")
+            }))
+        {
+            StartedAt = DateTimeOffset.Parse("2026-11-28T00:00:00Z"),
+            CompletedAt = DateTimeOffset.Parse("2026-11-28T00:01:00Z")
+        };
+        var observedRun = new CiWorkflowRunEvidenceObservation(snapshot.SourceRepository,
+            ".github/workflows/ci.yml", runId, 1, sourceRef, snapshot.SourceCommitSha,
+            "push", "CI", CiRunStatus.Completed, CiRunConclusion.Success,
+            new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}"),
+            DateTimeOffset.Parse("2026-11-28T00:02:00Z"),
+            Array.AsReadOnly(new[] { job }), true, true);
+        var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(observedRun, provenance, trustDecision)
+            .WithRequiredChecks(new[]
+            {
+                new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test")
+            });
+        var verification = CiAiDependencyRegistrationSourceVerification.Verify(snapshot, packet, trustDecision,
+            new[] { sourceRef });
+        var directory = Path.Combine(Path.GetTempPath(), "ciai-repository-graph-ledger-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new FileCiAiDependencyRegistrationLedgerStore(directory);
+            var applied = store.ApplyVerifiedSnapshot(verification);
+            if (applied.Status != CiAiDependencyRegistrationApplyStatus.Applied || applied.Ledger is null ||
+                applied.Ledger.VerificationStatus != CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess)
+                throw new InvalidOperationException("Graph fixture did not create a verified current-process ledger.");
+            return applied.Ledger;
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
     }
 
