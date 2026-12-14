@@ -361,7 +361,7 @@ internal static class CiAiRepositoryBuilderContractTests
     {
         const string sourceRef = "refs/heads/development";
         const string workflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-        var provenanceJson = $"""
+        var provenanceJson = $$"""
         {
           "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
           "repository": "{{snapshot.SourceRepository}}",
