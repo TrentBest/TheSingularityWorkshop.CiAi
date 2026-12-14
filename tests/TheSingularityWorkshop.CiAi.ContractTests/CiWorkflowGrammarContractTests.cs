@@ -31,7 +31,7 @@ internal static class CiWorkflowGrammarContractTests
             Assert(CiWorkflowGrammarMap.GrammarAiRevision=="2582362ad233faeffe82c2de28d464efffb0cda4","GrammarAi pin mismatch");
             Assert(CiWorkflowGrammarMap.ProtocolAiRevision=="024ca3f2fac486d5aefa6f276c5203d5bdfe3bcf","ProtocolAi pin mismatch");
             var proposal=CiWorkflowGrammarMap.CreateProposal(plan);var graph=CiWorkflowGrammarMap.ValidateProposal(proposal);
-            Assert(graph.Definition.Id==CiWorkflowGrammarMap.DefinitionId && graph.Definition.Version==2,"schema identity/version mismatch");
+            Assert(graph.Definition.Id==CiWorkflowGrammarMap.DefinitionId && graph.Definition.Version==1,"schema identity/version mismatch");
             Assert(proposal.WireVersion==GrammarStructureProposalCodec.CurrentWireVersion,"codec wire version mismatch");
             Assert(graph.Nodes.Count(n=>n.NodeDefinitionId==CiWorkflowGrammarMap.StepNodeId)==4,"step nodes missing");
             Assert(graph.Nodes.Count(n=>n.NodeDefinitionId==CiWorkflowGrammarMap.InputNodeId)==5,"input nodes missing");
@@ -55,7 +55,7 @@ internal static class CiWorkflowGrammarContractTests
                 .Select(r=>r.ExternalReference!.Value.SymbolId).ToArray();
             Assert(ids.SequenceEqual(new ulong[]{2,3,4,1}),"condition symbols were not mapped to stable category members");
         });
-        Check("v2 encoding is deterministic and round-trips against the exact definition",()=>{
+        Check("V1 encoding is deterministic and round-trips against the exact definition",()=>{
             var first=CiWorkflowGrammarMap.CreateProposal(plan);var second=CiWorkflowGrammarMap.CreateProposal(plan);
             Assert(first.Json==second.Json,"proposal encoding is nondeterministic");
             var graph=CiWorkflowGrammarMap.ValidateProposal(first.Json);

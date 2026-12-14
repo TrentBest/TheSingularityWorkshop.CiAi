@@ -12,7 +12,7 @@ public static class CiWorkflowGrammarMap
     public const string GrammarAiRevision = "2582362ad233faeffe82c2de28d464efffb0cda4";
     public const string ProtocolAiRevision = "024ca3f2fac486d5aefa6f276c5203d5bdfe3bcf";
     public const ulong DefinitionId = 0x43494149UL;
-    public const uint SchemaVersion = 2;
+    public const uint SchemaVersion = 1;
     public const ulong WorkflowNodeId = 1, StepNodeId = 2, InputNodeId = 3, OutputNodeId = 4;
     public const ulong WorkflowStepsSlotId = 101, StepDependenciesSlotId = 102, WorkflowTriggersSlotId = 103;
     public const ulong StepActionSlotId = 201, StepInputsSlotId = 202, StepOutputsSlotId = 203;

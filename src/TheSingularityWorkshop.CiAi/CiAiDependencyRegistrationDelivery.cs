@@ -11,7 +11,7 @@ namespace TheSingularityWorkshop.CiAi;
 /// </summary>
 public sealed class CiAiDependencyRegistrationDelivery
 {
-    public const string CurrentSchema = "ciai.dependency-registration-delivery.v2";
+    public const string CurrentSchema = "ciai.dependency-registration-delivery.v1";
 
     private CiAiDependencyRegistrationDelivery(CiAiDependencyRegistrationSnapshot snapshot,
         long sourceRevision, int sourceRunAttempt, string evidencePayloadSha256,
