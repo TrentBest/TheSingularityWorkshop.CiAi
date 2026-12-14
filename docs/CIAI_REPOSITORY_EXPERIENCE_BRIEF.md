@@ -22,6 +22,11 @@ The draft source-audit candidate at [0e101cc9106ff87a51db72160f5c3a045ae8c243](h
 The source-audit contract suite now reports 69 checks in its durable dependency ledger test group. Codecov patch coverage improved to 95.01%; 20 changed lines remain uncovered. Review the remaining paths before treating the candidate as fully polished. PR #131 remains draft and unmerged; successful validation does not make it part of `development` or authorize publication.
 
 Next proof boundary: [issue #132 — reconcile installation inventory into complete ecosystem graph snapshots](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/132). Until that work and the subsequent immutable Atlas projection are implemented, graph coverage remains Partial and Atlas is not a live feed.
+## PR #133 inventory-coverage candidate
+
+[PR #133](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/133) is a draft stacked candidate for [issue #132](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/132). Its `FromInventory(...)` path requires a complete trusted installation inventory and one current-process verified ledger for every inventoried repository. It validates audit-to-ledger source identity, carries provider/revision/digest provenance into the graph, lists out-of-scope ledgers separately, and leaves external dependency targets as unobserved source endpoints. `FromLedgers(...)` remains `Partial`; only the inventory-backed path can report `CompleteForInventory`.
+
+PR #133 currently includes PR #131's commits because it is stacked and its base is `development` for the repository's standard PR validation matrix. Merge order must remain PR #131 first, then PR #133; after PR #131 is integrated, PR #133's diff will reduce to the inventory-reconciliation implementation. Its validation is pending and it is not part of `development`.
 ## Exact-head validation
 
 The latest `development` head, `ae45d363a85a79f21eb1a23b5cff897bb73e893a`, passed all four workflows triggered by its documentation-only push:
