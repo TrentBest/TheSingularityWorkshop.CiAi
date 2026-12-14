@@ -22,6 +22,8 @@ The frontier is the boundary between accepted observations and everything not ye
 
 The current `CiAiEcosystemGraphSnapshot.FromLedgers(...)` deliberately reports `Partial` coverage. It projects only the supplied accepted ledgers. A complete claim requires a separate authoritative repository inventory plus verified source coverage for every inventory entry. Merely knowing a repository exists in an inventory does not prove that its outgoing declarations were observed.
 
+The stacked [PR #133](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/133) candidate adds `CiAiEcosystemGraphSnapshot.FromInventory(...)`. It can report `CompleteForInventory` only when the trusted inventory is complete and every inventoried repository has exactly one current-process verified ledger whose retained audit matches the ledger's repository, source SHA, and source run/revision. `FromLedgers(...)` remains `Partial`. The snapshot carries inventory provider identity, revision, and evidence digest; out-of-scope source ledgers are listed separately and excluded, while dependency targets outside the inventory remain endpoints rather than observed sources. This is complete source coverage for one named installation inventory, not a claim about the global GitHub ecosystem. PR #133 is a draft stacked on PR #131 and has not yet passed its own validation.
+
 ### ADP territory
 
 ADP membership is an explicit cluster declaration, represented independently from dependency adjacency. A repository does not become an ADP member because it is nearby in the layout, depends on a member, or is depended upon by a member. Cluster identity, title, and exact member set must come from accepted cluster definitions.
