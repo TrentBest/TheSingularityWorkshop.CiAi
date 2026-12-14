@@ -111,6 +111,16 @@ public sealed class FileCiWorkflowEvidenceV2Outbox
                 var packet = CiWorkflowEvidencePacketV2.FromJson(
                     record.Payload, record.Repository, record.RunId, record.RunAttempt,
                     record.PayloadSha256, trustedRequiredChecks, workflowDefinitionTrusted: false);
+                var packetBindings = packet.RequiredChecks
+                    .Select(check => new CiWorkflowRequiredCheckBinding(check.Key, check.JobName))
+                    .OrderBy(binding => binding.Key, StringComparer.Ordinal)
+                    .ToArray();
+                var recordBindings = record.RequiredChecks
+                    .OrderBy(binding => binding.Key, StringComparer.Ordinal)
+                    .ToArray();
+                if (!recordBindings.SequenceEqual(packetBindings))
+                    throw new InvalidDataException("v2 outbox sibling required-check metadata does not match the hashed packet.");
+
                 var delivery = new CiWorkflowEvidenceV2Delivery(record.DeliveryId, packet);
                 if (!string.Equals(delivery.IdempotencyKey, record.IdempotencyKey, StringComparison.Ordinal) ||
                     !string.Equals(delivery.PayloadSha256, record.PayloadSha256, StringComparison.Ordinal))
@@ -150,6 +160,8 @@ public sealed class FileCiWorkflowEvidenceV2Outbox
         var records = new List<OutboxRecord>();
         foreach (var line in Encoding.UTF8.GetString(bytes).Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
+            using var document = JsonDocument.Parse(line);
+            ValidateNoDuplicateProperties(document.RootElement);
             var record = JsonSerializer.Deserialize<OutboxRecord>(line)
                 ?? throw new InvalidDataException("v2 evidence outbox contains an empty record.");
             if (string.IsNullOrWhiteSpace(record.DeliveryId) ||
@@ -171,6 +183,25 @@ public sealed class FileCiWorkflowEvidenceV2Outbox
             records.Select(record => record.IdempotencyKey).Distinct(StringComparer.Ordinal).Count() != records.Count)
             throw new InvalidDataException("v2 evidence outbox contains duplicate delivery or attempt identities.");
         return records.ToArray();
+    }
+
+    private static void ValidateNoDuplicateProperties(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in element.EnumerateObject())
+            {
+                if (!names.Add(property.Name))
+                    throw new InvalidDataException($"v2 evidence outbox record contains duplicate property '{property.Name}'.");
+                ValidateNoDuplicateProperties(property.Value);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                ValidateNoDuplicateProperties(item);
+        }
     }
 
     private static bool IsValidIdempotencyKey(string? value) =>
