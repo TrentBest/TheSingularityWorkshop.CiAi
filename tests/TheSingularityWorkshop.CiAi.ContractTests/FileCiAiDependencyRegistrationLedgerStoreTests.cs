@@ -315,6 +315,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
                 loaded.VerificationAudit.SourceRef == verification.SourceRef &&
                 loaded.VerificationAudit.TrustedAtAcceptance,
                 "ledger reload did not preserve audit facts or require host revalidation");
+            AssertThrows<InvalidDataException>(() =>
+                CiAiEcosystemGraphSnapshot.FromLedgers("TrentBest/Consumer", new[] { loaded! }));
 
             var consumerKey = Convert.ToHexString(SHA256.HashData(
                 Encoding.UTF8.GetBytes("TRENTBEST/CONSUMER")));
@@ -352,6 +354,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
                 legacyLedger.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.LegacyUnverified &&
                 legacyLedger.VerificationAudit is null,
                 "schema-v1 ledger was not retained as explicitly legacy and unverified");
+            AssertThrows<InvalidDataException>(() =>
+                CiAiEcosystemGraphSnapshot.FromLedgers("TrentBest/Consumer", new[] { legacyLedger! }));
 
             var stale = CreateSnapshot("1123456789abcdef0123456789abcdef01234567", "TrentBest/Stale");
             Assert(reopened.ApplyVerifiedSnapshot(CreateVerification(stale, 41)).Status == CiAiDependencyRegistrationApplyStatus.Stale,
@@ -384,8 +388,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 55 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 55;
+            Console.WriteLine("PASS: 57 durable dependency federation, source-audit reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 57;
         }
         finally
         {
