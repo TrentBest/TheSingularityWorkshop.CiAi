@@ -13,6 +13,47 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
     {
         var passed = 0;
 
+        Check("source freshness policy is deterministic and fresh at the exact maximum-age boundary", () =>
+        {
+            var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.default", TimeSpan.FromHours(1));
+            var evaluatedAt = DateTimeOffset.Parse("2026-12-15T01:00:00Z");
+            var fact = policy.Evaluate(Focal, WorkflowSha, 41,
+                DateTimeOffset.Parse("2026-12-15T00:00:00Z"), evaluatedAt);
+            Assert(fact.Status == CiAiEcosystemGraphSourceFreshnessStatus.Fresh,
+                "an observation exactly at the maximum-age boundary was not fresh");
+            Assert(fact.PolicyId == "atlas.default" && fact.MaximumObservationAgeTicks == TimeSpan.FromHours(1).Ticks,
+                "freshness policy identity or parameters were not retained");
+            Assert(fact.SourceRepository == Focal && fact.SourceCommitSha == WorkflowSha && fact.SourceRevision == 41,
+                "freshness fact was not bound to its exact source revision");
+            var repeated = policy.Evaluate(Focal, WorkflowSha, 41,
+                DateTimeOffset.Parse("2026-12-15T00:00:00Z"), evaluatedAt);
+            Assert(fact == repeated, "identical policy inputs produced different freshness facts");
+        });
+
+        Check("source freshness policy distinguishes stale, unknown, and future-dated observations", () =>
+        {
+            var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.hourly", TimeSpan.FromHours(1));
+            var evaluatedAt = DateTimeOffset.Parse("2026-12-15T02:00:00Z");
+            Assert(policy.Evaluate(Focal, WorkflowSha, 42,
+                DateTimeOffset.Parse("2026-12-14T23:59:59Z"), evaluatedAt).Status ==
+                CiAiEcosystemGraphSourceFreshnessStatus.Stale, "old observation was not stale");
+            Assert(policy.Evaluate(Focal, WorkflowSha, 43, null, evaluatedAt).Status ==
+                CiAiEcosystemGraphSourceFreshnessStatus.Unknown, "missing observation time was not unknown");
+            Assert(policy.Evaluate(Focal, WorkflowSha, 44,
+                DateTimeOffset.Parse("2026-12-15T02:00:01Z"), evaluatedAt).Status ==
+                CiAiEcosystemGraphSourceFreshnessStatus.FutureDated,
+                "future-dated observation was not explicitly qualified");
+        });
+
+        Check("freshness policy rejects unstable identities, non-positive ages, and implicit evaluation time", () =>
+        {
+            Throws<ArgumentException>(() => new CiAiEcosystemGraphFreshnessPolicy("not a stable id", TimeSpan.FromMinutes(1)));
+            Throws<ArgumentOutOfRangeException>(() => new CiAiEcosystemGraphFreshnessPolicy("atlas.invalid", TimeSpan.Zero));
+            var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.valid", TimeSpan.FromMinutes(1));
+            Throws<ArgumentException>(() => policy.Evaluate(Focal, WorkflowSha, 1,
+                DateTimeOffset.UtcNow, default));
+        });
+
         Check("graph without accepted source ledgers remains partial and does not invent outgoing dependencies", () =>
         {
             var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal, Array.Empty<CiAiDependencyRegistrationLedger>());
