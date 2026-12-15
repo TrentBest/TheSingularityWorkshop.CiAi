@@ -183,7 +183,7 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             _payload.ObservedSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.ObservedSourceRepositories.Length)
             throw new InvalidDataException("Projection observed sources must be canonical and unique.");
         if (_payload.Sources.Any(source =>
-                !RepositoryIdentity.IsValid(source.SourceRepository) ||
+                source is null || !RepositoryIdentity.IsValid(source.SourceRepository) ||
                 source.SourceCommitSha is not { Length: 40 } || !source.SourceCommitSha.All(Uri.IsHexDigit) ||
                 source.SourceRevision < 1 || source.ObservedAt == default ||
                 source.AcceptedRegistrationIds is null ||
