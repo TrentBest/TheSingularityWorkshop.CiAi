@@ -47,17 +47,41 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
     public IReadOnlyList<string> ObservedSourceRepositories => Array.AsReadOnly(_payload.ObservedSourceRepositories);
     public IReadOnlyList<string> OutOfScopeSourceRepositories => Array.AsReadOnly(_payload.OutOfScopeSourceRepositories);
     public IReadOnlyList<SourceFact> Sources => Array.AsReadOnly(_payload.Sources);
+    public string CurrentObservationReadiness => _payload.CurrentObservationReadiness;
+    public IReadOnlyList<FreshnessFact> FreshnessFacts => Array.AsReadOnly(_payload.FreshnessFacts);
+    public string? FreshnessPolicyId => _payload.FreshnessPolicy?.PolicyId;
+    public long? MaximumObservationAgeTicks => _payload.FreshnessPolicy?.MaximumObservationAgeTicks;
+    public DateTimeOffset? FreshnessEvaluatedAt => _payload.FreshnessPolicy?.EvaluatedAt;
 
-    /// <summary>Creates a safe projection from a graph snapshot without retaining audit payloads or trust internals.</summary>
+    /// <summary>Creates a projection without making a current-observation freshness assertion.</summary>
     public static CiAiEcosystemGraphProjectionEnvelope Create(
         CiAiEcosystemGraphSnapshot snapshot,
+        DateTimeOffset projectedAt)
+        => CreateCore(snapshot, null, null, projectedAt);
+
+    /// <summary>Creates a projection with explicit policy and caller-supplied evaluation time.</summary>
+    public static CiAiEcosystemGraphProjectionEnvelope Create(
+        CiAiEcosystemGraphSnapshot snapshot,
+        CiAiEcosystemGraphFreshnessPolicy freshnessPolicy,
+        DateTimeOffset evaluatedAt,
+        DateTimeOffset projectedAt)
+    {
+        ArgumentNullException.ThrowIfNull(freshnessPolicy);
+        if (evaluatedAt == default)
+            throw new ArgumentException("Freshness evaluation time is required.", nameof(evaluatedAt));
+        return CreateCore(snapshot, freshnessPolicy, evaluatedAt, projectedAt);
+    }
+
+    private static CiAiEcosystemGraphProjectionEnvelope CreateCore(
+        CiAiEcosystemGraphSnapshot snapshot,
+        CiAiEcosystemGraphFreshnessPolicy? freshnessPolicy,
+        DateTimeOffset? evaluatedAt,
         DateTimeOffset projectedAt)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         if (projectedAt == default)
             throw new ArgumentException("Projection time is required.", nameof(projectedAt));
-
-        var payload = FromSnapshot(snapshot);
+        var payload = FromSnapshot(snapshot, freshnessPolicy, evaluatedAt);
         return new CiAiEcosystemGraphProjectionEnvelope(payload, projectedAt, ComputeDigest(payload));
     }
 
@@ -108,7 +132,7 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
 
         if (_payload.Nodes is null || _payload.Edges is null ||
             _payload.ObservedSourceRepositories is null || _payload.OutOfScopeSourceRepositories is null ||
-            _payload.Sources is null)
+            _payload.Sources is null || _payload.FreshnessFacts is null)
             throw new InvalidDataException("Projection collections cannot be null.");
         if (_payload.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count() != _payload.Nodes.Length ||
             _payload.Edges.Select(edge => edge.Id).Distinct(StringComparer.Ordinal).Count() != _payload.Edges.Length)
@@ -130,6 +154,41 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             !_payload.Sources.Select(source => source.SourceRepository).ToHashSet(StringComparer.OrdinalIgnoreCase)
                 .SetEquals(_payload.ObservedSourceRepositories))
             throw new InvalidDataException("Projection source facts must be valid and match observed source identities exactly.");
+        if (_payload.FreshnessPolicy is null)
+        {
+            if (_payload.FreshnessFacts.Length != 0 ||
+                !string.Equals(_payload.CurrentObservationReadiness, "NotEvaluated", StringComparison.Ordinal))
+                throw new InvalidDataException("Freshness facts and readiness require an explicit policy.");
+        }
+        else
+        {
+            var policy = _payload.FreshnessPolicy;
+            if (string.IsNullOrWhiteSpace(policy.PolicyId) || policy.PolicyId.Length > 128 ||
+                policy.PolicyId.Any(character => !(char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_')) ||
+                policy.MaximumObservationAgeTicks < 1 || policy.EvaluatedAt == default ||
+                _payload.FreshnessFacts.Length != _payload.Sources.Length)
+                throw new InvalidDataException("Projection freshness policy or source-fact cardinality is invalid.");
+            var sourceByRepository = _payload.Sources.ToDictionary(x => x.SourceRepository, StringComparer.OrdinalIgnoreCase);
+            foreach (var fact in _payload.FreshnessFacts)
+            {
+                if (fact is null || !Enum.IsDefined(fact.Status) ||
+                    !sourceByRepository.TryGetValue(fact.SourceRepository, out var source) ||
+                    !string.Equals(fact.SourceCommitSha, source.SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
+                    fact.SourceRevision != source.SourceRevision || fact.ObservedAt != source.ObservedAt ||
+                    !string.Equals(fact.PolicyId, policy.PolicyId, StringComparison.Ordinal) ||
+                    fact.MaximumObservationAgeTicks != policy.MaximumObservationAgeTicks ||
+                    fact.EvaluatedAt != policy.EvaluatedAt)
+                    throw new InvalidDataException("Projection freshness fact is not bound to its exact source and policy.");
+            }
+            if (_payload.FreshnessFacts.Select(x => x.SourceRepository).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.FreshnessFacts.Length ||
+                !_payload.FreshnessFacts.Select(x => x.SourceRepository).SequenceEqual(
+                    _payload.FreshnessFacts.Select(x => x.SourceRepository).OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.Ordinal))
+                throw new InvalidDataException("Projection freshness facts must be unique and canonically ordered.");
+            var expectedReadiness = _payload.FreshnessFacts.Length == 0 ? "NoObservedSources" :
+                _payload.FreshnessFacts.All(x => x.Status == CiAiEcosystemGraphSourceFreshnessStatus.Fresh) ? "Fresh" : "Qualified";
+            if (!string.Equals(_payload.CurrentObservationReadiness, expectedReadiness, StringComparison.Ordinal))
+                throw new InvalidDataException("Projection current-observation readiness does not match its freshness facts.");
+        }
         if (_payload.OutOfScopeSourceRepositories.Any(repository => !RepositoryIdentity.IsValid(repository)) ||
             _payload.OutOfScopeSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.OutOfScopeSourceRepositories.Length ||
             _payload.OutOfScopeSourceRepositories.Any(repository =>
@@ -152,7 +211,10 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
         }
     }
 
-    private static ProjectionPayload FromSnapshot(CiAiEcosystemGraphSnapshot snapshot)
+    private static ProjectionPayload FromSnapshot(
+        CiAiEcosystemGraphSnapshot snapshot,
+        CiAiEcosystemGraphFreshnessPolicy? freshnessPolicy,
+        DateTimeOffset? evaluatedAt)
     {
         var complete = snapshot.Coverage == CiAiEcosystemGraphCoverage.CompleteForInventory;
         var inventory = complete
@@ -163,6 +225,22 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
         var explanation = complete
             ? $"Source coverage is complete for installation inventory '{inventory!.ProviderIdentity}' at revision {inventory.Revision}; this is not global GitHub coverage."
             : "Partial: only the supplied, accepted source ledgers are represented; unobserved territory is unknown.";
+        var sources = snapshot.SourceManifest.OrderBy(x => x.SourceRepository, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new SourceFact(x.SourceRepository, x.SourceCommitSha, x.SourceRevision,
+                Array.AsReadOnly(x.AcceptedRegistrationIds.OrderBy(id => id, StringComparer.Ordinal).ToArray()), x.ObservedAt))
+            .ToArray();
+        var freshnessFacts = freshnessPolicy is null
+            ? Array.Empty<FreshnessFact>()
+            : sources.Select(source => freshnessPolicy.Evaluate(source.SourceRepository, source.SourceCommitSha,
+                source.SourceRevision, source.ObservedAt, evaluatedAt!.Value))
+                .Select(fact => new FreshnessFact(fact.SourceRepository, fact.SourceCommitSha, fact.SourceRevision,
+                    fact.ObservedAt, fact.EvaluatedAt, fact.PolicyId, fact.MaximumObservationAgeTicks, fact.Status))
+                .OrderBy(fact => fact.SourceRepository, StringComparer.OrdinalIgnoreCase).ToArray();
+        var readiness = freshnessPolicy is null ? "NotEvaluated" :
+            freshnessFacts.Length == 0 ? "NoObservedSources" :
+            freshnessFacts.All(fact => fact.Status == CiAiEcosystemGraphSourceFreshnessStatus.Fresh) ? "Fresh" : "Qualified";
+        var policyFact = freshnessPolicy is null ? null :
+            new FreshnessPolicyFact(freshnessPolicy.PolicyId, freshnessPolicy.MaximumObservationAgeTicks, evaluatedAt!.Value.ToUniversalTime());
         return new ProjectionPayload(
             snapshot.SchemaVersion,
             snapshot.FocalRepository,
@@ -171,10 +249,10 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             inventory,
             snapshot.ObservedSourceRepositories.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
             snapshot.OutOfScopeSourceRepositories.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
-            snapshot.SourceManifest.OrderBy(x => x.SourceRepository, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new SourceFact(x.SourceRepository, x.SourceCommitSha, x.SourceRevision,
-                    Array.AsReadOnly(x.AcceptedRegistrationIds.OrderBy(id => id, StringComparer.Ordinal).ToArray()), x.ObservedAt))
-                .ToArray(),
+            sources,
+            policyFact,
+            freshnessFacts,
+            readiness,
             snapshot.Nodes.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
             snapshot.Edges.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.SourceNodeId, StringComparer.Ordinal)
                 .ThenBy(x => x.DeclarationOrder).ThenBy(x => x.CandidateOrder).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray());
@@ -220,10 +298,25 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
         string[] ObservedSourceRepositories,
         string[] OutOfScopeSourceRepositories,
         SourceFact[] Sources,
+        FreshnessPolicyFact? FreshnessPolicy,
+        FreshnessFact[] FreshnessFacts,
+        string CurrentObservationReadiness,
         CiAiEcosystemGraphNode[] Nodes,
         CiAiEcosystemGraphEdge[] Edges);
 
     private sealed record InventoryFact(string ProviderIdentity, long Revision, string EvidencePayloadSha256);
+    private sealed record FreshnessPolicyFact(string PolicyId, long MaximumObservationAgeTicks, DateTimeOffset EvaluatedAt);
+
+    /// <summary>Policy-bound freshness classification for one exact source revision.</summary>
+    public sealed record FreshnessFact(
+        string SourceRepository,
+        string SourceCommitSha,
+        long SourceRevision,
+        DateTimeOffset? ObservedAt,
+        DateTimeOffset EvaluatedAt,
+        string PolicyId,
+        long MaximumObservationAgeTicks,
+        CiAiEcosystemGraphSourceFreshnessStatus Status);
 
     /// <summary>Public-safe source identity facts; excludes raw evidence and protected-workflow trust details.</summary>
     public sealed class SourceFact
