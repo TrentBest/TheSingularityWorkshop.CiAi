@@ -77,7 +77,7 @@ The Pages data adapter should publish one versioned projection envelope derived 
 - validation diagnostics and excluded/rejected observations, without exposing secrets or private payloads;
 - freshness policy and per-source freshness facts.
 
-The graph snapshot now exposes schema, focal repository, nodes, edges, observed source repositories, coverage state, and (for `CompleteForInventory`) inventory provider identity, revision, evidence digest, and out-of-scope source diagnostics. It still does not provide the complete publication envelope, canonical graph digest, per-source source-SHA/revision manifest, validation diagnostics, or freshness facts. Those remain a separate implementation boundary; the Pages renderer must not invent them.
+The graph snapshot exposes schema, focal repository, nodes, edges, observed source repositories, coverage state, inventory provenance (for `CompleteForInventory`), out-of-scope source diagnostics, and a first-class source manifest. Each manifest entry retains the canonical source repository, exact source SHA, source revision, accepted registration IDs, and observation timestamp; it excludes raw evidence packets and protected-workflow trust internals. This source-manifest slice is under draft PR #135 and remains stacked after PRs #131 and #133. The complete immutable publication envelope, canonical semantic graph digest, deterministic validation diagnostics, and explicit per-source freshness projection remain unimplemented; the Pages renderer must not invent them.
 
 A digest must be computed from a documented canonical serialization of the complete projection envelope. Do not hash renderer output and call it graph identity: layout changes must not change semantic graph identity.
 
