@@ -176,6 +176,28 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 json.Replace(Focal, "TrentBest/Changed", StringComparison.Ordinal)));
         });
 
+
+        Check("complete inventory projection retains scoped inventory provenance without claiming global completeness", () =>
+        {
+            var inventory = Inventory(Focal, Target);
+            var graph = CiAiEcosystemGraphSnapshot.FromInventory(Focal, inventory,
+                new[]
+                {
+                    Ledger(Focal, 32, new string('8', 40), Target),
+                    Ledger(Target, 33, new string('9', 40))
+                });
+            var envelope = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                DateTimeOffset.Parse("2026-12-14T14:00:00Z"));
+            Assert(envelope.Coverage == nameof(CiAiEcosystemGraphCoverage.CompleteForInventory),
+                "inventory-backed envelope lost its scoped coverage state");
+            Assert(envelope.InventoryProviderIdentity == inventory.ProviderIdentity &&
+                envelope.InventoryRevision == inventory.Revision &&
+                envelope.InventoryEvidencePayloadSha256 == inventory.EvidencePayloadSha256,
+                "inventory provenance was not projected");
+            Assert(envelope.CoverageExplanation.Contains("not global GitHub coverage", StringComparison.Ordinal),
+                "coverage explanation implied global completeness");
+        });
+
         return passed;
 
         void Check(string _, Action action)
