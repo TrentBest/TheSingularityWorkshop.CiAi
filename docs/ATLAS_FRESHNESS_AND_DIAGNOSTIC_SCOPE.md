@@ -53,3 +53,15 @@ Exact-head PR-event runs for `9c76b33035a9eb20d343332153b6a7062e63e306`:
 - A real end-to-end CODE RED repair loop.
 
 The projection digest is deterministic identity/corruption detection, not a signature or authenticity proof. The Atlas remains a read-only design/candidate contract, not a live feed or deployed dashboard. PR #136 remains draft and unmerged.
+
+
+## Deserialization hardening follow-up
+
+A final adversarial review found that the envelope reader checked freshness-fact source/policy binding and enum validity, but did not independently recompute the classification from the bound observation timestamp and policy. Because the digest is not an authenticity signature, a payload author could otherwise alter a status, update readiness/diagnostics, and recompute the digest while retaining a semantically false freshness claim.
+
+The candidate now recomputes each expected status from the exact source observation and serialized policy during envelope validation, and rejects a mismatched status. A contract test constructs a forged stale classification, updates readiness and the deterministic diagnostic set, recomputes the semantic digest, and verifies that deserialization still rejects it.
+
+Implementation commit: `c7a3bf65503576f791fc115c7873e7ff0fe693c2`  
+Adversarial contract-test commit: `c1bc8cb98332236a28f24e3867636fa61e5aad6d`
+
+These commits require fresh exact-head CI; earlier green runs do not validate them.
