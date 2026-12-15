@@ -44,6 +44,14 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
             Assert(graph.Edges[0].Details.Contains("source SHA: " + sha, StringComparison.Ordinal),
                 "exact source commit was not represented");
             Assert(graph.Nodes.Any(x => x.Repository == Target), "declared target was not represented");
+            Assert(graph.SourceManifest.Count == 1, "exact source manifest entry was not retained");
+            var manifest = graph.SourceManifest[0];
+            Assert(manifest.SourceRepository == Focal && manifest.SourceCommitSha == sha &&
+                manifest.SourceRevision == 7, "source manifest identity did not match the accepted ledger");
+            Assert(manifest.AcceptedRegistrationIds.Count == 1 &&
+                manifest.AcceptedRegistrationIds[0] == ledger.Registrations[0].RegistrationId,
+                "accepted registration identity was not retained");
+            Assert(manifest.ObservedAt != default, "source observation time was not retained");
         });
 
         Check("graph projection is deterministic regardless of ledger enumeration order", () =>
