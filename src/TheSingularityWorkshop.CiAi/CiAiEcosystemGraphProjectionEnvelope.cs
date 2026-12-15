@@ -158,7 +158,7 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             snapshot.OutOfScopeSourceRepositories.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
             snapshot.SourceManifest.OrderBy(x => x.SourceRepository, StringComparer.OrdinalIgnoreCase)
                 .Select(x => new SourceFact(x.SourceRepository, x.SourceCommitSha, x.SourceRevision,
-                    x.AcceptedRegistrationIds.OrderBy(id => id, StringComparer.Ordinal).ToArray(), x.ObservedAt))
+                    Array.AsReadOnly(x.AcceptedRegistrationIds.OrderBy(id => id, StringComparer.Ordinal).ToArray()), x.ObservedAt))
                 .ToArray(),
             snapshot.Nodes.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
             snapshot.Edges.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.SourceNodeId, StringComparer.Ordinal)
@@ -211,10 +211,26 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
     private sealed record InventoryFact(string ProviderIdentity, long Revision, string EvidencePayloadSha256);
 
     /// <summary>Public-safe source identity facts; excludes raw evidence and protected-workflow trust details.</summary>
-    public sealed record SourceFact(
-        string SourceRepository,
-        string SourceCommitSha,
-        long SourceRevision,
-        string[] AcceptedRegistrationIds,
-        DateTimeOffset ObservedAt);
+    public sealed class SourceFact
+    {
+        public SourceFact(
+            string sourceRepository,
+            string sourceCommitSha,
+            long sourceRevision,
+            IReadOnlyList<string> acceptedRegistrationIds,
+            DateTimeOffset observedAt)
+        {
+            SourceRepository = sourceRepository;
+            SourceCommitSha = sourceCommitSha;
+            SourceRevision = sourceRevision;
+            AcceptedRegistrationIds = Array.AsReadOnly(acceptedRegistrationIds.ToArray());
+            ObservedAt = observedAt;
+        }
+
+        public string SourceRepository { get; }
+        public string SourceCommitSha { get; }
+        public long SourceRevision { get; }
+        public IReadOnlyList<string> AcceptedRegistrationIds { get; }
+        public DateTimeOffset ObservedAt { get; }
+    }
 }
