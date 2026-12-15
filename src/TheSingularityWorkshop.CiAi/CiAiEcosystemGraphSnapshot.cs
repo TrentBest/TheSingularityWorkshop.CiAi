@@ -21,7 +21,8 @@ public sealed record CiAiEcosystemGraphSnapshot
         string? inventoryProviderIdentity = null,
         long? inventoryRevision = null,
         string? inventoryEvidencePayloadSha256 = null,
-        IReadOnlyList<string>? outOfScopeSourceRepositories = null)
+        IReadOnlyList<string>? outOfScopeSourceRepositories = null,
+        IReadOnlyList<CiAiEcosystemGraphSourceManifestEntry>? sourceManifest = null)
     {
         FocalRepository = focalRepository;
         Nodes = Array.AsReadOnly(nodes.ToArray());
@@ -33,6 +34,8 @@ public sealed record CiAiEcosystemGraphSnapshot
         InventoryEvidencePayloadSha256 = inventoryEvidencePayloadSha256;
         OutOfScopeSourceRepositories = Array.AsReadOnly(
             (outOfScopeSourceRepositories ?? Array.Empty<string>()).ToArray());
+        SourceManifest = Array.AsReadOnly((sourceManifest ?? Array.Empty<CiAiEcosystemGraphSourceManifestEntry>())
+            .OrderBy(entry => entry.SourceRepository, StringComparer.OrdinalIgnoreCase).ToArray());
         Validate();
     }
 
@@ -52,6 +55,9 @@ public sealed record CiAiEcosystemGraphSnapshot
     /// from the graph and retained as explicit reconciliation diagnostics.
     /// </summary>
     public IReadOnlyList<string> OutOfScopeSourceRepositories { get; }
+
+    /// <summary>Exact source revisions and accepted registration identities for observed source ledgers.</summary>
+    public IReadOnlyList<CiAiEcosystemGraphSourceManifestEntry> SourceManifest { get; }
 
     /// <summary>
     /// FromLedgers reports Partial because a supplied ledger set has no authoritative scope.
@@ -174,7 +180,11 @@ public sealed record CiAiEcosystemGraphSnapshot
                 .ThenBy(x => x.CandidateOrder)
                 .ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
             ledgerBySource.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray(),
-            CiAiEcosystemGraphCoverage.Partial);
+            CiAiEcosystemGraphCoverage.Partial,
+            sourceManifest: ledgerBySource.Values.Select(ledger => new CiAiEcosystemGraphSourceManifestEntry(
+                ledger.SourceRepository, ledger.SourceCommitSha, ledger.SourceRevision,
+                ledger.Registrations.Select(registration => registration.RegistrationId).ToArray(),
+                ledger.VerificationAudit!.ObservedAt)).ToArray());
 
         string AddRepository(string repository, bool isFocal)
         {
@@ -255,7 +265,8 @@ public sealed record CiAiEcosystemGraphSnapshot
             focalRepository, partial.Nodes, partial.Edges,
             inventory.Repositories.OrderBy(repository => repository, StringComparer.OrdinalIgnoreCase).ToArray(),
             CiAiEcosystemGraphCoverage.CompleteForInventory,
-            inventory.ProviderIdentity, inventory.Revision, inventory.EvidencePayloadSha256, excluded);
+            inventory.ProviderIdentity, inventory.Revision, inventory.EvidencePayloadSha256, excluded,
+            partial.SourceManifest);
     }
 
     private void Validate()
@@ -279,6 +290,11 @@ public sealed record CiAiEcosystemGraphSnapshot
              !InventoryEvidencePayloadSha256.All(Uri.IsHexDigit) ||
              !ObservedSourceRepositories.Contains(FocalRepository, StringComparer.OrdinalIgnoreCase)))
             throw new ArgumentException("Complete inventory coverage requires valid inventory provenance and an observed focal source.");
+        if (SourceManifest.Count != ObservedSourceRepositories.Count ||
+            SourceManifest.Select(entry => entry.SourceRepository).Distinct(StringComparer.OrdinalIgnoreCase).Count() != SourceManifest.Count ||
+            !SourceManifest.Select(entry => entry.SourceRepository).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                .SetEquals(ObservedSourceRepositories))
+            throw new ArgumentException("Source manifest must contain exactly one entry for every observed source.");
         var nodeIds = Nodes.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         if (nodeIds.Count != Nodes.Count)
             throw new ArgumentException("Ecosystem graph node IDs must be unique.");
