@@ -51,7 +51,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
             Throws<ArgumentOutOfRangeException>(() => new CiAiEcosystemGraphFreshnessPolicy("atlas.invalid", TimeSpan.Zero));
             var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.valid", TimeSpan.FromMinutes(1));
             Throws<ArgumentException>(() => policy.Evaluate(Focal, WorkflowSha, 1,
-                DateTimeOffset.UtcNow, default));
+                DateTimeOffset.Parse("2026-12-15T00:00:00Z"), default));
         });
 
         Check("graph without accepted source ledgers remains partial and does not invent outgoing dependencies", () =>
