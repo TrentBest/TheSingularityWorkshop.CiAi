@@ -146,6 +146,36 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 Inventory(Target), new[] { legacy }));
         });
 
+
+        Check("projection envelope round-trips and semantic identity ignores projection time", () =>
+        {
+            var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal,
+                new[] { Ledger(Focal, 31, new string('7', 40), Target) });
+            var first = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                DateTimeOffset.Parse("2026-12-14T12:00:00Z"));
+            var later = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                DateTimeOffset.Parse("2026-12-14T13:00:00Z"));
+            Assert(first.SemanticSha256 == later.SemanticSha256,
+                "projection timestamp changed semantic graph identity");
+            var restored = CiAiEcosystemGraphProjectionEnvelope.FromJson(first.ToJson());
+            Assert(restored.SemanticSha256 == first.SemanticSha256 &&
+                restored.FocalRepository == Focal && restored.Sources.Count == 1,
+                "projection envelope did not preserve graph identity and source facts");
+        });
+
+        Check("projection envelope rejects duplicate properties, unsupported schema, and payload tampering", () =>
+        {
+            var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal, Array.Empty<CiAiDependencyRegistrationLedger>());
+            var json = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                DateTimeOffset.Parse("2026-12-14T12:00:00Z")).ToJson();
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(
+                json.Replace("{", "{\\"schema\\":\\"duplicate\\",", StringComparison.Ordinal)));
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(
+                json.Replace(CiAiEcosystemGraphProjectionEnvelope.CurrentSchema, "unsupported.schema", StringComparison.Ordinal)));
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(
+                json.Replace(Focal, "TrentBest/Changed", StringComparison.Ordinal)));
+        });
+
         return passed;
 
         void Check(string _, Action action)
