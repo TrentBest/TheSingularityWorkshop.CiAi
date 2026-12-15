@@ -7,6 +7,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
 {
     private const string Focal = "TrentBest/TheSingularityWorkshop.CiAi";
     private const string Target = "TrentBest/TheSingularityWorkshop.GUI";
+    private const string WorkflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     public static int Run()
     {
@@ -65,6 +66,78 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
             Throws<ArgumentException>(() => CiAiEcosystemGraphSnapshot.FromLedgers(Focal, new[] { first, second }));
         });
 
+        Check("complete installation inventory requires a verified source ledger for every repository and carries inventory provenance", () =>
+        {
+            var externalTarget = "TrentBest/ExternalDependency";
+            var inventory = Inventory(Focal, Target);
+            var graph = CiAiEcosystemGraphSnapshot.FromInventory(Focal, inventory,
+                new[]
+                {
+                    Ledger(Focal, 11, new string('a', 40), externalTarget),
+                    Ledger(Target, 12, new string('b', 40))
+                },
+                new[] { new CiAiAdpClusterDefinition("core", "Core", new[] { Focal }) });
+            Assert(graph.Coverage == CiAiEcosystemGraphCoverage.CompleteForInventory,
+                "inventory-backed graph did not report complete installation coverage");
+            Assert(graph.InventoryProviderIdentity == inventory.ProviderIdentity &&
+                graph.InventoryRevision == inventory.Revision &&
+                graph.InventoryEvidencePayloadSha256 == inventory.EvidencePayloadSha256,
+                "inventory provenance was not carried into the graph snapshot");
+            Assert(graph.ObservedSourceRepositories.SequenceEqual(inventory.Repositories),
+                "complete graph source coverage did not exactly match the inventory");
+            Assert(graph.OutOfScopeSourceRepositories.Count == 0,
+                "complete graph unexpectedly reported out-of-scope source ledgers");
+            Assert(graph.Nodes.Any(node => node.Repository == externalTarget) &&
+                !graph.ObservedSourceRepositories.Contains(externalTarget, StringComparer.OrdinalIgnoreCase),
+                "external dependency endpoint was incorrectly treated as an observed source");
+            Assert(graph.Edges.Any(edge => edge.Kind == "adp-membership"),
+                "explicit ADP membership was not retained in inventory-backed graph");
+        });
+
+        Check("incomplete inventory, missing source ledger, and focal repository outside inventory fail closed", () =>
+        {
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
+                Inventory(false, Focal), new[] { Ledger(Focal, 13, new string('c', 40)) }));
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
+                Inventory(Focal, Target), new[] { Ledger(Focal, 14, new string('d', 40)) }));
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
+                Inventory(Target), new[] { Ledger(Target, 15, new string('e', 40)) }));
+        });
+
+        Check("duplicate source ledgers fail while out-of-scope ledgers are explicitly excluded", () =>
+        {
+            var focal = Ledger(Focal, 16, new string('f', 40));
+            var target = Ledger(Target, 17, new string('1', 40));
+            var outside = Ledger("TrentBest/OtherInstallation", 18, new string('2', 40));
+            Throws<ArgumentException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
+                Inventory(Focal, Target), new[] { focal, focal, target }));
+            var graph = CiAiEcosystemGraphSnapshot.FromInventory(Focal,
+                Inventory(Focal, Target), new[] { focal, target, outside });
+            Assert(graph.OutOfScopeSourceRepositories.SequenceEqual(new[] { "TrentBest/OtherInstallation" }),
+                "out-of-scope ledger was silently folded into installation coverage");
+            Assert(graph.ObservedSourceRepositories.Count == 2,
+                "out-of-scope source was counted toward installation coverage");
+        });
+
+        Check("source audit identity mismatches fail against repository, commit SHA, and run revision", () =>
+        {
+            var ledger = Ledger(Focal, 21, new string('5', 40));
+            var audit = ledger.VerificationAudit!;
+            Throws<InvalidDataException>(() => audit.ValidateFor("TrentBest/Other", ledger.SourceCommitSha, ledger.SourceRevision));
+            Throws<InvalidDataException>(() => audit.ValidateFor(Focal, new string('6', 40), ledger.SourceRevision));
+            Throws<InvalidDataException>(() => audit.ValidateFor(Focal, ledger.SourceCommitSha, ledger.SourceRevision + 1));
+        });
+
+        Check("reloaded and legacy source ledgers cannot establish complete inventory coverage", () =>
+        {
+            var reloaded = ReloadedLedger(Focal, 19, new string('3', 40));
+            var legacy = LegacyLedger(Target, 20, new string('4', 40));
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Focal,
+                Inventory(Focal), new[] { reloaded }));
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphSnapshot.FromInventory(Target,
+                Inventory(Target), new[] { legacy }));
+        });
+
         return passed;
 
         void Check(string _, Action action)
@@ -74,8 +147,15 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
         }
     }
 
-    private static CiAiDependencyRegistrationLedger Ledger(
-        string source, long revision, string sha, params string[] targets)
+    private static CiAiRepositoryInventorySnapshot Inventory(params string[] repositories)
+        => Inventory(true, repositories);
+
+    private static CiAiRepositoryInventorySnapshot Inventory(bool isComplete, params string[] repositories)
+        => CiAiRepositoryInventorySnapshot.CreateFromTrustedProvider(
+            "github-app-installation:test", 77, repositories, isComplete, new string('a', 64));
+
+    private static CiAiDependencyRegistrationSnapshot Snapshot(
+        string source, string sha, params string[] targets)
     {
         var registrations = targets.Select((target, index) => new
         {
@@ -87,7 +167,6 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
             declarationIndex = index,
             candidateIndex = 0
         }).ToArray();
-
         var json = JsonSerializer.Serialize(new
         {
             schema = CiAiDependencyRegistrationSnapshot.CurrentSchema,
@@ -95,12 +174,130 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
             sourceCommitSha = sha,
             registrations
         });
+        return CiAiDependencyRegistrationSnapshot.FromJson(json);
+    }
 
-        var snapshot = CiAiDependencyRegistrationSnapshot.FromJson(json);
-        var applied = CiAiDependencyRegistrationLedger.ApplyVerifiedSnapshot(null, snapshot, revision);
-        Assert(applied.Status == CiAiDependencyRegistrationApplyStatus.Applied && applied.Ledger is not null,
-            "valid exact-source snapshot did not apply");
-        return applied.Ledger!;
+    private static CiAiDependencyRegistrationLedger Ledger(
+        string source, long revision, string sha, params string[] targets)
+    {
+        var snapshot = Snapshot(source, sha, targets);
+        var directory = Path.Combine(Path.GetTempPath(), "ciai-graph-ledger-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new FileCiAiDependencyRegistrationLedgerStore(directory);
+            var applied = store.ApplyVerifiedSnapshot(CreateVerification(snapshot, revision));
+            Assert(applied.Status == CiAiDependencyRegistrationApplyStatus.Applied && applied.Ledger is not null &&
+                applied.Ledger.VerificationStatus == CiAiDependencyRegistrationVerificationStatus.VerifiedInCurrentProcess,
+                "valid exact-source snapshot did not apply with current-process verification");
+            return applied.Ledger!;
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static CiAiDependencyRegistrationLedger ReloadedLedger(string source, long revision, string sha)
+    {
+        var snapshot = Snapshot(source, sha);
+        var directory = Path.Combine(Path.GetTempPath(), "ciai-graph-reloaded-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new FileCiAiDependencyRegistrationLedgerStore(directory);
+            store.ApplyVerifiedSnapshot(CreateVerification(snapshot, revision));
+            return new FileCiAiDependencyRegistrationLedgerStore(directory).Load(source)!;
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static CiAiDependencyRegistrationLedger LegacyLedger(string source, long revision, string sha)
+    {
+        var snapshot = Snapshot(source, sha);
+        var directory = Path.Combine(Path.GetTempPath(), "ciai-graph-legacy-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var payload = snapshot.ToJson();
+            var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+            var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.ToUpperInvariant())));
+            var envelope = JsonSerializer.Serialize(new
+            {
+                SchemaVersion = 1,
+                SourceRepository = source,
+                SourceRevision = revision,
+                SourceCommitSha = sha,
+                SnapshotJson = payload,
+                SnapshotSha256 = digest
+            });
+            File.WriteAllText(Path.Combine(directory, key + ".json"), envelope);
+            return new FileCiAiDependencyRegistrationLedgerStore(directory).Load(source)!;
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static CiAiDependencyRegistrationSourceVerification CreateVerification(
+        CiAiDependencyRegistrationSnapshot snapshot, long runId)
+    {
+        const string sourceRef = "refs/heads/development";
+        var provenanceJson = $$"""
+        {
+          "schema": "{{CiWorkflowProvenanceRecord.CurrentSchema}}",
+          "repository": "{{snapshot.SourceRepository}}",
+          "runId": {{runId}},
+          "runAttempt": 1,
+          "workflow": {
+            "ref": "{{snapshot.SourceRepository}}/.github/workflows/ci.yml@{{sourceRef}}",
+            "sha": "{{WorkflowSha}}"
+          },
+          "event": {
+            "name": "push",
+            "ref": "{{sourceRef}}",
+            "sha": "{{snapshot.SourceCommitSha}}",
+            "pullRequest": null
+          },
+          "checkout": {
+            "ref": "{{sourceRef}}",
+            "sha": "{{snapshot.SourceCommitSha}}"
+          }
+        }
+        """;
+        var bytes = Encoding.UTF8.GetBytes(provenanceJson);
+        var provenance = CiWorkflowProvenanceRecord.ParseAndValidate(bytes, snapshot.SourceRepository,
+            runId, 1, Convert.ToHexString(SHA256.HashData(bytes)));
+        var policy = new CiWorkflowDefinitionTrustPolicy(snapshot.SourceRepository,
+            ".github/workflows/ci.yml", sourceRef, WorkflowSha);
+        var workflowBytes = Encoding.UTF8.GetBytes("name: trusted source CI");
+        var trustDecision = policy.Evaluate(provenance, workflowBytes, workflowBytes);
+        var job = new CiWorkflowJobObservation(100, runId, 1, "build-and-test", "completed", "success",
+            new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}/job/100"),
+            Array.AsReadOnly(new[]
+            {
+                new CiWorkflowStepObservation(1, "Build and test", "completed", "success",
+                    "2026-11-28T00:00:00Z")
+            }))
+        {
+            StartedAt = DateTimeOffset.Parse("2026-11-28T00:00:00Z"),
+            CompletedAt = DateTimeOffset.Parse("2026-11-28T00:01:00Z")
+        };
+        var observedRun = new CiWorkflowRunEvidenceObservation(snapshot.SourceRepository,
+            ".github/workflows/ci.yml", runId, 1, sourceRef, snapshot.SourceCommitSha,
+            "push", "CI", CiRunStatus.Completed, CiRunConclusion.Success,
+            new Uri($"https://github.com/{snapshot.SourceRepository}/actions/runs/{runId}"),
+            DateTimeOffset.Parse("2026-11-28T00:02:00Z"),
+            Array.AsReadOnly(new[] { job }), true, true);
+        var packet = CiWorkflowEvidencePacket.FromValidatedProvenance(observedRun, provenance, trustDecision)
+            .WithRequiredChecks(new[]
+            {
+                new CiWorkflowRequiredCheckBinding("build-and-test", "build-and-test")
+            });
+        return CiAiDependencyRegistrationSourceVerification.Verify(snapshot, packet, trustDecision,
+            new[] { sourceRef });
     }
 
     private static string RegistrationId(string source, string target, int index)
