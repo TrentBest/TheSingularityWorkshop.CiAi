@@ -204,6 +204,53 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 "projection envelope did not preserve graph identity and source facts");
         });
 
+        Check("projection envelope binds explicit freshness policy and facts into semantic identity", () =>
+        {
+            var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal,
+                new[] { Ledger(Focal, 34, new string('a', 40), Target) });
+            var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.contract-test", TimeSpan.FromDays(10_000_000));
+            var evaluatedAt = DateTimeOffset.Parse("9998-01-01T00:00:00Z");
+            var projectedAt = DateTimeOffset.Parse("2026-12-14T12:00:00Z");
+            var first = CiAiEcosystemGraphProjectionEnvelope.Create(graph, policy, evaluatedAt, projectedAt);
+            var later = CiAiEcosystemGraphProjectionEnvelope.Create(graph, policy, evaluatedAt,
+                projectedAt.AddHours(1));
+            Assert(first.CurrentObservationReadiness == "Fresh" && first.FreshnessFacts.Count == 1,
+                "freshness assessment did not classify and retain the observed source");
+            Assert(first.FreshnessPolicyId == policy.PolicyId &&
+                first.MaximumObservationAgeTicks == policy.MaximumObservationAgeTicks &&
+                first.FreshnessEvaluatedAt == evaluatedAt,
+                "freshness policy identity and explicit evaluation time were not retained");
+            Assert(first.SemanticSha256 == later.SemanticSha256,
+                "projection timestamp changed freshness-aware semantic identity");
+            var restored = CiAiEcosystemGraphProjectionEnvelope.FromJson(first.ToJson());
+            Assert(restored.FreshnessFacts.SequenceEqual(first.FreshnessFacts) &&
+                restored.CurrentObservationReadiness == "Fresh",
+                "freshness policy facts did not round-trip through the envelope");
+            var changedPolicy = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                new CiAiEcosystemGraphFreshnessPolicy("atlas.contract-test", TimeSpan.FromDays(9_000_000)),
+                evaluatedAt, projectedAt);
+            Assert(changedPolicy.SemanticSha256 != first.SemanticSha256,
+                "changing freshness policy did not change semantic identity");
+        });
+
+        Check("projection envelope keeps inventory coverage separate from unevaluated observation readiness", () =>
+        {
+            var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal,
+                Array.Empty<CiAiDependencyRegistrationLedger>());
+            var envelope = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                DateTimeOffset.Parse("2026-12-14T12:00:00Z"));
+            Assert(envelope.Coverage == nameof(CiAiEcosystemGraphCoverage.Partial) &&
+                envelope.CurrentObservationReadiness == "NotEvaluated" &&
+                envelope.FreshnessFacts.Count == 0,
+                "structural coverage was conflated with an unevaluated freshness assessment");
+            var evaluated = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                new CiAiEcosystemGraphFreshnessPolicy("atlas.empty-test", TimeSpan.FromDays(1)),
+                DateTimeOffset.Parse("2026-12-14T12:00:00Z"),
+                DateTimeOffset.Parse("2026-12-14T12:00:00Z"));
+            Assert(evaluated.CurrentObservationReadiness == "NoObservedSources",
+                "empty source set was incorrectly presented as fresh");
+        });
+
         Check("projection envelope rejects duplicate properties, unsupported schema, and payload tampering", () =>
         {
             var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal, Array.Empty<CiAiDependencyRegistrationLedger>());
