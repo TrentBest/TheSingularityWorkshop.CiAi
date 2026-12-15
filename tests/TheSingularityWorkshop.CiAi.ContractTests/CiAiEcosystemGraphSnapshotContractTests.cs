@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;\nusing System.Text.Json.Nodes;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using TheSingularityWorkshop.CiAi;
 
 internal static class CiAiEcosystemGraphSnapshotContractTests
