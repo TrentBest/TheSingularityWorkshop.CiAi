@@ -116,10 +116,22 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
         if (_payload.ObservedSourceRepositories.Any(repository => !RepositoryIdentity.IsValid(repository)) ||
             _payload.ObservedSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.ObservedSourceRepositories.Length)
             throw new InvalidDataException("Projection observed sources must be canonical and unique.");
-        if (_payload.Sources.Select(source => source.SourceRepository).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.Sources.Length ||
+        if (_payload.Sources.Any(source =>
+                !RepositoryIdentity.IsValid(source.SourceRepository) ||
+                source.SourceCommitSha is not { Length: 40 } || !source.SourceCommitSha.All(Uri.IsHexDigit) ||
+                source.SourceRevision < 1 || source.ObservedAt == default ||
+                source.AcceptedRegistrationIds is null ||
+                source.AcceptedRegistrationIds.Any(string.IsNullOrWhiteSpace) ||
+                source.AcceptedRegistrationIds.Distinct(StringComparer.Ordinal).Count() != source.AcceptedRegistrationIds.Count) ||
+            _payload.Sources.Select(source => source.SourceRepository).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.Sources.Length ||
             !_payload.Sources.Select(source => source.SourceRepository).ToHashSet(StringComparer.OrdinalIgnoreCase)
                 .SetEquals(_payload.ObservedSourceRepositories))
-            throw new InvalidDataException("Projection source facts must match observed source identities exactly.");
+            throw new InvalidDataException("Projection source facts must be valid and match observed source identities exactly.");
+        if (_payload.OutOfScopeSourceRepositories.Any(repository => !RepositoryIdentity.IsValid(repository)) ||
+            _payload.OutOfScopeSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.OutOfScopeSourceRepositories.Length ||
+            _payload.OutOfScopeSourceRepositories.Any(repository =>
+                _payload.ObservedSourceRepositories.Contains(repository, StringComparer.OrdinalIgnoreCase)))
+            throw new InvalidDataException("Projection out-of-scope source identities must be canonical, unique, and disjoint.");
 
         if (_payload.Coverage == nameof(CiAiEcosystemGraphCoverage.Partial))
         {
