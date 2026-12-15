@@ -39,6 +39,9 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
     public string FocalRepository => _payload.FocalRepository;
     public string Coverage => _payload.Coverage;
     public string CoverageExplanation => _payload.CoverageExplanation;
+    public string? InventoryProviderIdentity => _payload.Inventory?.ProviderIdentity;
+    public long? InventoryRevision => _payload.Inventory?.Revision;
+    public string? InventoryEvidencePayloadSha256 => _payload.Inventory?.EvidencePayloadSha256;
     public IReadOnlyList<CiAiEcosystemGraphNode> Nodes => Array.AsReadOnly(_payload.Nodes);
     public IReadOnlyList<CiAiEcosystemGraphEdge> Edges => Array.AsReadOnly(_payload.Edges);
     public IReadOnlyList<string> ObservedSourceRepositories => Array.AsReadOnly(_payload.ObservedSourceRepositories);
