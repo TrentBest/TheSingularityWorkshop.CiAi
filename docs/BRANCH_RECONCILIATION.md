@@ -1,6 +1,6 @@
 # CiAi branch reconciliation
 
-**Audit date:** 2026-12-15  
+**Audit date:** 2026-12-15 (branch heads and comparisons refreshed after the reconciliation document commit)  
 **Canonical policy:** exactly two persistent branches: `development` (active integration/source line) and `master` (published baseline). This document is an evidence-backed disposition register, not permission to delete, merge, close PRs, rewrite refs, release, or deploy.
 
 Related owner-controlled work:
@@ -13,21 +13,21 @@ GitHub reported **13 branches: the canonical pair plus 11 extras** at this audit
 
 | Branch | Head at audit | PR / status | Compare to `development` | Disposition |
 |---|---|---|---:|---|
-| `development` | `2804f39596fd3a937ef5c0be040c073e714c6809` | canonical | — | Keep; active integration line. |
-| `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 1,041 behind; 57 master-only commits relative to development | Keep unchanged pending release-baseline decision; not demonstrably aligned to current package source. |
-| `docs/adp-operational-boundary-2026-12-15` | head not captured in this inventory export | no PR identified | 2 ahead / 0 behind | Review and port useful documentation, then owner may retire; not yet deletion-ready. |
-| `feature/adp-address-book-admission` | head not captured in this inventory export | #123 open | 161 ahead / 122 behind | Selective recovery only; do not merge wholesale. |
-| `feature/ci-ai-atlas-freshness-diagnostics` | head not captured in this inventory export | #136 open | 74 ahead / 0 behind | Keep as the cumulative Atlas integration candidate while resolving review gaps. |
-| `feature/ci-ai-durable-source-audit` | head not captured in this inventory export | #131 open | 28 ahead / 0 behind | Stacked donor; likely superseded by #136 after unique work is verified. |
-| `feature/ci-ai-immutable-atlas-envelope` | head not captured in this inventory export | #135 open | 53 ahead / 0 behind | Stacked donor; likely superseded by #136 after unique work is verified. |
-| `feature/ci-ai-inventory-graph-coverage` | head not captured in this inventory export | #133 open | 37 ahead / 0 behind | Stacked donor; likely superseded by #136 after unique work is verified. |
-| `feature/commercial-license-and-repository-entitlement` | head not captured in this inventory export | #94 open | 20 ahead / 300 behind | Preserve for explicit legal/product review; no license/pricing/billing decision implied. |
-| `feature/dispatch-bound-http-artifact-publisher` | head not captured in this inventory export | #124 closed | 11 ahead / 122 behind | Donor; publisher adaptation is present on #123, but verify recovery before owner retirement. |
-| `feature/durable-ci-rerun-requests-development` | head not captured in this inventory export | #92 open | 226 ahead / 300 behind | Selective semantic recovery only; highly diverged. |
-| `feature/human-interaction-pages` | head not captured in this inventory export | #125 open | 26 ahead / 122 behind | Preserve visual prototype for StoryBuilder review; typed interaction contracts reportedly ported. |
-| `fix/exact-run-observer-evidence` | head not captured in this inventory export | #122 closed | 12 ahead / 122 behind | Donor; evaluator/tests reported byte-identical to #123 candidate, but recovery into development must be verified. |
+| `development` | `e53785ca00727c54dd6f83a045831f2b3eca2a78` | canonical | — | Keep; active integration line. |
+| `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 1,042 behind; 57 master-only commits relative to development | Keep unchanged pending release-baseline decision; not demonstrably aligned to current package source. |
+| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | #137 open | 2 ahead / 1 behind | README correction validated at its exact head; keep draft pending owner review/adoption. |
+| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | #123 open | 161 ahead / 123 behind | Selective recovery only; do not merge wholesale. |
+| `feature/ci-ai-atlas-freshness-diagnostics` | `e2da8028fe9243534dc45ee1474c591e8cb3cafb` | #136 open | 79 ahead / 1 behind | Keep as the cumulative Atlas integration candidate while resolving review gaps. |
+| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | #131 open | 28 ahead / 1 behind | Stacked donor; likely superseded by #136 after unique work is verified. |
+| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | #135 open | 53 ahead / 1 behind | Stacked donor; likely superseded by #136 after unique work is verified. |
+| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | #133 open | 37 ahead / 1 behind | Stacked donor; likely superseded by #136 after unique work is verified. |
+| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | #94 open | 20 ahead / 301 behind | Preserve for explicit legal/product review; no license/pricing/billing decision implied. |
+| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | #124 closed | 11 ahead / 123 behind | Donor; publisher adaptation is present on #123, but verify recovery before owner retirement. |
+| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | #92 open | 226 ahead / 301 behind | Selective semantic recovery only; highly diverged. |
+| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | #125 open | 26 ahead / 123 behind | Preserve visual prototype for StoryBuilder review; typed interaction contracts reportedly ported. |
+| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | #122 closed | 12 ahead / 123 behind | Donor; evaluator/tests reported byte-identical to #123 candidate, but recovery into development must be verified. |
 
-**Evidence limitation:** exact branch heads were captured for the canonical pair in the current audit summary, but not retained for every extra branch. Ahead/behind counts and PR associations are the current comparison snapshot; they must be refreshed with exact SHAs immediately before integration or owner cleanup. No extra branch is certified **READY FOR OWNER DELETION** by this document.
+**Evidence refresh:** all 13 branch names and exact heads were read from the live GitHub branch API, and each extra branch was compared against the current `development` head `e53785ca00727c54dd6f83a045831f2b3eca2a78`. These counts are a point-in-time comparison, not deletion authorization. No extra branch is certified **READY FOR OWNER DELETION** by this document.
 
 ## Adoption and recovery plan
 
@@ -39,12 +39,9 @@ The Atlas work is cumulative:
 - #135: immutable projection envelope (53 ahead).
 - #136: freshness and deterministic diagnostics (74 ahead).
 
-Keep #136 as the sole working candidate; do not integrate the four branches independently or preserve four competing integration lines. Before adoption, close the two known contract gaps:
+Keep #136 as the sole working candidate; do not integrate the four branches independently or preserve four competing integration lines. The two previously open contract questions are now explicitly bounded in the implementation and documentation: accepted source observations require real timestamps (Unknown is a defensive evaluation result, not fabricated accepted source state), while malformed/inconsistent inputs are rejected as hard validation failures outside the envelope diagnostic catalogue. A further adversarial review also hardened deserialization to recompute freshness classification from the bound observation and policy rather than trusting a digest alone. The test-source newline defect discovered during exact-head validation was corrected in `e2da8028fe9243534dc45ee1474c591e8cb3cafb`; its replacement exact-head Contract Verification and ADP runs are pending. Do not call #136 green until those checks finish.
 
-1. **Unknown freshness representation.** The current serialized source manifest/audit/envelope requires a populated observation timestamp, so an Unknown observation cannot round-trip through the envelope or participate in its digest. Either represent missing observation end-to-end and test serialization/digest stability, or explicitly narrow the public contract to say accepted verified observations require timestamps and Unknown is defensive policy behavior only.
-2. **Diagnostic scope.** Current deterministic diagnostics cover coverage/freshness/out-of-scope cases, while malformed or inconsistent projection inputs can fail earlier as exceptions. Either add deterministic rejection/result coverage for representable invalid inputs, or explicitly define these as hard validation failures outside the envelope diagnostic catalogue and update acceptance/tests accordingly.
-
-Exact-head green checks previously observed for #136 (not a claim about its current head): Cog Ecosystem Integration run `49472268403`, ADP First Live Loop run `49472268336`, Contract Verification run `49472268342`. Pages build `49472268301` succeeded but deployment was skipped. The green workflow is not proof of a complete CODE RED red→repair→green loop.
+At the current head, Cog Ecosystem Integration run `49499461648` is in progress, ADP First Live Loop run `49499460049` is queued, Contract Verification run `49499459959` is in progress, and Pages artifact build `49499460119` succeeded with deployment skipped. Earlier failed run `49497303483` exposed the escaped-newline compile defect; the failure is retained as evidence. Even green first-loop/build evidence is not proof of a complete CODE RED red→repair→green loop.
 
 After #136's gaps are resolved and the integrated development candidate passes exact-SHA checks, compare each donor's unique commits/files one final time. The donor branches can then be proposed for owner retirement if no open PR or consumer depends on them. Do not close their PRs automatically.
 
