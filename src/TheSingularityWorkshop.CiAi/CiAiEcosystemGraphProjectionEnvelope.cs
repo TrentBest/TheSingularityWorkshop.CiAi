@@ -49,6 +49,7 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
     public IReadOnlyList<SourceFact> Sources => Array.AsReadOnly(_payload.Sources);
     public string CurrentObservationReadiness => _payload.CurrentObservationReadiness;
     public IReadOnlyList<FreshnessFact> FreshnessFacts => Array.AsReadOnly(_payload.FreshnessFacts);
+    public IReadOnlyList<DiagnosticFact> Diagnostics => Array.AsReadOnly(_payload.Diagnostics);
     public string? FreshnessPolicyId => _payload.FreshnessPolicy?.PolicyId;
     public long? MaximumObservationAgeTicks => _payload.FreshnessPolicy?.MaximumObservationAgeTicks;
     public DateTimeOffset? FreshnessEvaluatedAt => _payload.FreshnessPolicy?.EvaluatedAt;
@@ -132,7 +133,7 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
 
         if (_payload.Nodes is null || _payload.Edges is null ||
             _payload.ObservedSourceRepositories is null || _payload.OutOfScopeSourceRepositories is null ||
-            _payload.Sources is null || _payload.FreshnessFacts is null)
+            _payload.Sources is null || _payload.FreshnessFacts is null || _payload.Diagnostics is null)
             throw new InvalidDataException("Projection collections cannot be null.");
         if (_payload.Nodes.Any(node => node is null ||
                 string.IsNullOrWhiteSpace(node.Id) || string.IsNullOrWhiteSpace(node.Kind) ||
@@ -233,6 +234,15 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             _payload.OutOfScopeSourceRepositories.Any(repository =>
                 _payload.ObservedSourceRepositories.Contains(repository, StringComparer.OrdinalIgnoreCase)))
             throw new InvalidDataException("Projection out-of-scope source identities must be canonical, unique, and disjoint.");
+        if (_payload.Diagnostics.Any(diagnostic => diagnostic is null ||
+                string.IsNullOrWhiteSpace(diagnostic.Code) ||
+                diagnostic.Severity is not ("Information" or "Warning" or "Error") ||
+                string.IsNullOrWhiteSpace(diagnostic.Subject) ||
+                string.IsNullOrWhiteSpace(diagnostic.Message)) ||
+            _payload.Diagnostics.Select(diagnostic => (diagnostic.Code, diagnostic.Subject))
+                .Distinct().Count() != _payload.Diagnostics.Length ||
+            !_payload.Diagnostics.SequenceEqual(BuildDiagnostics(_payload)))
+            throw new InvalidDataException("Projection diagnostics must be safe, unique, deterministic, and canonically ordered.");
 
         if (_payload.Coverage == nameof(CiAiEcosystemGraphCoverage.Partial))
         {
@@ -280,7 +290,7 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             freshnessFacts.All(fact => fact.Status == CiAiEcosystemGraphSourceFreshnessStatus.Fresh) ? "Fresh" : "Qualified";
         var policyFact = freshnessPolicy is null ? null :
             new FreshnessPolicyFact(freshnessPolicy.PolicyId, freshnessPolicy.MaximumObservationAgeTicks, evaluatedAt!.Value.ToUniversalTime());
-        return new ProjectionPayload(
+        var payload = new ProjectionPayload(
             snapshot.SchemaVersion,
             snapshot.FocalRepository,
             coverage,
@@ -294,7 +304,54 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             readiness,
             snapshot.Nodes.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
             snapshot.Edges.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.SourceNodeId, StringComparer.Ordinal)
-                .ThenBy(x => x.DeclarationOrder).ThenBy(x => x.CandidateOrder).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray());
+                .ThenBy(x => x.DeclarationOrder).ThenBy(x => x.CandidateOrder).ThenBy(x => x.Id, StringComparer.Ordinal).ToArray(),
+            Array.Empty<DiagnosticFact>());
+        return payload with { Diagnostics = BuildDiagnostics(payload) };
+    }
+
+    private static DiagnosticFact[] BuildDiagnostics(ProjectionPayload payload)
+    {
+        var diagnostics = new List<DiagnosticFact>();
+        if (payload.Coverage == nameof(CiAiEcosystemGraphCoverage.Partial))
+            diagnostics.Add(new DiagnosticFact("coverage.partial", "Information", payload.FocalRepository,
+                "Only supplied accepted source ledgers are represented; unobserved territory remains unknown."));
+
+        if (payload.FreshnessPolicy is null)
+        {
+            diagnostics.Add(new DiagnosticFact("freshness.not-evaluated", "Information", payload.FocalRepository,
+                "Current observation freshness was not evaluated under an explicit policy."));
+        }
+        else if (payload.FreshnessFacts.Length == 0)
+        {
+            diagnostics.Add(new DiagnosticFact("freshness.no-observed-sources", "Information", payload.FocalRepository,
+                "No accepted source observations are available to assess."));
+        }
+
+        foreach (var fact in payload.FreshnessFacts)
+        {
+            var diagnostic = fact.Status switch
+            {
+                CiAiEcosystemGraphSourceFreshnessStatus.Stale =>
+                    new DiagnosticFact("source.freshness.stale", "Warning", fact.SourceRepository,
+                        "Source observation exceeds the configured maximum age."),
+                CiAiEcosystemGraphSourceFreshnessStatus.Unknown =>
+                    new DiagnosticFact("source.freshness.unknown", "Warning", fact.SourceRepository,
+                        "Source observation time is unknown."),
+                CiAiEcosystemGraphSourceFreshnessStatus.FutureDated =>
+                    new DiagnosticFact("source.freshness.future-dated", "Warning", fact.SourceRepository,
+                        "Source observation time is later than the explicit evaluation time."),
+                _ => null
+            };
+            if (diagnostic is not null)
+                diagnostics.Add(diagnostic);
+        }
+
+        foreach (var repository in payload.OutOfScopeSourceRepositories)
+            diagnostics.Add(new DiagnosticFact("source.out-of-scope", "Warning", repository,
+                "Accepted source ledger is outside the selected installation inventory and is excluded from this projection."));
+
+        return diagnostics.OrderBy(item => item.Code, StringComparer.Ordinal)
+            .ThenBy(item => item.Subject, StringComparer.Ordinal).ToArray();
     }
 
     private static string ComputeDigest(ProjectionPayload payload)
@@ -341,10 +398,14 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
         FreshnessFact[] FreshnessFacts,
         string CurrentObservationReadiness,
         CiAiEcosystemGraphNode[] Nodes,
-        CiAiEcosystemGraphEdge[] Edges);
+        CiAiEcosystemGraphEdge[] Edges,
+        DiagnosticFact[] Diagnostics);
 
     private sealed record InventoryFact(string ProviderIdentity, long Revision, string EvidencePayloadSha256);
     private sealed record FreshnessPolicyFact(string PolicyId, long MaximumObservationAgeTicks, DateTimeOffset EvaluatedAt);
+
+    /// <summary>Stable, public-safe diagnostic derived from accepted projection facts.</summary>
+    public sealed record DiagnosticFact(string Code, string Severity, string Subject, string Message);
 
     /// <summary>Policy-bound freshness classification for one exact source revision.</summary>
     public sealed record FreshnessFact(
