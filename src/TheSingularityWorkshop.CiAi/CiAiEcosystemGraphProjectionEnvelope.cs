@@ -209,6 +209,8 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
                 _payload.FreshnessFacts.Length != _payload.Sources.Length)
                 throw new InvalidDataException("Projection freshness policy or source-fact cardinality is invalid.");
             var sourceByRepository = _payload.Sources.ToDictionary(x => x.SourceRepository, StringComparer.OrdinalIgnoreCase);
+            var freshnessEvaluator = new CiAiEcosystemGraphFreshnessPolicy(
+                policy.PolicyId, TimeSpan.FromTicks(policy.MaximumObservationAgeTicks));
             foreach (var fact in _payload.FreshnessFacts)
             {
                 if (fact is null || !Enum.IsDefined(fact.Status) ||
@@ -219,6 +221,12 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
                     fact.MaximumObservationAgeTicks != policy.MaximumObservationAgeTicks ||
                     fact.EvaluatedAt != policy.EvaluatedAt)
                     throw new InvalidDataException("Projection freshness fact is not bound to its exact source and policy.");
+
+                var expectedStatus = freshnessEvaluator.Evaluate(
+                    source.SourceRepository, source.SourceCommitSha, source.SourceRevision,
+                    source.ObservedAt, policy.EvaluatedAt).Status;
+                if (fact.Status != expectedStatus)
+                    throw new InvalidDataException("Projection freshness status does not match its source observation and policy.");
             }
             if (_payload.FreshnessFacts.Select(x => x.SourceRepository).Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.FreshnessFacts.Length ||
                 !_payload.FreshnessFacts.Select(x => x.SourceRepository).SequenceEqual(
