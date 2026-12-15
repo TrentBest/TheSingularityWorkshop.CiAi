@@ -134,12 +134,51 @@ public sealed class CiAiEcosystemGraphProjectionEnvelope
             _payload.ObservedSourceRepositories is null || _payload.OutOfScopeSourceRepositories is null ||
             _payload.Sources is null || _payload.FreshnessFacts is null)
             throw new InvalidDataException("Projection collections cannot be null.");
-        if (_payload.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count() != _payload.Nodes.Length ||
+        if (_payload.Nodes.Any(node => node is null ||
+                string.IsNullOrWhiteSpace(node.Id) || string.IsNullOrWhiteSpace(node.Kind) ||
+                string.IsNullOrWhiteSpace(node.Label) || string.IsNullOrWhiteSpace(node.Details)) ||
+            _payload.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count() != _payload.Nodes.Length)
+            throw new InvalidDataException("Projection nodes must have complete, unique identities and public display facts.");
+        foreach (var node in _payload.Nodes)
+        {
+            if (node.Kind is "repository" or "repository-focal")
+            {
+                if (!RepositoryIdentity.IsValid(node.Repository) ||
+                    !string.Equals(node.Url, $"https://github.com/{node.Repository}", StringComparison.Ordinal) ||
+                    (node.Kind == "repository-focal") != string.Equals(node.Repository, _payload.FocalRepository, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Projection repository node identity, focal designation, or canonical URL is invalid.");
+            }
+            else if (node.Kind == "adp-cluster")
+            {
+                if (string.IsNullOrWhiteSpace(node.Repository) || node.Url is not null)
+                    throw new InvalidDataException("Projection ADP cluster node identity or URL is invalid.");
+            }
+            else
+                throw new InvalidDataException("Projection node kind is unsupported.");
+        }
+        if (_payload.Nodes.Count(node => node.Kind == "repository-focal") != 1 ||
+            !_payload.Nodes.SequenceEqual(_payload.Nodes.OrderBy(node => node.Kind, StringComparer.Ordinal)
+                .ThenBy(node => node.Id, StringComparer.Ordinal)))
+            throw new InvalidDataException("Projection nodes must contain one focal node and use canonical ordering.");
+
+        if (_payload.Edges.Any(edge => edge is null || string.IsNullOrWhiteSpace(edge.Id) ||
+                string.IsNullOrWhiteSpace(edge.SourceNodeId) || string.IsNullOrWhiteSpace(edge.TargetNodeId) ||
+                string.IsNullOrWhiteSpace(edge.Kind) || string.IsNullOrWhiteSpace(edge.Label) ||
+                string.IsNullOrWhiteSpace(edge.Details) || edge.DeclarationOrder < 0 || edge.CandidateOrder < 0) ||
             _payload.Edges.Select(edge => edge.Id).Distinct(StringComparer.Ordinal).Count() != _payload.Edges.Length)
-            throw new InvalidDataException("Projection node and edge identities must be unique.");
+            throw new InvalidDataException("Projection edges must have complete, unique identities and valid declaration ordering.");
         var nodeIds = _payload.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
         if (_payload.Edges.Any(edge => !nodeIds.Contains(edge.SourceNodeId) || !nodeIds.Contains(edge.TargetNodeId)))
             throw new InvalidDataException("Projection edge references a missing node.");
+        if (_payload.Edges.Any(edge => edge.Kind == "adp-membership"
+                ? edge.DeclarationOrder != 0 || edge.CandidateOrder != 0
+                : edge.Kind is not ("required" or "optional" or "tooling" or "fallback-candidate")))
+            throw new InvalidDataException("Projection edge kind or relationship ordering is unsupported.");
+        if (!_payload.Edges.SequenceEqual(_payload.Edges.OrderBy(edge => edge.Kind, StringComparer.Ordinal)
+                .ThenBy(edge => edge.SourceNodeId, StringComparer.Ordinal)
+                .ThenBy(edge => edge.DeclarationOrder).ThenBy(edge => edge.CandidateOrder)
+                .ThenBy(edge => edge.Id, StringComparer.Ordinal)))
+            throw new InvalidDataException("Projection edges must use canonical ordering.");
         if (_payload.ObservedSourceRepositories.Any(repository => !RepositoryIdentity.IsValid(repository)) ||
             _payload.ObservedSourceRepositories.Distinct(StringComparer.OrdinalIgnoreCase).Count() != _payload.ObservedSourceRepositories.Length)
             throw new InvalidDataException("Projection observed sources must be canonical and unique.");
