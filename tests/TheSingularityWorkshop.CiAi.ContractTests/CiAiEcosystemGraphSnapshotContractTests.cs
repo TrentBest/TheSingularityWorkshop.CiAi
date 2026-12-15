@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
+using System.Text.Json;\nusing System.Text.Json.Nodes;
 using TheSingularityWorkshop.CiAi;
 
 internal static class CiAiEcosystemGraphSnapshotContractTests
@@ -267,6 +267,30 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 evaluatedAt, projectedAt);
             Assert(changedPolicy.SemanticSha256 != first.SemanticSha256,
                 "changing freshness policy did not change semantic identity");
+        });
+
+        Check("projection envelope rejects a freshness status that contradicts its source and policy even when the digest is recomputed", () =>
+        {
+            var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal,
+                new[] { Ledger(Focal, 35, new string('b', 40), Target) });
+            var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.tamper-test", TimeSpan.FromDays(10_000_000));
+            var evaluatedAt = DateTimeOffset.Parse("9998-01-01T00:00:00Z");
+            var envelope = CiAiEcosystemGraphProjectionEnvelope.Create(graph, policy, evaluatedAt,
+                DateTimeOffset.Parse("2026-12-15T02:00:00Z"));
+            var root = JsonNode.Parse(envelope.ToJson())!;
+            var payload = root["payload"]!;
+            payload["freshnessFacts"]![0]!["status"] = (int)CiAiEcosystemGraphSourceFreshnessStatus.Stale;
+            payload["currentObservationReadiness"] = "Qualified";
+            payload["diagnostics"]!.AsArray().Add(new JsonObject
+            {
+                ["code"] = "source.freshness.stale",
+                ["severity"] = "Warning",
+                ["subject"] = Focal,
+                ["message"] = "Source observation exceeds the configured maximum age."
+            });
+            var payloadBytes = JsonSerializer.SerializeToUtf8Bytes(payload);
+            root["semanticSha256"] = Convert.ToHexString(SHA256.HashData(payloadBytes)).ToLowerInvariant();
+            Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(root.ToJsonString()));
         });
 
         Check("projection envelope keeps inventory coverage separate from unevaluated observation readiness", () =>
