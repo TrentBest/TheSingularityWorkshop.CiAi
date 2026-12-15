@@ -19,6 +19,36 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 Focal, WorkflowSha, 1, Array.Empty<string>(), default));
         });
 
+        Check("projection diagnostics are deterministic, public-safe, ordered, and included in semantic identity", () =>
+        {
+            var graph = CiAiEcosystemGraphSnapshot.FromLedgers(Focal,
+                new[] { Ledger(Focal, 40, new string('b', 40), Target) });
+            var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.diagnostics", TimeSpan.FromHours(1));
+            var evaluatedAt = DateTimeOffset.Parse("2026-12-15T02:00:00Z");
+            var projectedAt = DateTimeOffset.Parse("2026-12-15T02:01:00Z");
+            var first = CiAiEcosystemGraphProjectionEnvelope.Create(graph, policy, evaluatedAt, projectedAt);
+            var repeated = CiAiEcosystemGraphProjectionEnvelope.Create(graph, policy, evaluatedAt, projectedAt);
+            Assert(first.ToJson() == repeated.ToJson() && first.SemanticSha256 == repeated.SemanticSha256,
+                "identical graph and freshness inputs did not produce byte-stable JSON and digest");
+            Assert(first.Diagnostics.Any(item => item.Code == "coverage.partial" &&
+                    item.Severity == "Information" && item.Subject == Focal) &&
+                first.Diagnostics.Any(item => item.Code == "source.freshness.stale" &&
+                    item.Severity == "Warning" && item.Subject == Focal),
+                "partial coverage or stale source diagnostic was not emitted");
+            Assert(first.Diagnostics.SequenceEqual(first.Diagnostics
+                    .OrderBy(item => item.Code, StringComparer.Ordinal)
+                    .ThenBy(item => item.Subject, StringComparer.Ordinal)),
+                "diagnostics were not canonically ordered");
+            var restored = CiAiEcosystemGraphProjectionEnvelope.FromJson(first.ToJson());
+            Assert(restored.Diagnostics.SequenceEqual(first.Diagnostics),
+                "diagnostics did not round-trip through the projection envelope");
+            var changedPolicy = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
+                new CiAiEcosystemGraphFreshnessPolicy("atlas.diagnostics", TimeSpan.FromMinutes(30)),
+                evaluatedAt, projectedAt);
+            Assert(changedPolicy.SemanticSha256 != first.SemanticSha256,
+                "freshness-derived diagnostic changes did not affect semantic identity");
+        });
+
         Check("source freshness policy is deterministic and fresh at the exact maximum-age boundary", () =>
         {
             var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.default", TimeSpan.FromHours(1));
@@ -249,6 +279,9 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
                 envelope.CurrentObservationReadiness == "NotEvaluated" &&
                 envelope.FreshnessFacts.Count == 0,
                 "structural coverage was conflated with an unevaluated freshness assessment");
+            Assert(envelope.Diagnostics.Any(item => item.Code == "coverage.partial") &&
+                envelope.Diagnostics.Any(item => item.Code == "freshness.not-evaluated"),
+                "partial coverage and unevaluated freshness diagnostics were not emitted");
             var evaluated = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
                 new CiAiEcosystemGraphFreshnessPolicy("atlas.empty-test", TimeSpan.FromDays(1)),
                 DateTimeOffset.Parse("2026-12-14T12:00:00Z"),
