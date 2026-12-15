@@ -13,6 +13,12 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
     {
         var passed = 0;
 
+        Check("accepted source manifests reject missing observation timestamps", () =>
+        {
+            Throws<ArgumentException>(() => new CiAiEcosystemGraphSourceManifestEntry(
+                Focal, WorkflowSha, 1, Array.Empty<string>(), default));
+        });
+
         Check("source freshness policy is deterministic and fresh at the exact maximum-age boundary", () =>
         {
             var policy = new CiAiEcosystemGraphFreshnessPolicy("atlas.default", TimeSpan.FromHours(1));
