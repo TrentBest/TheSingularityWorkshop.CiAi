@@ -169,7 +169,7 @@ internal static class CiAiEcosystemGraphSnapshotContractTests
             var json = CiAiEcosystemGraphProjectionEnvelope.Create(graph,
                 DateTimeOffset.Parse("2026-12-14T12:00:00Z")).ToJson();
             Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(
-                json.Replace("{", "{\\"schema\\":\\"duplicate\\",", StringComparison.Ordinal)));
+                json.Replace("{", """{"schema":"duplicate",""", StringComparison.Ordinal)));
             Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(
                 json.Replace(CiAiEcosystemGraphProjectionEnvelope.CurrentSchema, "unsupported.schema", StringComparison.Ordinal)));
             Throws<InvalidDataException>(() => CiAiEcosystemGraphProjectionEnvelope.FromJson(
