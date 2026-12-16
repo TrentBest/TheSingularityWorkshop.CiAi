@@ -3,7 +3,7 @@
 ## Current V1 implementation snapshot — 2026-12-16
 
 Canonical branch: `development`  
-Latest validated development head: [`8439a2aa6a08cc8acca130c6640b904fcbe755d7`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/8439a2aa6a08cc8acca130c6640b904fcbe755d7)  
+Latest fully validated implementation checkpoint: [`8439a2aa6a08cc8acca130c6640b904fcbe755d7`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/8439a2aa6a08cc8acca130c6640b904fcbe755d7)  
 Validated implementation baseline: [`5dff82d776709388a9adffce47c8c7ef7f393de6`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/5dff82d776709388a9adffce47c8c7ef7f393de6)
 
 CiAi has one active workflow-evidence packet and delivery path. The serialized packet is explicitly `contractVersion: 1` with schema `ciai.workflow-evidence.v1`. Provider run/job observations, provenance, and host-registered required-check bindings/observations are carried together. The outbox verifies packet/binding parity, rejects duplicate JSON properties in both packet and outer JSONL wrapper, preserves exact payload bytes/digests on replay, and never restores host trust from durable data. The dispatch enqueuer requires complete evidence, trusted workflow definition, verified checkout, and a non-empty host-registered required-check set.
@@ -21,15 +21,19 @@ The exact 8439a2a development head passed:
 - [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267624) — static build and artifact upload succeeded; deploy job skipped.
 
 The Pages artifact is a build result, not a public deployment. The reference store serializes local reservations with an exclusive file lock and checksummed atomic snapshot replacement. Contract tests prove the licensee-wide five/six repository boundary across ADPs, idempotency, repository-ID/name conflicts, rename/version behavior, restart persistence, verifier failure/mismatch, reactivation capacity, and in-process concurrency. They do not independently launch separate processes. The injected verifier is a deterministic test seam, not production issuer cryptography; it currently runs under the global lock and must remain bounded/local. A shared transactional multi-node store, authenticated host authorization, production issuer/revocation infrastructure, lifecycle transitions, ADP-count reservation, and audit outbox remain integration gates.
-## Latest exact-head validation — 2026-12-16
+## Latest implementation and Pages artifact checkpoint — 2026-12-16
 
-Development head `9feb374f92f77c2c1d04cd459a7af20a2eb1634d` passed all four workflows triggered by its development push:
-- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49693828455) — success; restore, build, contract tests with coverage, NuGet pack, isolated local-feed package-consumer restore/build, and artifact validation all succeeded.
-- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49693828440) — success; exact source run/attempt resolved, provenance archive retrieved, pinned observer built, exact-source evidence validated, and JSON/Markdown evidence retained.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49693828438) — success.
-- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49693828465) — static site build and artifact upload succeeded; deploy job skipped.
+The latest fully validated implementation/documentation checkpoint remains `8439a2aa6a08cc8acca130c6640b904fcbe755d7`. Its four development-push workflows all succeeded:
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267639) — restore, build, coverage-backed contract harness, NuGet pack, isolated local-feed package-consumer restore/build, and artifact validation succeeded.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267597) — exact source run/attempt resolved and independently observed; JSON and Markdown evidence retained.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267579) — success.
+- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267624) — static build and artifact upload succeeded; deploy job skipped.
 
-The latest Pages artifact is [`16951563045`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49693828465), 28,148 bytes, SHA-256 `c9dd64c9102caff4331d0a7a835a8784b5259e75188ac5d8c43351731bef7af0`. This is a validated build artifact, not a public deployment. No publication dispatch was made.
+The subsequent documentation checkpoint `5f0f7090f59a43619557230c4699f1f028c7c772` passed Contract Verification ([run 49716151937](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49716151937)), Exact Commit Evidence ([run 49716151921](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49716151921)), and Pages artifact build ([run 49716151955](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49716151955)); its Sith run was cancelled by a subsequent push, not failed.
+
+Pages exhibit commit `521452cd11950f4fedc4efa90d176b22562e0332` adds a synthetic ADP address-book exhibit: five licensee-wide repository slots, a sixth-repository refusal, and a rename interaction demonstrating that a stable GitHub repository identity retains its slot. The interactions are explicitly illustrative; they do not call GitHub, enroll a real repository, authorize execution, or mutate an address book. The [Pages build and artifact upload](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49716253915) and [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49716254014) both succeeded on this exact commit. The `github-pages` artifact is [16961782030](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49716253915), 29,637 bytes, SHA-256 `6a169e48e778019c6fc59a0e7621f4b79eb91a272e79747004ac874818476319`.
+
+The Pages workflow deliberately separates artifact construction from publication. Its deploy job runs only for a deliberate `workflow_dispatch` from `development` with `deploy=true`; the input defaults to false. Accordingly, the build and Sith checks passed but the deploy job was skipped. No public deployment is claimed or initiated.
 
 ## Previous exact-head validation — 2026-12-16
 
