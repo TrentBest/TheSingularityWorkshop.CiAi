@@ -151,6 +151,7 @@ try
                 job.RunAttempt,
                 job.StartedAt,
                 job.CompletedAt,
+                job.HasTimestampOrderAnomaly,
                 job.Name,
                 job.Status,
                 job.Conclusion,
