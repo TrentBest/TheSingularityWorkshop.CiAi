@@ -1,9 +1,9 @@
 # CiAi Repository Experience Brief
 
-## Current V1 implementation snapshot — 2026-12-14
+## Current V1 implementation snapshot — 2026-12-16
 
 Canonical branch: `development`  
-Latest validated head: [`ae45d363a85a79f21eb1a23b5cff897bb73e893a`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/ae45d363a85a79f21eb1a23b5cff897bb73e893a)  
+Latest validated development head: [`f29b94021acc872285ff9a3bff2ec1c08825e6a1`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/f29b94021acc872285ff9a3bff2ec1c08825e6a1)  
 Validated implementation baseline: [`5dff82d776709388a9adffce47c8c7ef7f393de6`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/5dff82d776709388a9adffce47c8c7ef7f393de6)
 
 CiAi has one active workflow-evidence packet and delivery path. The serialized packet is explicitly `contractVersion: 1` with schema `ciai.workflow-evidence.v1`. Provider run/job observations, provenance, and host-registered required-check bindings/observations are carried together. The outbox verifies packet/binding parity, rejects duplicate JSON properties in both packet and outer JSONL wrapper, preserves exact payload bytes/digests on replay, and never restores host trust from durable data. The dispatch enqueuer requires complete evidence, trusted workflow definition, verified checkout, and a non-empty host-registered required-check set.
@@ -12,15 +12,15 @@ The parallel evidence packet, outbox, enqueuer, schema, and test suites have bee
 
 ## Exact-head validation
 
-The latest `development` head, `ae45d363a85a79f21eb1a23b5cff897bb73e893a`, passed all four workflows triggered by its documentation-only push:
-- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49214718512) — success, including build, contract harness, package validation, and isolated external package-consumer validation.
-- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49214718472) — success; exact source evidence was observed and validated.
-- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49214718461) — success.
-- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49214718498) — static site build and artifact upload succeeded; deploy job skipped by design because this was a push event, not an explicit publication dispatch.
+The latest `development` head, `f29b94021acc872285ff9a3bff2ec1c08825e6a1`, passed all four workflows triggered by its documentation-only push:
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49499917467) — success.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49499917528) — success; exact source evidence was observed and validated.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49499917494) — success.
+- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49499917518) — static site build and artifact upload succeeded; deploy job skipped by design because this was a push event, not an explicit publication dispatch.
 
-Cog Ecosystem Integration did not run for this documentation-only commit; its latest source-code validation remains the successful run on `8c1b14d793209b079f2347706aaac0e3013a13b9` ([run](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49211092758)), where both vertical-contract and live-provider-evidence jobs succeeded.
+Cog Ecosystem Integration did not run for this documentation-only push. Separately, PR #136's exact candidate `e2da8028fe9243534dc45ee1474c591e8cb3cafb` passed both vertical-contract and live-provider-evidence jobs in [run 49499461648](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49499461648). PR #136 remains draft and unmerged, so this is candidate validation, not a claim that the candidate has been integrated into `development`.
 
-The current Pages artifact is [`16718447266`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49214718498), 28,148 bytes, SHA-256 `49329eb7b256b3e55492757ac606ebb5350f35408d12633188355722ea1d5b65`. This is a validated build artifact, not evidence of a public deployment. The Pages workflow requires a deliberate `workflow_dispatch` with `deploy=true` from `development`; no such dispatch was made.
+The current Pages artifact is [`16858354869`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49499917518), 28,150 bytes, SHA-256 `5fcd6a359ab58fb95e3a4a2d7227d007e83987b79566082f0314d896bad23889`. This is a validated build artifact, not evidence of a public deployment. The Pages workflow requires a deliberate `workflow_dispatch` with `deploy=true` from `development`; no such dispatch was made.
 
 The preceding source-code head `8c1b14d793209b079f2347706aaac0e3013a13b9` passed all five workflows, including Cog integration and the HTTP inventory-provider contract suite.
 
