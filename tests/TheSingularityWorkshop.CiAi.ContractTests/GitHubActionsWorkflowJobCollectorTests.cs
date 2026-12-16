@@ -146,8 +146,12 @@ internal static class GitHubActionsWorkflowJobCollectorTests
             return Task.FromResult(JsonResponse(successfulWithInvertedTimes));
         })))
         {
-            await ThrowsAsync<InvalidDataException>(() => new GitHubActionsWorkflowJobCollector(client)
-                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2));
+            var result = await new GitHubActionsWorkflowJobCollector(client)
+                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2);
+            Assert(result.Jobs[0].Conclusion == "success" && result.Jobs[0].HasTimestampOrderAnomaly &&
+                result.Jobs[0].StartedAt == DateTimeOffset.Parse("2026-10-24T03:58:00Z") &&
+                result.Jobs[0].CompletedAt == DateTimeOffset.Parse("2026-10-24T03:57:59Z"),
+                "successful provider conclusion must remain available while inverted timestamps are explicitly flagged");
         }
 
         using (var client = new HttpClient(new StubHandler((_, _) =>
@@ -182,12 +186,14 @@ internal static class GitHubActionsWorkflowJobCollectorTests
 
         using (var client = new HttpClient(new StubHandler((_, _) =>
         {
-            var invalidTimes = response.Replace("2026-10-24T04:01:00Z", "2026-10-24T03:00:00Z");
-            return Task.FromResult(JsonResponse(invalidTimes));
+            var failedWithInvertedTimes = response.Replace("2026-10-24T04:01:00Z", "2026-10-24T03:00:00Z");
+            return Task.FromResult(JsonResponse(failedWithInvertedTimes));
         })))
         {
-            await ThrowsAsync<InvalidDataException>(() => new GitHubActionsWorkflowJobCollector(client)
-                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2));
+            var result = await new GitHubActionsWorkflowJobCollector(client)
+                .GetJobsForAttemptAsync("TrentBest/SimpleDemos", 42, 2);
+            Assert(result.Jobs[0].Conclusion == "failure" && result.Jobs[0].HasTimestampOrderAnomaly,
+                "failed provider conclusion must remain available while inverted timestamps are explicitly flagged");
         }
 
         var pageRequests = 0;
