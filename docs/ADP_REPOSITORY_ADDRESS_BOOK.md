@@ -74,7 +74,7 @@ If authority, entitlement, capacity, or persistence is unavailable, reject new e
 
 ## The n+1 boundary
 
-Count distinct active/configured repository identities in the licensee's address books, not currently executing jobs. Count public and private repositories equally. A configured fork is a separate GitHub repository ID. A rename does not consume another slot. Re-adding the same repository is idempotent. Removal releases capacity only after the removal transition is durably committed and retention/export policy is satisfied.
+Count distinct configured repository identities in the licensee's address books whose state is not `Removed` (including pending, active, suspended, and removal-pending records), not currently executing jobs. Count public and private repositories equally. A configured fork is a separate GitHub repository ID. A rename does not consume another slot. Re-adding the same repository is idempotent. Removal releases capacity only after the removal transition is durably committed and retention/export policy is satisfied.
 
 The free evaluation allowance is currently five distinct repositories per licensee. The sixth is refused unless a verified paid entitlement explicitly authorizes it. This is an admission boundary, not a runtime usage meter.
 
@@ -89,8 +89,6 @@ The current `AdpRepositoryEnrollmentOutcome` enum is deliberately bounded to `En
 The following are **future host/API denial categories**, not current values of the CiAi enrollment enum: `AdpLimitExceeded`, `AuthorizationDenied`, and `RepositoryUnavailable`. The authenticated host must report these when its own ADP-role, ADP-capacity, or live GitHub repository checks fail. Map persistence failures to the current `StoreUnavailable` result at the CiAi store boundary.
 
 Every denial should return a structured result with stable code, correlation ID, candidate repository reference, safe current/maximum capacity values, and an explicit `NoWorkStarted` fact. Do not expose private organization data, entitlement secrets, or tokens.
-
-Every denial returns a structured result with stable code, correlation ID, candidate repository reference, safe current/maximum capacity values, and an explicit NoWorkStarted fact. Do not expose private organization data, entitlement secrets, or tokens.
 
 ## Consumer integration: define only the host seam
 
