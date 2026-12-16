@@ -26,8 +26,9 @@ public sealed record CiWorkflowJobObservation(
     public DateTimeOffset? CompletedAt { get; init; }
 
     /// <summary>
-    /// True only when GitHub reports an inverted timestamp pair for a completed skipped job.
-    /// The original provider timestamps remain unchanged and must not be treated as a duration.
+    /// True when GitHub reports an inverted start/completion timestamp pair for this job.
+    /// Raw provider timestamps are retained for diagnosis; an anomalous pair is never a valid duration.
+    /// Job status/conclusion remain separate provider facts and are not inferred from these timestamps.
     /// </summary>
     public bool HasTimestampOrderAnomaly { get; init; }
 }
@@ -166,11 +167,10 @@ public sealed class GitHubActionsWorkflowJobCollector
         var completedAt = OptionalTimestamp(root, "completed_at");
         var hasTimestampOrderAnomaly = startedAt.HasValue && completedAt.HasValue &&
             completedAt.Value < startedAt.Value;
-        if (hasTimestampOrderAnomaly &&
-            !(string.Equals(status, "completed", StringComparison.Ordinal) &&
-              string.Equals(conclusion, "skipped", StringComparison.Ordinal)))
-            throw new InvalidDataException("GitHub job completion timestamp predates its start timestamp.");
-
+        // GitHub can return inverted job timestamps for more than skipped jobs.
+        // Preserve the raw facts and flag the anomaly instead of discarding an otherwise
+        // valid exact-run/job identity and provider conclusion. Consumers must not derive
+        // elapsed time from an anomalous pair.
         return new CiWorkflowJobObservation(id, runId, attempt, name, status, conclusion, url,
             Array.AsReadOnly(steps.OrderBy(x => x.Number).ToArray()))
         {
