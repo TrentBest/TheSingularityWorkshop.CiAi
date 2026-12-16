@@ -3,13 +3,24 @@
 ## Current V1 implementation snapshot — 2026-12-16
 
 Canonical branch: `development`  
-Latest validated development head: [`9feb374f92f77c2c1d04cd459a7af20a2eb1634d`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/9feb374f92f77c2c1d04cd459a7af20a2eb1634d)  
+Latest validated development head: [`8439a2aa6a08cc8acca130c6640b904fcbe755d7`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/8439a2aa6a08cc8acca130c6640b904fcbe755d7)  
 Validated implementation baseline: [`5dff82d776709388a9adffce47c8c7ef7f393de6`](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/5dff82d776709388a9adffce47c8c7ef7f393de6)
 
 CiAi has one active workflow-evidence packet and delivery path. The serialized packet is explicitly `contractVersion: 1` with schema `ciai.workflow-evidence.v1`. Provider run/job observations, provenance, and host-registered required-check bindings/observations are carried together. The outbox verifies packet/binding parity, rejects duplicate JSON properties in both packet and outer JSONL wrapper, preserves exact payload bytes/digests on replay, and never restores host trust from durable data. The dispatch enqueuer requires complete evidence, trusted workflow definition, verified checkout, and a non-empty host-registered required-check set.
 
 The parallel evidence packet, outbox, enqueuer, schema, and test suites have been removed. The observer sample and workflow gate consume `ciai.commit-observation.v1` and the V1 evidence packet. Dependency-registration delivery and the CiAi workflow grammar definition also use V1 identities. Exact-run evidence is scoped to a uniquely selected run ID/attempt; unrelated truncation in a wider run inventory does not invalidate that exact-run observation.
 
+## ADP address-book reference implementation — 2026-12-16
+
+Development commit [fb1f107](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/fb1f10767abd6f3d71999e9df29f3760b9397ed8), with documentation follow-up [8439a2a](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/commit/8439a2aa6a08cc8acca130c6640b904fcbe755d7), adds typed ADP enrollment records, a deterministic repository-capacity evaluator, a trusted-verifier interface, and a durable single-host file-store reference implementation.
+
+The exact 8439a2a development head passed:
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267639) — restore, build, contract harness with coverage, NuGet pack, isolated local-feed package-consumer restore/build, and artifact validation all succeeded.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267597) — exact source run/attempt resolved and independently observed; JSON and Markdown evidence retained.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267579) — success.
+- [Pages workflow](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49696267624) — static build and artifact upload succeeded; deploy job skipped.
+
+The Pages artifact is a build result, not a public deployment. The reference store serializes local reservations with an exclusive file lock and checksummed atomic snapshot replacement. Contract tests prove the licensee-wide five/six repository boundary across ADPs, idempotency, repository-ID/name conflicts, rename/version behavior, restart persistence, verifier failure/mismatch, reactivation capacity, and in-process concurrency. They do not independently launch separate processes. The injected verifier is a deterministic test seam, not production issuer cryptography; it currently runs under the global lock and must remain bounded/local. A shared transactional multi-node store, authenticated host authorization, production issuer/revocation infrastructure, lifecycle transitions, ADP-count reservation, and audit outbox remain integration gates.
 ## Latest exact-head validation — 2026-12-16
 
 Development head `9feb374f92f77c2c1d04cd459a7af20a2eb1634d` passed all four workflows triggered by its development push:
