@@ -47,7 +47,7 @@ PR #136 remains open/draft at exact head `e2da8028fe9243534dc45ee1474c591e8cb3ca
 - Fix without weakening the strict parser or treating packet-supplied keys as host authorization. Parse with workflow trust false; bind the packet to the audit's expected identity and duplicated provenance; retain independent host-side protected-workflow revalidation. Historical approved protected ref/revision and workflow-content digests must not restore current trust on reload.
 - Add adversarial tests that mutate embedded packet provenance, recompute packet and outer audit digests, and still require rejection.
 
-Review details are recorded on [PR #136](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136), including comments [#6384235273](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136#pullrequestreview-6384235273) and [#7793627467](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136#issuecomment-7793627467). No author fix has been observed at this checkpoint. Do not adopt the Atlas stack wholesale until this is resolved and revalidated on exact development SHA.
+Review details are recorded in the PR #136 review submission (ID 6384235273) and discussion comment [#7793627467](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136#issuecomment-7793627467). No author fix has been observed at this checkpoint. Do not adopt the Atlas stack wholesale until this is resolved and revalidated on exact development SHA.
 
 ## StoryBuilder boundary
 
