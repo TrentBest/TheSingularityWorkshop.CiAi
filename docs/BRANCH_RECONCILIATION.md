@@ -66,7 +66,7 @@ After #136's gaps are resolved and the integrated development candidate passes e
 ## Current `development` validation checkpoint
 
 The documentation checkpoint `b4306c1df8148aa8117bfa83f4a4b6a6ff8dd6c3` has four successful push-triggered workflows:
-- [Deploy CiAi Pages #?](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306365) — build succeeded; deploy skipped by the owner gate.
+- [Deploy CiAi Pages](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306365) — build succeeded; deploy skipped by the owner gate.
 - [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306211) — workflow succeeded, but remains advisory rather than fail-closed enforcement.
 - [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306225) — contract job succeeded.
 - [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306301) — exact-source observation job succeeded.
