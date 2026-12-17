@@ -1,6 +1,6 @@
 # CiAi branch reconciliation
 
-**Audit date:** 2026-12-16 (live branch-name and head-SHA refresh)  
+**Audit date:** 2026-12-17 (live branch-name, exact-head CI, and compare refresh)  
 **Canonical policy:** exactly two persistent branches: `development` (active integration/source line) and `master` (published baseline). This document is an evidence-backed disposition register, not permission to delete, merge, close PRs, rewrite refs, release, or deploy.
 
 Related owner-controlled work:
@@ -13,25 +13,25 @@ GitHub currently reports **13 branches: the canonical pair plus 11 extras**. The
 
 | Branch | Exact head at 2026-12-16 audit | Current PR / status | Compare to current `development` | Disposition |
 |---|---|---|---|---|
-| `development` | `9503c37c0d953dafb42828690c97488b1a8ef606` | canonical | — | Keep; active integration line. |
-| `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 57 ahead / 1,060 behind | Keep unchanged pending release-baseline decision. |
-| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | #137 open | 2 ahead / 19 behind | Keep for owner review; its docs correction remains separate from development adoption. |
-| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | #123 open | 161 ahead / 141 behind | Selective recovery only; do not merge wholesale. |
-| `feature/ci-ai-atlas-freshness-diagnostics` | `e2da8028fe9243534dc45ee1474c591e8cb3cafb` | #136 open | 79 ahead / 19 behind | Keep as the cumulative Atlas integration candidate while resolving review/adoption. |
-| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | #131 open | 28 ahead / 19 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
-| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | #135 open | 53 ahead / 19 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
-| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | #133 open | 37 ahead / 19 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
-| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | #94 open | 20 ahead / 319 behind | Preserve for explicit legal/product review; no license/pricing/billing decision implied. |
-| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | #124 closed | 11 ahead / 141 behind | Donor; verify recovery before owner retirement. |
-| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | #92 open | 226 ahead / 319 behind | Selective semantic recovery only; highly diverged in the prior comparison. |
-| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | #125 open | 26 ahead / 141 behind | Preserve visual prototype for StoryBuilder review; typed interaction contracts reportedly ported. |
-| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | #122 closed | 12 ahead / 141 behind | Donor; verify recovery into development before proposing retirement. |
+| `development` | `b4306c1df8148aa8117bfa83f4a4b6a6ff8dd6c3` | canonical | — | Keep; active integration line. |
+| `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 57 ahead / 1,063 behind | Keep unchanged pending release-baseline decision. |
+| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | #137 open | 2 ahead / 22 behind | Keep for owner review; its docs correction remains separate from development adoption. |
+| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | #123 open | 161 ahead / 144 behind | Selective recovery only; do not merge wholesale. |
+| `feature/ci-ai-atlas-freshness-diagnostics` | `e2da8028fe9243534dc45ee1474c591e8cb3cafb` | #136 open | 79 ahead / 22 behind | Keep as the cumulative Atlas integration candidate while resolving review/adoption. |
+| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | #131 open | 28 ahead / 22 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
+| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | #135 open | 53 ahead / 22 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
+| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | #133 open | 37 ahead / 22 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
+| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | #94 open | 20 ahead / 322 behind | Preserve for explicit legal/product review; no license/pricing/billing decision implied. |
+| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | #124 closed | 11 ahead / 144 behind | Donor; verify recovery before owner retirement. |
+| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | #92 open | 226 ahead / 322 behind | Selective semantic recovery only; highly diverged in the prior comparison. |
+| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | #125 open | 26 ahead / 144 behind | Preserve visual prototype for StoryBuilder review; typed interaction contracts reportedly ported. |
+| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | #122 closed | 12 ahead / 144 behind | Donor; verify recovery into development before proposing retirement. |
 
 **Evidence boundary:** all 13 branch names and exact heads above were read from the live GitHub branch API on 2026-12-16. Every extra branch and `master` was compared against current `development` head `9503c37c0d953dafb42828690c97488b1a8ef606`; the table records those exact ahead/behind counts. Open/closed PR associations were checked against the current PR inventory. The detailed comparison figures in the historical sections below describe the earlier 2026-12-15 snapshot only; they must not be used for deletion decisions. No extra branch is certified **READY FOR OWNER DELETION**.
 
 ## Historical comparison caveat
 
-The candidate stack analysis in the sections below includes historical ahead/behind figures recorded against the earlier `e53785ca00727c54dd6f83a045831f2b3eca2a78` development snapshot. The executive table above is the current comparison. Refresh exact diffs, PR dependencies, pinned consumers, and exact-head CI immediately before any disposition or owner-deletion recommendation.
+The candidate stack analysis in the sections below includes historical ahead/behind figures recorded against the earlier `e53785ca00727c54dd6f83a045831f2b3eca2a78` development snapshot. The executive table above is the 2026-12-17 comparison against `b4306c1df8148aa8117bfa83f4a4b6a6ff8dd6c3`. Refresh exact diffs, PR dependencies, pinned consumers, and exact-head CI immediately before any disposition or owner-deletion recommendation.
 
 ## Adoption and recovery plan
 
@@ -43,7 +43,7 @@ The Atlas work is cumulative:
 - #135: immutable projection envelope (53 ahead).
 - #136: freshness and deterministic diagnostics (74 ahead).
 
-Keep #136 as the sole working candidate; do not integrate the four branches independently or preserve four competing integration lines. The two previously open contract questions are now explicitly bounded in the implementation and documentation: accepted source observations require real timestamps (Unknown is a defensive evaluation result, not fabricated accepted source state), while malformed/inconsistent inputs are rejected as hard validation failures outside the envelope diagnostic catalogue. A further adversarial review also hardened deserialization to recompute freshness classification from the bound observation and policy rather than trusting a digest alone. The test-source newline defect discovered during exact-head validation was corrected in `e2da8028fe9243534dc45ee1474c591e8cb3cafb`; its replacement exact-head Contract Verification and ADP runs are pending. Do not call #136 green until those checks finish.
+Keep #136 as the sole working candidate; do not integrate the four branches independently or preserve four competing integration lines. The two previously open contract questions are now explicitly bounded in the implementation and documentation: accepted source observations require real timestamps (Unknown is a defensive evaluation result, not fabricated accepted source state), while malformed/inconsistent inputs are rejected as hard validation failures outside the envelope diagnostic catalogue. A further adversarial review also hardened deserialization to recompute freshness classification from the bound observation and policy rather than trusting a digest alone. The test-source newline defect discovered during exact-head validation was corrected in `e2da8028fe9243534dc45ee1474c591e8cb3cafb`; all four exact-head validation workflows passed (details below). A separate review on 2026-12-17 found an unresolved durable-audit consistency gap: `CiAiDependencyRegistrationVerificationAudit.Validate()` checks the embedded packet digest and top-level schema but does not strictly parse the packet or bind its observed repository/run/attempt/workflow/candidate/ref/time facts to the duplicated audit fields. The packet parser also requires host-registered required-check bindings, which the audit does not currently persist. Keep #136 isolated until this is fixed with adversarial tests; do not weaken strict parsing or promote packet-supplied check keys to host authorization.
 
 At the current head `e2da8028fe9243534dc45ee1474c591e8cb3cafb`: Contract Verification run `49499459959` succeeded, including build, contract harness with coverage, package packing, isolated local-feed dependency/CiAi packing, external package-consumer restore/build, and evidence upload. ADP First Live Loop run `49499460049` succeeded, including exact-source build evidence, repository tests, bounded report delivery (not-configured is accepted), and the build gate. Pages artifact build `49499460119` succeeded; deployment remains skipped for this PR. Cog Ecosystem Integration run `49499461648` succeeded in both jobs: vertical-contract proof and live-provider-evidence verification. Earlier failed run `49497303483` exposed the escaped-newline compile defect; the failure is retained as evidence. Even green first-loop/build evidence is not proof of a complete CODE RED red→repair→green loop.
 
@@ -51,8 +51,8 @@ After #136's gaps are resolved and the integrated development candidate passes e
 
 ### 2. ADP admission and durable rerun
 
-- **#123 / address-book admission:** recover only independently validated slices. The branch contains useful admission/address-book, publisher, exact-run evidence, and entitlement work, but is 161 ahead and 122 behind. A single-host file-store reference is not production shared transactional storage. Authenticated host authorization, issuer/revocation infrastructure, a real artifact endpoint, and end-to-end capacity/receipt proof remain integration gates.
-- **#92 / durable rerun:** 226 ahead and 300 behind. Compare behavior and consumer contracts, not just file additions. Preserve one-shot authorization/replay, exact-run provenance, and the rule that ambiguous dispatch outcomes remain unknown rather than being automatically retried.
+- **#123 / address-book admission:** recover only independently validated slices. The branch contains useful admission/address-book, publisher, exact-run evidence, and entitlement work, but is 161 ahead and 144 behind. A single-host file-store reference is not production shared transactional storage. Authenticated host authorization, issuer/revocation infrastructure, a real artifact endpoint, and end-to-end capacity/receipt proof remain integration gates.
+- **#92 / durable rerun:** 226 ahead and 322 behind. Compare behavior and consumer contracts, not just file additions. Preserve one-shot authorization/replay, exact-run provenance, and the rule that ambiguous dispatch outcomes remain unknown rather than being automatically retried.
 - **#94 / commercial licensing:** root-license and pricing changes require explicit owner/legal/product approval. Keep separate from technical ADP admission work.
 - **#122 / #124 donors:** verify that the exact-run evaluator and publisher work has been recovered from their successor candidate before proposing retirement.
 
@@ -61,7 +61,17 @@ After #136's gaps are resolved and the integrated development candidate passes e
 - **#125** is a presentation prototype, not an authority to make synthetic/local interaction appear live or authenticated.
 - Keep CiAi responsible for real evidence, branch-policy evaluation, and pipeline contracts. StoryBuilder owns the narrative and experience composition; it must not implement CiAi mechanics.
 - A suitable CiAi showcase is a read-only **Publication Observatory**: inspect exact source revisions and CI evidence; explore declared repository/pipeline relationships while distinguishing configuration from execution; trace a failed candidate to deterministic diagnostics; and show admission, authorization, and publication as separate gates.
-- Clearly label synthetic/demo data, stale/partial coverage, and unavailable live integrations. Do not claim Pages is deployed: the last observed Pages deployment job was skipped.
+- Clearly label synthetic/demo data, stale/partial coverage, and unavailable live integrations. PR validation builds a Pages artifact but skips deployment; no public Pages deployment is claimed or authorized.
+
+## Current `development` validation checkpoint
+
+The documentation checkpoint `b4306c1df8148aa8117bfa83f4a4b6a6ff8dd6c3` has four successful push-triggered workflows:
+- [Deploy CiAi Pages #?](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306365) — build succeeded; deploy skipped by the owner gate.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306211) — workflow succeeded, but remains advisory rather than fail-closed enforcement.
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306225) — contract job succeeded.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49966306301) — exact-source observation job succeeded.
+
+These runs validate the `b4306c1` checkpoint only; a subsequent documentation commit needs its own exact-head validation. The green Pages build is an artifact build, not a public deployment. The Atlas PR's four green workflows validate its exact feature head, not the unmerged candidate's adoption into `development`.
 
 ## Sith policy: detection is not enforcement
 
