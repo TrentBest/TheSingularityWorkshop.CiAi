@@ -56,3 +56,14 @@ The CiAi showcase remains the read-only Publication Observatory: Source Constell
 ## Owner-controlled boundaries
 
 No branch deletion, PR merge/closure, force-push, release, package publication, credential change, or Pages deployment occurred as part of this audit. The repository owner retains those decisions.
+
+## Subsequent documentation checkpoint — 2026-12-17
+
+The audit register above preserves its explicitly dated branch-comparison baseline at `5a6ffd0f11f78f507916eee506589850e977808f`. The documentation-only follow-up commit `328678a74cd048d934abbc6935c0a53e32c4bceb` received a separate exact-head push validation:
+
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49972284900) — success.
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49972284911) — success.
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49972284939) — success; still advisory rather than fail-closed enforcement.
+- [Deploy CiAi Pages](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/49972284931) — build and artifact upload succeeded; deploy was skipped by the owner-controlled gate. The resulting `github-pages` artifact is ID `17079490505`, 29,635 bytes.
+
+This later checkpoint validates the documentation commit and its Pages build; it does not refresh the branch comparison counts above, resolve PR #136's audit-packet consistency blocker, or authorize public deployment. The Pages artifact remains a build product, not a published site.
