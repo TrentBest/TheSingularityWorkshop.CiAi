@@ -11,7 +11,7 @@ Related owner-controlled work:
 
 GitHub currently reports **13 branches: the canonical pair plus 11 extras**. The branch-count policy is not satisfied.
 
-| Branch | Exact head at 2026-12-16 audit | Current PR / status | Compare to current `development` | Disposition |
+| Branch | Exact head at 2026-12-17 audit | Current PR / status | Compare to current `development` | Disposition |
 |---|---|---|---|---|
 | `development` | `4f8f4629754bae258379dcfb9310846ea8c5a26c` | canonical | — | Keep; active integration line. |
 | `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 57 ahead / 1,065 behind | Keep unchanged pending release-baseline decision. |
