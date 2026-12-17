@@ -13,19 +13,19 @@ GitHub currently reports **13 branches: the canonical pair plus 11 extras**. The
 
 | Branch | Exact head at 2026-12-16 audit | Current PR / status | Compare to current `development` | Disposition |
 |---|---|---|---|---|
-| `development` | `b4306c1df8148aa8117bfa83f4a4b6a6ff8dd6c3` | canonical | — | Keep; active integration line. |
-| `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 57 ahead / 1,063 behind | Keep unchanged pending release-baseline decision. |
-| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | #137 open | 2 ahead / 22 behind | Keep for owner review; its docs correction remains separate from development adoption. |
-| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | #123 open | 161 ahead / 144 behind | Selective recovery only; do not merge wholesale. |
-| `feature/ci-ai-atlas-freshness-diagnostics` | `e2da8028fe9243534dc45ee1474c591e8cb3cafb` | #136 open | 79 ahead / 22 behind | Keep as the cumulative Atlas integration candidate while resolving review/adoption. |
-| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | #131 open | 28 ahead / 22 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
-| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | #135 open | 53 ahead / 22 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
-| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | #133 open | 37 ahead / 22 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
-| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | #94 open | 20 ahead / 322 behind | Preserve for explicit legal/product review; no license/pricing/billing decision implied. |
-| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | #124 closed | 11 ahead / 144 behind | Donor; verify recovery before owner retirement. |
-| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | #92 open | 226 ahead / 322 behind | Selective semantic recovery only; highly diverged in the prior comparison. |
-| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | #125 open | 26 ahead / 144 behind | Preserve visual prototype for StoryBuilder review; typed interaction contracts reportedly ported. |
-| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | #122 closed | 12 ahead / 144 behind | Donor; verify recovery into development before proposing retirement. |
+| `development` | `4f8f4629754bae258379dcfb9310846ea8c5a26c` | canonical | — | Keep; active integration line. |
+| `master` | `ac9f37b900c37d5455f2c72c5381292dd2682ccb` | default / canonical | 57 ahead / 1,065 behind | Keep unchanged pending release-baseline decision. |
+| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | #137 open | 2 ahead / 24 behind | Keep for owner review; its docs correction remains separate from development adoption. |
+| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | #123 open | 161 ahead / 146 behind | Selective recovery only; do not merge wholesale. |
+| `feature/ci-ai-atlas-freshness-diagnostics` | `e2da8028fe9243534dc45ee1474c591e8cb3cafb` | #136 open | 79 ahead / 24 behind | Keep as the cumulative Atlas integration candidate while resolving review/adoption. |
+| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | #131 open | 28 ahead / 24 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
+| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | #135 open | 53 ahead / 24 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
+| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | #133 open | 37 ahead / 24 behind | Stacked donor; likely superseded by #136 only after unique work is verified. |
+| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | #94 open | 20 ahead / 324 behind | Preserve for explicit legal/product review; no license/pricing/billing decision implied. |
+| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | #124 closed | 11 ahead / 146 behind | Donor; verify recovery before owner retirement. |
+| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | #92 open | 226 ahead / 324 behind | Selective semantic recovery only; highly diverged in the prior comparison. |
+| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | #125 open | 26 ahead / 146 behind | Preserve visual prototype for StoryBuilder review; typed interaction contracts reportedly ported. |
+| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | #122 closed | 12 ahead / 146 behind | Donor; verify recovery into development before proposing retirement. |
 
 **Evidence boundary:** all 13 branch names and exact heads above were read from the live GitHub branch API on 2026-12-16. Every extra branch and `master` was compared against current `development` head `9503c37c0d953dafb42828690c97488b1a8ef606`; the table records those exact ahead/behind counts. Open/closed PR associations were checked against the current PR inventory. The detailed comparison figures in the historical sections below describe the earlier 2026-12-15 snapshot only; they must not be used for deletion decisions. No extra branch is certified **READY FOR OWNER DELETION**.
 
@@ -52,7 +52,7 @@ After #136's gaps are resolved and the integrated development candidate passes e
 ### 2. ADP admission and durable rerun
 
 - **#123 / address-book admission:** recover only independently validated slices. The branch contains useful admission/address-book, publisher, exact-run evidence, and entitlement work, but is 161 ahead and 144 behind. A single-host file-store reference is not production shared transactional storage. Authenticated host authorization, issuer/revocation infrastructure, a real artifact endpoint, and end-to-end capacity/receipt proof remain integration gates.
-- **#92 / durable rerun:** 226 ahead and 322 behind. Compare behavior and consumer contracts, not just file additions. Preserve one-shot authorization/replay, exact-run provenance, and the rule that ambiguous dispatch outcomes remain unknown rather than being automatically retried.
+- **#92 / durable rerun:** 226 ahead and 324 behind. Compare behavior and consumer contracts, not just file additions. Preserve one-shot authorization/replay, exact-run provenance, and the rule that ambiguous dispatch outcomes remain unknown rather than being automatically retried.
 - **#94 / commercial licensing:** root-license and pricing changes require explicit owner/legal/product approval. Keep separate from technical ADP admission work.
 - **#122 / #124 donors:** verify that the exact-run evaluator and publisher work has been recovered from their successor candidate before proposing retirement.
 
