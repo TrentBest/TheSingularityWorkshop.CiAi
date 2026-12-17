@@ -110,3 +110,8 @@ For each noncanonical branch, immediately before deletion:
 4. Ask StoryBuilder to select the useful #125 visual prototype elements for the Publication Observatory experience.
 5. Refresh this inventory with exact heads and CI immediately before producing any deletion-ready list.
 6. After owner cleanup, activate the fail-closed Sith publish prerequisite and required canonical-branch protections.
+
+
+## Subsequent live snapshot — development `58eb6257e6e2905be65029d3c2b5ba658d59f9e9`
+
+The dated executive table above is historical. A fresh branch-ref inventory and exact compare against this development SHA reports 13 branches (canonical pair plus 11 extras). All 12 comparisons are diverged. Exact heads and counts are recorded in [the live audit addendum](LIVE_REPOSITORY_AUDIT_2026-12-17.md#live-refresh--development-58eb6257e6e2905be65029d3c2b5ba658d59f9e9). No extra branch is certified READY FOR OWNER DELETION. Preserve `master`; do not merge, close PRs, or delete branches automatically.
