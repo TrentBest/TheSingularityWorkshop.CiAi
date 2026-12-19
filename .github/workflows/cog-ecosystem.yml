@@ -61,12 +61,18 @@ jobs:
           test "$actual_sha" = "$EXPECTED_GRAMMAR_AI_SHA"
           test "$gitlink_sha" = "$EXPECTED_GRAMMAR_AI_SHA"
           echo "Verified GrammarAi source pin: $actual_sha"
-      - name: Checkout ProtocolAi event contract
+      - name: Checkout exact pinned ProtocolAi event contract
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: TrentBest/TheSingularityWorkshop.ProtocolAi
-          ref: development
+          ref: 13e86c23c8eab6a33f3f124342b54598748e8756
           path: ProtocolAi
+      - name: Verify ProtocolAi integration source revision
+        run: |
+          set -euo pipefail
+          actual_sha="$(git -C ProtocolAi rev-parse HEAD)"
+          test "$actual_sha" = "13e86c23c8eab6a33f3f124342b54598748e8756"
+          echo "Verified ProtocolAi integration source pin: $actual_sha"
       - name: Checkout CogA
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
