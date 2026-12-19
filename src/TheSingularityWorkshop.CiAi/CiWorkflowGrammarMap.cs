@@ -10,7 +10,7 @@ public sealed record CiWorkflowGrammarProposal(ulong DefinitionId, uint SchemaVe
 public static class CiWorkflowGrammarMap
 {
     public const string GrammarAiRevision = "028b1d1f707e3e0614c680d6fc4a556424e2e02a";
-    public const string ProtocolAiRevision = "024ca3f2fac486d5aefa6f276c5203d5bdfe3bcf";
+    public const string ProtocolAiRevision = "13e86c23c8eab6a33f3f124342b54598748e8756";
     public const ulong DefinitionId = 0x43494149UL;
     public const uint SchemaVersion = 1;
     public const ulong WorkflowNodeId = 1, StepNodeId = 2, InputNodeId = 3, OutputNodeId = 4;
