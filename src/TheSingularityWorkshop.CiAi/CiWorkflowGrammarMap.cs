@@ -9,7 +9,7 @@ public sealed record CiWorkflowGrammarProposal(ulong DefinitionId, uint SchemaVe
 /// <summary>Versioned CI workflow structure. GrammarAi validates shape; CiAi retains policy and evidence semantics.</summary>
 public static class CiWorkflowGrammarMap
 {
-    public const string GrammarAiRevision = "2582362ad233faeffe82c2de28d464efffb0cda4";
+    public const string GrammarAiRevision = "028b1d1f707e3e0614c680d6fc4a556424e2e02a";
     public const string ProtocolAiRevision = "024ca3f2fac486d5aefa6f276c5203d5bdfe3bcf";
     public const ulong DefinitionId = 0x43494149UL;
     public const uint SchemaVersion = 1;
