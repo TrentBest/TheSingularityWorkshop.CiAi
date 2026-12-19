@@ -5,7 +5,7 @@
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/workflows/sith-policy.yml)
 
-[![Powered by FSM_API](Documentation/Branding/fsm-api-powered.svg)](https://github.com/TrentBest/FSM_API)
+[![FSM_API badge template — unknown until consumer evidence is verified](Documentation/Branding/fsm-api-powered.svg)](docs/FSM_API_BADGE.md)
 
 **CiAi exposes CI to AI. It is not an AI-powered CI runner.** The lowercase `i` is intentional: CiAi supplies bounded capabilities and verified facts that an LLM can use.
 
