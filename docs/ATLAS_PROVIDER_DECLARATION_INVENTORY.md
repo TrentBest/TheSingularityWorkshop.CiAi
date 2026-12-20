@@ -22,8 +22,9 @@ Unknown states remain unknown. A repository catalog of bundles is not automatica
 |---|---:|---|---|---|---|
 | `TrentBest/AnyApp` | 3101 | `1.0.0` | `workshop-moniker` | unversioned | [MonikerMicroBundle.cs](https://github.com/TrentBest/AnyApp/blob/a6530f988db579819651d1711ab3a2d91f1e14a6/MonikerMicroBundle.cs), blob `8553a9a102f4bfe9dcfa9ce4f141223c6bf7ecda` |
 | `TrentBest/AnyApp` | 3201 | `1.0.0` | `workshop-forge` | unversioned | [ForgeMicroBundle.cs](https://github.com/TrentBest/AnyApp/blob/development/ForgeMicroBundle.cs), blob `5714f50cbce46988a46af21aa8fccb151d86ddb5`; source-map checkpoint `57e9d8363df7c5585a3a2775fe4b99fcee11360d` |
+| `TrentBest/Workshop` | 2110 | `1.0.0` | `the-singularity-workshop` | unversioned | [TheSingularityWorkshopWorkshopMicroBundle.cs](https://github.com/TrentBest/Workshop/blob/4e370f91d7c49dedaba8e188b03ec6856477a34e/TheSingularityWorkshopWorkshopMicroBundle.cs), blob `211352bdce7df664756168e71aa688783783b9cb` |
 
-Both declarations use the legacy one-argument `MicroBundleProvider(providerId)` constructor. They are discoverable but are not eligible for exact version-pinned typed resolution under MicroBundleDomain's development contract.
+All three declarations use the legacy one-argument `MicroBundleProvider(providerId)` constructor. They are discoverable but are not eligible for exact version-pinned typed resolution under MicroBundleDomain's development contract.
 
 The AnyApp host catalog at the inspected development source revision `AnyAppMicroBundleCatalog.cs` (blob `89a51ed76ac363b0066789238fc58191ab1c2744`) registers bundle instances by bundle ID and supports bundle-ID/version lookup. It is a bundle catalog, not evidence of a provider resolver or consumer-to-provider grant policy. It includes Moniker, Moniker Wave Motion, Forge, Renderer, and an optional StoryBuilder authoring bundle.
 
@@ -44,14 +45,18 @@ Sources: [Provider Resolution Contract](https://github.com/TrentBest/TheSingular
 
 | Question | Current evidence | Atlas state |
 |---|---|---|
-| Are provider IDs declared? | Two AnyApp declarations above. | **declared** |
-| Are they exact version-pinned declarations? | Both use legacy unversioned constructor. | **no** |
+| Are provider IDs declared? | Three declarations above. | **declared** |
+| Are they exact version-pinned declarations? | All use the legacy unversioned constructor. | **no** |
 | Does the AnyApp bundle catalog prove typed provider registration? | No; it resolves bundles by ID/version, not providers. | **unknown / not evidenced** |
-| Is a consumer-scoped provider grant proven for either declaration? | No source-backed registration or grant evidence was located in this bounded inspection. | **unknown / not evidenced** |
+| Is a consumer-scoped provider grant proven for these declarations? | No source-backed registration or grant evidence was located in this bounded inspection. | **unknown / not evidenced** |
 | Is semantic compatibility proven? | No domain adapter/test evidence is linked to these declarations. | **unknown / not evidenced** |
 | Is invocation authorized? | No. | **not established** |
 
 A bounded code search for provider-resolution seams in AnyApp, FSM_COS, ServerApp, and MyVR did not surface an implementation. This is a reconnaissance result, not proof that no implementation exists elsewhere. Continue with exact source-tree inspection and host-owned tests before promoting any state.
+
+### Legacy WebPage distinction
+
+The global code search also found older `WebMicroBundleProvider` usages in `TrentBest/WebPage` (for example, `FsmForgeMicroBundle`, `ExploreExperienceMicroBundle`, and several UI/content bundles at source commit `e4c7e0349d67bedf9705cd15aa27b3a01af8630f`). These are a different legacy `TheSingularityWorkshop.SingularityHub` lifecycle/provider surface, not the `TheSingularityWorkshop.MicroBundleDomain.MicroBundleProvider` descriptor contract inventoried above. Do not combine their identifiers or infer compatibility. They may merit a separate migration/provenance inventory.
 
 ## Next slice
 
