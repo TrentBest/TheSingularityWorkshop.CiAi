@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 using System.Text;
 using TheSingularityWorkshop.CiAi;
 
@@ -23,6 +24,35 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
                 evidencePayloadSha256: new string('0', 64)));
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit, evidencePacketJson: "{"));
+            // Validly shaped duplicate audit fields must remain bound to the packet's exact facts.
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                sourceCommitSha: "5123456789abcdef0123456789abcdef01234567"));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                sourceRunId: 43));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                sourceRunAttempt: 2));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                workflowPath: ".github/workflows/other.yml",
+                trustDecisionWorkflowPath: ".github/workflows/other.yml"));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                sourceRef: "refs/heads/release"));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                observedAt: DateTimeOffset.Parse("2026-11-28T00:03:00Z")));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                observedWorkflowRef: "TrentBest/Consumer/.github/workflows/ci.yml@refs/heads/release"));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                observedWorkflowSha: "6123456789abcdef0123456789abcdef01234567"));
+
+            // Recompute the packet digest after tampering: rejection must come from semantic
+            // cross-binding, not merely the outer SHA-256 integrity check.
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
+                packet => packet["observedRun"]!["repository"] = "TrentBest/Other"));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
+                packet => packet["observedRun"]!["workflowRef"] = "refs/heads/release"));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
+                packet => packet["observedRun"]!["workflowSha"] = "7123456789abcdef0123456789abcdef01234567"));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
+                packet => packet["observedRun"]!["observedAt"] = "2026-11-28T00:03:00Z"));
             AssertThrows<InvalidDataException>(() => audit.ValidateFor(
                 CreateSnapshot("5123456789abcdef0123456789abcdef01234567"), 42));
             AssertThrows<InvalidDataException>(() => audit.ValidateFor(first, 41));
@@ -430,6 +460,18 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
         {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
+    }
+
+    private static CiAiDependencyRegistrationVerificationAudit RebuildAuditWithPacketMutation(
+        CiAiDependencyRegistrationVerificationAudit source,
+        Action<JsonObject> mutate)
+    {
+        var packet = JsonNode.Parse(source.EvidencePacketJson)?.AsObject()
+            ?? throw new InvalidOperationException("Evidence packet fixture was not a JSON object.");
+        mutate(packet);
+        var json = packet.ToJsonString();
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
+        return RebuildAudit(source, evidencePayloadSha256: digest, evidencePacketJson: json);
     }
 
     private static CiAiDependencyRegistrationVerificationAudit RebuildAudit(
