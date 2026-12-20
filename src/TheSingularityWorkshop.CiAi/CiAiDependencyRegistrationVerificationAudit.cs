@@ -168,7 +168,7 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
             observedRun.RunAttempt != SourceRunAttempt ||
             !string.Equals(observedRun.WorkflowPath, WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(observedRun.WorkflowRef, observedWorkflowBranchRef, StringComparison.Ordinal) ||
-            !string.Equals(observedRun.WorkflowSha, provenance.WorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(observedRun.WorkflowSha, provenance.EventSha, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(observedRun.Event, provenance.EventName, StringComparison.Ordinal) ||
             !string.Equals(observedRun.CandidateRef, SourceRef, StringComparison.Ordinal) ||
             !string.Equals(observedRun.CandidateSha, SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
