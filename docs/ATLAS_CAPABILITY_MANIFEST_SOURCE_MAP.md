@@ -22,11 +22,11 @@ A requirement is not a provider. A proposed key is not a canonical identity. A b
 
 ## Source checkpoints
 
-The following are the `development` branch heads observed during reconnaissance on 2026-12-20. Each row is a point-in-time observation; Atlas must refresh it rather than treating this table as a live feed.
+The following are `development` branch heads observed during reconnaissance on 2026-12-20. Each row is a point-in-time observation; Atlas must refresh it rather than treating this table as a live feed.
 
 | Repository | Observed source SHA | Relevant boundary |
 |---|---|---|
-| Experiences | `4a6c46c9d37e72c1a2aae742a21342b20b9454a0` | Experience definitions, identity, capability requirements, manifest schema |
+| Experiences | `545cc3b4d59753e5be788362f1dddf94e29f2809` | Experience definitions, identity, schema-v1 manifest and Contracts parser |
 | WebApp | `8ed764ca1e6c77f443722c8b4fa37fe903ac1523` | Browser host and presentation |
 | MyVR | `2b43c63b7ddc713456cd2e657e7ac23fbba1d63d` | VR device/session host; optional Experiences schema-v1 source path |
 | ServerApp | `cdb2b3339caa0b1539fe598b366a568f72dafe13` | Governed server-role provisioning and lifecycle |
@@ -34,7 +34,7 @@ The following are the `development` branch heads observed during reconnaissance 
 | MicroBundleDomain | `fdd45a1ba460b246b673c18d43534aa5aa4dabb3` | MicroBundle descriptors, dependencies, provider/contract identity |
 | MicroBundleRepository | `50b5a7ec4ff4514c6be64989cb595fb5703c3047` | Immutable artifact delivery and integrity |
 | FSM_COS | `757ca482264f34a9126eef7dabf07a6ae5c0b8c8` | Dependency closure and RuntimeAssembly composition |
-| AnyApp | `de6c695a564ae0fb4adbd172f11cc40d816234ce` | Desktop host manifest/admission work; revalidate exact head before implementation |
+| AnyApp | `57e9d8363df7c5585a3a2775fe4b99fcee11360d` | Desktop host's portable manifest/admission path |
 
 ## Experience source observations
 
@@ -44,17 +44,31 @@ The Experiences directory describes itself as an authored discovery contract, no
 - `experiences/ConstructorBots/EXPERIENCE.md` is explicitly preforge: proposed key `constructorbots`, no allocated numeric Experience ID, no immutable artifact root. Its capability IDs are candidate semantic requirements, not provider registrations. It reports a real browser Pages/WebAssembly Worksite proof but explicitly says that this is not the manifest-loaded five-host runtime.
 - `experiences/SingularityBunnies/EXPERIENCE.md` is also preforge: proposed key `singularity-bunnies`, no allocated numeric ID, and no immutable artifact root. Its capability IDs are requirements, not provider registrations.
 
-Do not manufacture conforming manifests for these definitions. The checked-in Experience Manifest v1 schema and Contracts parser are the publication gate. A future projection should preserve the authored definition even when publication identity is not yet available, while clearly marking the manifest as absent/unpublishable.
+The checked-in [Experience Manifest v1 schema](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/blob/development/docs/contracts/experience-manifest.schema.json) requires schemaVersion, non-zero ExperienceId, ExperienceKey, version, title, at least one immutable artifact root (bundle ontology, exact version, SHA-256), and semantic capability requirements with contract-version intervals. The authoritative `ExperienceManifest.Parse` rejects unknown JSON properties and validates identity, roots, and requirements. `ExperienceManifestResolver.Resolve` selects unambiguous providers and resolves the complete artifact dependency closure, but explicitly performs no I/O, executable loading, or host selection.
+
+Do not manufacture conforming manifests for preforge definitions. Preserve the authored definition in the index while marking manifest publication identity absent/unpublishable.
 
 ## Host admission matrix
 
 | Host | Source-backed observation | Atlas interpretation |
 |---|---|---|
 | WebApp | README says Experiences owns identity/manifests, MicroBundleRepository owns immutable artifact retrieval/integrity, FSM_COS composes, and the canonical RuntimeAssembly-to-execution integration is not yet established. Pages is a static architecture portal, not the live ASP.NET host or a running Experience. | Host role declared. Experience execution admission remains unverified. |
-| MyVR | README describes optional `WorkshopUseRepositorySources=true` consuming the authoritative Experiences schema-v1 parser and snapshotting artifact roots/capability ranges, with CI checking against Experiences `development`. It explicitly does not retrieve bytes, compose RuntimeAssembly, or execute. RuntimeAssembly → FSM_Execution handoff is not yet proven in MyVR source. | Manifest consumption is source-backed for the optional build path. Artifact materialization, composition, execution, and rendered VR Experience remain unverified. |
+| MyVR | Under `WORKSHOP_REPOSITORY_SOURCES`, `ExperienceManifestSnapshotParser.Parse` delegates to the authoritative Experiences schema-v1 parser and snapshots identity, all artifact roots, and capability requirements. Tests cover root preservation, unsupported schema, and invalid SHA. The optional source path is CI-checked against Experiences `development`. | Real metadata-consumption adapter. It does not retrieve artifact bytes, compose RuntimeAssembly, or execute. RuntimeAssembly → FSM_Execution handoff is not yet proven in MyVR source. |
 | ServerApp | README describes bounded server-role manifest provisioning, in-memory placement, Execution → FSM_COS → role-adapter composition, and host-owned admission/drain/lifecycle. Its current CiAi evidence-ledger checkpoint says the executable host has not yet registered the observer/composer/ledger or connected accepted evidence to human approval and FSM_Execution transition. | Server-role admission is a distinct contract. Experience compatibility must remain unverified until a typed adapter and tests prove it. |
 | ConsoleApp | README describes an in-process executor catalog compiled into the application; the concrete `operator-light` executor is registered locally. External plugin loading is not implemented. ConsoleApp is not a workflow scheduler or background-service supervisor. | Executor registration is not Experience manifest admission. Keep compatibility unverified. |
-| AnyApp | Existing portable Experience manifest and artifact-root work is tracked in AnyApp #70; portable manifest and host boundaries must be rechecked at the exact current source revision before implementing the projection. | Reuse the existing source-owned manifest/admission contract; do not duplicate it in CiAi. |
+| AnyApp | Current `PortableExperienceManifest` validates a host-owned schema-v1 document containing ExperienceId/version, RuntimeId, content-pinned portable MicroBundle roots, and optional configuration snapshots. Its tests cover deterministic round-trip, pinning, unknown properties/schema versions, and duplicate roots. | Existing AnyApp contract is not the same wire document as Experiences schema-v1. Reuse its host-owned admission path; do not duplicate it in CiAi or silently equate schemas. |
+
+## Manifest correspondence: an explicit non-lossy join
+
+The current source contracts expose an important integration seam:
+
+- Experiences schema-v1 carries ExperienceId, ExperienceKey, Experience version/title, artifact roots, and semantic capability requirement ranges.
+- MyVR's optional source adapter parses that exact contract through the authoritative Experiences Contracts parser and snapshots its metadata without changing its meaning.
+- AnyApp's portable host manifest carries ExperienceId/version, RuntimeId, content-pinned portable roots, and optional configuration snapshots. It does not carry ExperienceKey/title or semantic requirement ranges, and it adds host/runtime configuration data.
+
+Therefore, **the two manifest documents are not interchangeable**. A shared ExperienceId or similar root name is not proof of equivalence. CiAi should represent both documents independently and add a correspondence edge only when an explicit, source-backed mapping proves identity and every mapped field. The edge needs an evidence status (unmatched, candidate, verified), source repository/commit/path, schema version, and observation time. Missing or unmapped fields must remain visible rather than being dropped.
+
+The first safe cross-repository slice is a typed, loss-aware correspondence record in CiAi's index/projection—not a new host loader. Preserve Experiences artifact roots and requirement ranges; preserve AnyApp runtime identity and configuration snapshots; never infer provider selection, artifact retrieval, host compatibility, or execution authority from the correspondence itself.
 
 ## Ownership and joins
 
@@ -73,13 +87,11 @@ The Atlas graph should retain two related but distinct projections: repository/d
 
 ## First implementation slice
 
-1. Read the exact Experiences schema and Contracts parser API, then inspect the MyVR optional source-path invocation and tests.
-2. Revalidate AnyApp's current `development` head and inspect its portable manifest/admission path.
-3. Inventory actual domain-owned provider declarations separately from Experience-side requirements.
-4. Define a renderer-neutral CiAi projection input over validated observations, with deterministic diagnostics and per-source freshness.
-5. Add host compatibility only from host-owned typed declarations and exact tests. Keep all five hosts independent.
-6. Publish only a safe allowlist to Atlas. Do not expose secrets, arbitrary file contents, executable payloads, or untrusted model-generated declarations.
-7. Connect a live Pages adapter only after the source adapter and provenance/freshness checks are real. Until then, the deployed exhibit remains synthetic/read-only.
+1. Inventory actual domain-owned provider declarations separately from Experience-side requirements.
+2. Define a renderer-neutral CiAi projection input over validated observations, with deterministic diagnostics and per-source freshness.
+3. Add host compatibility only from host-owned typed declarations and exact tests. Keep all five hosts independent.
+4. Publish only a safe allowlist to Atlas. Do not expose secrets, arbitrary file contents, executable payloads, or untrusted model-generated declarations.
+5. Connect a live Pages adapter only after the source adapter and provenance/freshness checks are real. Until then, the deployed exhibit remains synthetic/read-only.
 
 ## Related work
 
