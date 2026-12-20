@@ -470,8 +470,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 69 durable dependency federation, source-audit rejection paths, reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 69;
+            Console.WriteLine("PASS: 84 durable dependency federation, exact evidence-audit binding, reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 84;
         }
         finally
         {
