@@ -138,3 +138,18 @@ The current front door is a static, synthetic demonstration of CiAi's evidence-o
 ### 2026-12-07 workflow hardening
 
 The first exact-head run of the explicit deployment gate failed before job steps because GitHub could not resolve the existing `actions/upload-pages-artifact` SHA. The workflow now pins the verified upstream commit `5f327015a708106f6f1b7c9a633901af30fe80cb`. The replacement commit has fresh Contract Verification, Exact Commit Evidence, Pages, and Sith runs queued/in progress; do not mark the fix validated until those exact-head runs finish successfully. The separate reusable `actions/deploy-pages` pin was resolved against its upstream repository and is valid.
+
+
+## Current CiAi Pages workflow — 2026-12-20
+
+The historical owner-controlled manual-only paragraph above is superseded by the current checked-in workflow and the explicit development-push publication direction. The actual repository workflow now has these semantics:
+
+- A push to `development` builds the static site, validates its entry point and publication guard, and uploads the Pages artifact.
+- The deploy job runs only after that build succeeds and only for a `development` push, or for a manual dispatch from `development` with `deploy=true`.
+- A pull request targeting `development` builds and validates the artifact but does not deploy.
+- The build job has no Pages write or OIDC permissions; only the deploy job receives the Pages deployment permissions.
+- Deployment does not merge code, publish NuGet packages, create releases, change credentials, or alter branches.
+
+This behavior was verified on development commit `0d001fcdeefc58e0de88436a417e29b4e0d29eac`: [Pages run #700](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/50594175126) completed with both build and deploy jobs successful. The public site is https://trentbest.github.io/TheSingularityWorkshop.CiAi/. This confirms deployment of the existing synthetic 2D Evidence Control Room only; it does not claim a live Atlas data adapter, capability/manifest graph, GUI-owned graph renderer, or Workshop-native 3D visitor experience is deployed.
+
+The generic destination-policy contract remains reusable and destination-specific. This repository's concrete workflow now opts into automatic publication on successful development pushes; do not infer that every other Workshop repository should use the same publication policy.
