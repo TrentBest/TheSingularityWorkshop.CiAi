@@ -85,6 +85,23 @@ The first safe cross-repository slice is a typed, loss-aware correspondence reco
 
 The Atlas graph should retain two related but distinct projections: repository/dependency relationships and capability/manifest relationships. A source-backed relationship edge should carry owner repository, exact source commit, stable declaration/manifest identity, schema or contract version, observation time, and evidence reference. Missing declarations stay unknown; they are not inferred from repository names, project references, or build success.
 
+## Provider declaration versus provider implementation
+
+The MicroBundleDomain contract inspection adds a second important distinction to the Atlas model:
+
+- `MicroBundleDescriptor.Providers` declares provider identifiers as metadata. A declaration does not locate a loaded object, establish a CLR interface, prove semantic compatibility, or invoke a capability.
+- The development-only typed preparation seam adds exact `MicroBundleProviderReference` identity (owner bundle ID/version, provider ID, provider contract version), plus optional consumer-scoped lookup. The host derives the requester from the actual materialized descriptor and applies its own consumer-to-provider grant policy.
+- MicroBundleDomain explicitly does not own a provider registry, provider implementation, semantic adapter, grant policy, or invocation policy. A successful typed lookup is not proof of semantic compatibility or invocation-time authorization.
+
+Source contracts inspected on MicroBundleDomain `development`:
+
+- [Provider Resolution Contract](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleDomain/blob/development/docs/PROVIDER_RESOLUTION_CONTRACT.md) states the declaration/lookup/compatibility/invocation separation and the minimum executable proof expected from a composition host.
+- [Typed Provider Contracts and Preparation](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleDomain/blob/development/docs/PROVIDER_PREPARATION.md) records the exact provider identity, consumer-scoped requester derivation, fail-closed grant behavior, and preparation lifecycle. It also states these additive contracts are present in development source and not in published NuGet 1.0.1.
+
+Atlas must therefore model at least three separate facts: (1) a provider identifier declared by a bundle descriptor, (2) a host/adapter registration that can resolve that exact declaration to a typed implementation, and (3) verified domain semantics and authorization evidence. The first must never be rendered as either of the latter two. An unversioned legacy declaration remains discoverable metadata but is not eligible for exact version-pinned typed resolution.
+
+This checkpoint does not establish a complete ecosystem-wide provider inventory. It establishes the authoritative contract boundary that any such inventory must preserve. Next reconnaissance must inspect concrete domain bundle descriptors and host resolver registrations at exact source commits, then record each as declared, registered, semantically verified, or unknown with independent evidence.
+
 ## First implementation slice
 
 1. Inventory actual domain-owned provider declarations separately from Experience-side requirements.
