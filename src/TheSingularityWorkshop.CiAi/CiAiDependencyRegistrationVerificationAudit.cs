@@ -128,15 +128,23 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
         // The required-check keys embedded in this historical packet are untrusted data.
         // Reuse them only as structural expectations so FromJson can validate the packet's
         // internal observation/job consistency. They are never host policy or authorization.
-        var structuralBindings = ReadStructuralRequiredCheckBindings(EvidencePacketJson);
-        var packet = CiWorkflowEvidencePacket.FromJson(
-            EvidencePacketJson,
-            SourceRepository,
-            SourceRunId,
-            SourceRunAttempt,
-            EvidencePayloadSha256,
-            workflowDefinitionTrusted: false,
-            expectedRequiredChecks: structuralBindings);
+        CiWorkflowEvidencePacket packet;
+        try
+        {
+            var structuralBindings = ReadStructuralRequiredCheckBindings(EvidencePacketJson);
+            packet = CiWorkflowEvidencePacket.FromJson(
+                EvidencePacketJson,
+                SourceRepository,
+                SourceRunId,
+                SourceRunAttempt,
+                EvidencePayloadSha256,
+                workflowDefinitionTrusted: false,
+                expectedRequiredChecks: structuralBindings);
+        }
+        catch (Exception exception) when (exception is ArgumentException or JsonException)
+        {
+            throw new InvalidDataException("Durable source evidence packet is structurally invalid.", exception);
+        }
 
         if (packet.RequiredChecks.Count == 0 ||
             !packet.EvidenceComplete ||
