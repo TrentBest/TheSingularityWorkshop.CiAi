@@ -38,10 +38,10 @@ jobs:
           touch _site/.nojekyll
           test -s _site/index.html
           grep -F 'CiAi · Development, made observable' _site/index.html
-          # Publishing is a separate, explicit human action; validate the gate itself.
-          grep -F 'inputs.deploy == true' .github/workflows/pages.yml
-          grep -F 'default: false' .github/workflows/pages.yml
+          # Development pushes publish; manual dispatch remains opt-in.
+          grep -F "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true)" .github/workflows/pages.yml
           grep -F "github.ref == 'refs/heads/development'" .github/workflows/pages.yml
+          grep -F 'default: false' .github/workflows/pages.yml
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@5f327015a708106f6f1b7c9a633901af30fe80cb # pinned commit SHA
@@ -49,9 +49,9 @@ jobs:
           path: _site
 
   deploy:
-    # A build is not publication authority. Only a deliberate dispatch with deploy=true
-    # from the development branch may replace the public Pages experience.
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy == true && github.ref == 'refs/heads/development'
+    # Every development push publishes its validated artifact. Manual dispatch
+    # remains an explicit opt-in and is also restricted to development.
+    if: github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true))
     needs: build
     permissions:
       pages: write
