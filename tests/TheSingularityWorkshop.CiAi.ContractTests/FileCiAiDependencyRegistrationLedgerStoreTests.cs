@@ -53,6 +53,22 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
                 packet => packet["observedRun"]!["workflowSha"] = "7123456789abcdef0123456789abcdef01234567"));
             AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
                 packet => packet["observedRun"]!["observedAt"] = "2026-11-28T00:03:00Z"));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit, packet =>
+            {
+                packet["provenance"]!["event"]!["ref"] = "refs/heads/release";
+                packet["provenance"]!["checkout"]!["ref"] = "refs/heads/release";
+            }));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit, packet =>
+            {
+                packet["provenance"]!["event"]!["sha"] = "8123456789abcdef0123456789abcdef01234567";
+                packet["provenance"]!["checkout"]!["sha"] = "8123456789abcdef0123456789abcdef01234567";
+            }));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit, packet =>
+            {
+                packet["provenance"]!["workflow"]!["ref"] =
+                    "TrentBest/Consumer/.github/workflows/ci.yml@refs/heads/release";
+                packet["observedRun"]!["workflowRef"] = "refs/heads/release";
+            }));
             AssertThrows<InvalidDataException>(() => audit.ValidateFor(
                 CreateSnapshot("5123456789abcdef0123456789abcdef01234567"), 42));
             AssertThrows<InvalidDataException>(() => audit.ValidateFor(first, 41));
