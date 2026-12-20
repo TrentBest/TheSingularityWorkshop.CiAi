@@ -138,6 +138,14 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
             workflowDefinitionTrusted: false,
             expectedRequiredChecks: structuralBindings);
 
+        if (packet.RequiredChecks.Count == 0 ||
+            !packet.EvidenceComplete ||
+            !packet.CheckoutVerified ||
+            packet.ObservedRun.Conclusion != CiRunConclusion.Success ||
+            packet.RequiredChecks.Any(check =>
+                check.State != "observed" || check.Status != "completed" || check.Conclusion != "success"))
+            throw new InvalidDataException("Durable source evidence packet no longer proves complete successful required-check evidence.");
+
         var provenance = packet.Provenance;
         var observedRun = packet.ObservedRun;
         var workflowRefSeparator = provenance.WorkflowRef.LastIndexOf('@');
