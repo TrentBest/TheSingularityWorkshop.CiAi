@@ -26,6 +26,9 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit, evidencePacketJson: "{"));
             // Validly shaped duplicate audit fields must remain bound to the packet's exact facts.
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
+                sourceRepository: "TrentBest/Other",
+                trustDecisionRepository: "TrentBest/Other"));
+            AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
                 sourceCommitSha: "5123456789abcdef0123456789abcdef01234567"));
             AssertThrows<InvalidDataException>(() => RebuildAudit(audit,
                 sourceRunId: 43));
@@ -474,8 +477,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 86 durable dependency federation, exact evidence-audit binding, reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 86;
+            Console.WriteLine("PASS: 87 durable dependency federation, exact evidence-audit binding, reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 87;
         }
         finally
         {
