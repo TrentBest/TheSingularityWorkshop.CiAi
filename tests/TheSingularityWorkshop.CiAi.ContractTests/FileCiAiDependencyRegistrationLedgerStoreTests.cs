@@ -53,6 +53,10 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
                 packet => packet["observedRun"]!["workflowSha"] = "7123456789abcdef0123456789abcdef01234567"));
             AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
                 packet => packet["observedRun"]!["observedAt"] = "2026-11-28T00:03:00Z"));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
+                packet => packet.Remove("requiredChecks")));
+            AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit,
+                packet => packet["requiredChecks"]![0]!["conclusion"] = "failure"));
             AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit, packet =>
             {
                 packet["provenance"]!["event"]!["ref"] = "refs/heads/release";
@@ -470,8 +474,8 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             File.WriteAllText(corrupt, alteredDigest);
             AssertThrows<InvalidDataException>(() => reopened.ReadAll());
 
-            Console.WriteLine("PASS: 84 durable dependency federation, exact evidence-audit binding, reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
-            return 84;
+            Console.WriteLine("PASS: 86 durable dependency federation, exact evidence-audit binding, reload, legacy migration, inventory, receiver, receipt authentication, retry, and GitHub transport checks.");
+            return 86;
         }
         finally
         {
