@@ -105,3 +105,45 @@ The current exhibit is not a Workshop-native 3D runtime and its controls are not
 Draft PRs [#131](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/131), [#133](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/133), [#135](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/135), and [#136](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136) remain unmerged candidates. Their intended sequence is durable source-verification audit → installation-inventory reconciliation → immutable source manifest/envelope → freshness/diagnostics. The latest recorded #136 head passed Contract Verification, ADP First Live Loop, Cog Ecosystem Integration, and Pages artifact validation; the PR remains draft. Critically, the durable audit parser consistency review remains unresolved: its embedded evidence packet must be structurally validated and bound back to the duplicated audit facts without treating packet-supplied required-check keys as host authorization. Reload must never restore protected-workflow trust. Do not treat green candidate workflows as resolving that review gap or as evidence that the candidate is integrated.
 
 The next safe Atlas engineering gate is to close that audit self-consistency gap with adversarial mismatch tests, preserve independent host revalidation, then refresh exact-head validation and review coverage before considering adoption. Until then, do not publish the candidate as a live Atlas feed or claim complete inventory coverage in Pages.
+
+
+## Workshop capability nexus checkpoint — 2026-12-20
+
+This section supersedes earlier status statements above where they describe the Pages deployment or PR #136 parser gap; those statements remain as historical checkpoints.
+
+### Live development Pages publication
+
+The current development publication workflow is configured to deploy after a successful build on pushes to `development`. The exact development checkpoint `fc32faab2b4667459c371f5b887350e3d1f5466f` was deployed successfully by [Pages run #699](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/50571164133), including a successful deploy job and reported public URL: https://trentbest.github.io/TheSingularityWorkshop.CiAi/
+
+This confirms publication of the current exhibit, **not** adoption of the unmerged Atlas candidate chain. The exhibit remains a synthetic 2D Evidence Control Room until a real, validated Atlas adapter and Workshop-native presentation path are integrated.
+
+### Manifest and capability discovery are now explicit Atlas concerns
+
+The Workshop's next discovery surface must connect repository identity to declared capabilities and manifest relationships, not merely display a repository dependency tree. This direction is grounded in existing sibling work:
+
+- [AnyApp #70](https://github.com/TrentBest/AnyApp/issues/70) owns manifest-first native arrival, manifest validation, host compatibility, capability consent, and launch.
+- [AnyApp #62](https://github.com/TrentBest/AnyApp/issues/62) already separates bounded content discovery from Experience/MicroBundle capability discovery. Those query families remain distinct.
+- [AnyApp #7](https://github.com/TrentBest/AnyApp/issues/7) assigns immutable MicroBundle artifact delivery/materialization inputs to the repository boundary; [FSM_COS #51](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS/issues/51) covers immutable dependency pins and composition closure.
+- CiAi [#102](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/102) owns federated dependency-registration observations; [#134](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/134) and PRs [#133](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/133)/[#135](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/135) define the inventory-backed Atlas publication sequence.
+
+The intended Atlas model has two related but distinct projections:
+
+1. **Repository graph:** exact-source repository identities, declared dependencies, typed directed edges, explicit ADP membership, and evidence/freshness.
+2. **Capability/manifest graph:** source-owned capability declarations, Experience manifest requirements, immutable MicroBundle references, provider/consumer relationships, and explicit host/schema compatibility declarations.
+
+Every declaration must bind to its owning repository, exact source commit, stable declaration or manifest identity, contract/schema version, and observation time. A target-side registration is a derived observation, not a second authoritative declaration. The graph must distinguish observed identity, declared capability, accepted relationship, verified artifact/source evidence, host compatibility, ADP membership, and host authorization. None implies the next.
+
+AnyApp, WebApp, MyVR, ServerApp, and ConsoleApp are target host surfaces in the owner's Workshop direction. Their compatibility with a given manifest or capability must be declared and source-verified; it must not be inferred from the host name or from another host's support. CiAi indexes and explains these facts. The domain repositories own capabilities and manifests; FSM_COS owns composition; the host owns authorization, consent, activation, and execution boundaries.
+
+This extension is an architecture handoff, not an implementation claim. The current Pages exhibit does not yet consume a live capability/manifest graph. Coordination was recorded in [CiAi #62 comment](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/62#issuecomment-7882289599) and [AnyApp #70 comment](https://github.com/TrentBest/AnyApp/issues/70#issuecomment-7882289960).
+
+### Durable audit PR #136 — latest candidate correction
+
+Draft [PR #136](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136) now contains the strict embedded V1 evidence-packet parse and audit-to-packet/provenance/observed-run consistency checks described in its [2026-12-20 update](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/pull/136#issuecomment-7880451983). The latest feature head is `cb08960005024b8279f28324a02d6a7d84c54531`; Sith Policy passed on that exact head ([run #50580741193](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/50580741193)). Contract Verification has **not** run on that SHA. The earlier green exact-head Contract Verification on `e2da8028...` predates this parser correction and is not evidence for the current head. Keep the PR draft until the existing `workflow_dispatch` route on trusted `development` runs Contract Verification against the exact `target_sha` and succeeds.
+
+### Integration and publication truth
+
+- The manifest/capability Atlas is a proposed extension to the current Atlas candidate sequence, not yet a live feed.
+- The current Pages deployment is verified for the existing exhibit only.
+- No merge, NuGet publication, release, credential change, or branch deletion has occurred as part of this checkpoint.
+- Preserve the two-branch Sith policy for long-lived branches; reconcile candidate branches through review/adoption decisions rather than silently deleting them.
