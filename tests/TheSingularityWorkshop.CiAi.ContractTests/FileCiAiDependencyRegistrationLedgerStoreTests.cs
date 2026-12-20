@@ -62,6 +62,7 @@ internal static class FileCiAiDependencyRegistrationLedgerStoreTests
             {
                 packet["provenance"]!["event"]!["sha"] = "8123456789abcdef0123456789abcdef01234567";
                 packet["provenance"]!["checkout"]!["sha"] = "8123456789abcdef0123456789abcdef01234567";
+                packet["observedRun"]!["workflowSha"] = "8123456789abcdef0123456789abcdef01234567";
             }));
             AssertThrows<InvalidDataException>(() => RebuildAuditWithPacketMutation(audit, packet =>
             {
