@@ -100,6 +100,8 @@ Source contracts inspected on MicroBundleDomain `development`:
 
 Atlas must therefore model at least three separate facts: (1) a provider identifier declared by a bundle descriptor, (2) a host/adapter registration that can resolve that exact declaration to a typed implementation, and (3) verified domain semantics and authorization evidence. The first must never be rendered as either of the latter two. An unversioned legacy declaration remains discoverable metadata but is not eligible for exact version-pinned typed resolution.
 
+A concrete host-side example was inspected in AnyApp `development`: [ForgeMicroBundle.cs](https://github.com/TrentBest/AnyApp/blob/development/ForgeMicroBundle.cs) declares `ProviderId = "workshop-forge"` and constructs its descriptor with `new MicroBundleProvider(ProviderId)`. This is a real bundle-owned provider-ID declaration, but it uses the legacy unversioned constructor. It is therefore visible declaration metadata, not an exact version-pinned provider reference, typed host registration, or semantic compatibility proof. The source file's observed blob SHA is `5714f50cbce46988a46af21aa8fccb151d86ddb5`; the source-map AnyApp checkpoint remains the previously observed `development` commit `57e9d8363df7c5585a3a2775fe4b99fcee11360d`.
+
 This checkpoint does not establish a complete ecosystem-wide provider inventory. It establishes the authoritative contract boundary that any such inventory must preserve. Next reconnaissance must inspect concrete domain bundle descriptors and host resolver registrations at exact source commits, then record each as declared, registered, semantically verified, or unknown with independent evidence.
 
 ## First implementation slice
