@@ -125,15 +125,87 @@ public sealed record CiAiDependencyRegistrationVerificationAudit
         if (!string.Equals(digest, EvidencePayloadSha256, StringComparison.Ordinal))
             throw new InvalidDataException("Durable source evidence packet digest is invalid.");
 
-        using var packet = JsonDocument.Parse(EvidencePacketJson);
-        var root = packet.RootElement;
-        if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty("contractVersion", out var version) ||
-            !version.TryGetInt32(out var parsedVersion) ||
-            parsedVersion != CiWorkflowEvidencePacket.CurrentContractVersion ||
-            !root.TryGetProperty("schema", out var schema) ||
-            !string.Equals(schema.GetString(), CiWorkflowEvidencePacket.CurrentSchema, StringComparison.Ordinal))
-            throw new InvalidDataException("Durable source evidence packet schema is unsupported.");
+        // The required-check keys embedded in this historical packet are untrusted data.
+        // Reuse them only as structural expectations so FromJson can validate the packet's
+        // internal observation/job consistency. They are never host policy or authorization.
+        var structuralBindings = ReadStructuralRequiredCheckBindings(EvidencePacketJson);
+        var packet = CiWorkflowEvidencePacket.FromJson(
+            EvidencePacketJson,
+            SourceRepository,
+            SourceRunId,
+            SourceRunAttempt,
+            EvidencePayloadSha256,
+            workflowDefinitionTrusted: false,
+            expectedRequiredChecks: structuralBindings);
+
+        var provenance = packet.Provenance;
+        var observedRun = packet.ObservedRun;
+        var workflowRefSeparator = provenance.WorkflowRef.LastIndexOf('@');
+        var observedWorkflowBranchRef = workflowRefSeparator < 0
+            ? string.Empty
+            : provenance.WorkflowRef[(workflowRefSeparator + 1)..];
+
+        if (!string.Equals(packet.Repository, SourceRepository, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(packet.CandidateSha, SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
+            packet.RunId != SourceRunId ||
+            packet.RunAttempt != SourceRunAttempt ||
+            !string.Equals(packet.WorkflowPath, WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(packet.CandidateRef, SourceRef, StringComparison.Ordinal) ||
+            packet.ObservedAt != ObservedAt ||
+            !string.Equals(provenance.Repository, SourceRepository, StringComparison.OrdinalIgnoreCase) ||
+            provenance.RunId != SourceRunId ||
+            provenance.RunAttempt != SourceRunAttempt ||
+            !string.Equals(provenance.WorkflowPath, WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(provenance.WorkflowRef, ObservedWorkflowRef, StringComparison.Ordinal) ||
+            !string.Equals(provenance.WorkflowSha, ObservedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(provenance.EventName, "push", StringComparison.Ordinal) ||
+            !string.Equals(provenance.EventRef, SourceRef, StringComparison.Ordinal) ||
+            !string.Equals(provenance.CheckoutRef, SourceRef, StringComparison.Ordinal) ||
+            !string.Equals(provenance.EventSha, SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(provenance.CheckoutSha, SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(observedRun.Repository, SourceRepository, StringComparison.OrdinalIgnoreCase) ||
+            observedRun.RunId != SourceRunId ||
+            observedRun.RunAttempt != SourceRunAttempt ||
+            !string.Equals(observedRun.WorkflowPath, WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(observedRun.WorkflowRef, observedWorkflowBranchRef, StringComparison.Ordinal) ||
+            !string.Equals(observedRun.WorkflowSha, provenance.WorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(observedRun.Event, provenance.EventName, StringComparison.Ordinal) ||
+            !string.Equals(observedRun.CandidateRef, SourceRef, StringComparison.Ordinal) ||
+            !string.Equals(observedRun.CandidateSha, SourceCommitSha, StringComparison.OrdinalIgnoreCase) ||
+            observedRun.ObservedAt != ObservedAt)
+            throw new InvalidDataException("Durable source audit fields do not match the embedded exact-run evidence packet and provenance.");
+
+        // A durable audit records the former decision; it cannot recreate the host's trust
+        // decision. FromJson above deliberately reloads with workflowDefinitionTrusted:false.
+        if (packet.WorkflowDefinitionTrusted)
+            throw new InvalidDataException("Reloaded durable evidence must not restore workflow-definition trust.");
+    }
+
+    
+    private static IReadOnlyList<CiWorkflowRequiredCheckBinding>? ReadStructuralRequiredCheckBindings(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Durable source evidence packet must be a JSON object.");
+        if (!root.TryGetProperty("requiredChecks", out var requiredChecks))
+            return null;
+        if (requiredChecks.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("Durable source required-check observations must be an array.");
+
+        var bindings = new List<CiWorkflowRequiredCheckBinding>();
+        foreach (var check in requiredChecks.EnumerateArray())
+        {
+            if (check.ValueKind != JsonValueKind.Object ||
+                !check.TryGetProperty("key", out var key) || key.ValueKind != JsonValueKind.String ||
+                !check.TryGetProperty("jobName", out var jobName) || jobName.ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("Durable source required-check observation has no structural key/job identity.");
+            bindings.Add(new CiWorkflowRequiredCheckBinding(key.GetString()!, jobName.GetString()!));
+        }
+
+        // An empty packet list carries no bindings; passing null preserves the parser's
+        // distinction between absent host policy and a non-empty observed-check set.
+        return bindings.Count == 0 ? null : Array.AsReadOnly(bindings.ToArray());
     }
 
     private static bool IsSha256(string value)
