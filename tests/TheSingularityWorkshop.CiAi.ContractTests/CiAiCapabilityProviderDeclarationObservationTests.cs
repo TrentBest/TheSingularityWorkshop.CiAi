@@ -53,7 +53,7 @@ public static class CiAiCapabilityProviderDeclarationObservationTests
             Throws<ArgumentOutOfRangeException>(() => New(bundleId: 0));
             Throws<ArgumentException>(() => New(providerId: " "));
             Throws<ArgumentException>(() => New(providerContractVersion: " "));
-            Throws<ArgumentException>(() => New(observedAtUtc: default));
+            Throws<ArgumentException>(() => New(observedAtUtc: DateTimeOffset.MinValue));
         });
     }
 
