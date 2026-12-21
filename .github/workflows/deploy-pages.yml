@@ -4,6 +4,7 @@ on:
   workflow_call:
 
 permissions:
+  actions: read
   pages: write
   id-token: write
 
@@ -11,6 +12,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
