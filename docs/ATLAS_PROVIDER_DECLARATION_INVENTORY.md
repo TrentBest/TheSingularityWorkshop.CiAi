@@ -58,6 +58,28 @@ A bounded code search for provider-resolution seams in AnyApp, FSM_COS, ServerAp
 
 The global code search also found older `WebMicroBundleProvider` usages in `TrentBest/WebPage` (for example, `FsmForgeMicroBundle`, `ExploreExperienceMicroBundle`, and several UI/content bundles at source commit `e4c7e0349d67bedf9705cd15aa27b3a01af8630f`). These are a different legacy `TheSingularityWorkshop.SingularityHub` lifecycle/provider surface, not the `TheSingularityWorkshop.MicroBundleDomain.MicroBundleProvider` descriptor contract inventoried above. Do not combine their identifiers or infer compatibility. They may merit a separate migration/provenance inventory.
 
+### Bounded legacy WebPage lifecycle inventory
+
+A separate exact-commit inspection was performed for the older `TrentBest/WebPage` surface at commit `e4c7e0349d67bedf9705cd15aa27b3a01af8630f`. The following source files instantiate `WebMicroBundleProvider` through the legacy `TheSingularityWorkshop.SingularityHub` lifecycle:
+
+| Legacy type | Exact source blob |
+|---|---|
+| `FsmForgeMicroBundle` | `3e98f1624334c5510a261113064c7ccd577bda90` |
+| `ConferenceMicroBundle` | `fe52d03ec8c22be87a6103f41bc71cc87db2442c` |
+| `UserMicroBundle` | `18679cc53a50650f9e0d3572f298ff7df3655af0` |
+| `SoftwarePatternMicroBundle` (abstract base) | `42f3c2822f0fa19a465dbde0e013e3434dbfd116` |
+| `SoftwarePatternsMicroBundle` | `eea61e502a5097a30a2b5f1cc299017312ae0ba5` |
+| `SoftwarePatternGroupMicroBundle` (abstract base) | `3cc4971c21584bb879cf5a4464e1ad12f2b31429` |
+| `SpatialNavigationMicroBundle` | `ced985b44990091d42f5cccc7176a035384f9b8c` |
+| `ExploreExperienceMicroBundle` | `8e3fd3d8479437742d11c360bf07b43ff21ea6ef` |
+| `PongMicroBundle` | `aff2d323125142d0dfe182aef5048aca8561be8f` |
+| `PathfindingMicroBundle` | `2fac7c93478dbab5e66bea6d5078a04f66f99d87` |
+| `SoftwarePatternsAnnotationMicroBundle` | `ac3b4dca1003081b6776b39782c713acb8e79cec` |
+
+These files are useful migration/provenance evidence for the older Workshop experience architecture. They do **not** declare `TheSingularityWorkshop.MicroBundleDomain.MicroBundleProvider` IDs or exact `MicroBundleProviderReference` values. The legacy provider is an `IMicroBundleProvider` implementation that manifests FSM state into the old host surface; it must not be counted as a modern typed provider registration, nor merged into the three modern declarations above.
+
+**Search boundary:** GitHub code-search reconnaissance used `MicroBundleProvider(`, `MicroBundleProvider`, `MicroBundleDescriptor(`, `providers: [new MicroBundleProvider`, `ProviderContractReference`, and `ResolveProvider` across the indexed TrentBest repositories. The modern descriptor-constructor results surfaced the three declarations already listed (AnyApp Moniker, AnyApp Forge, Workshop root bundle). This is a bounded indexed search plus exact-file inspection, not a guarantee of complete coverage of every repository, branch, generated file, or unindexed source. The older WebPage hits were inspected separately and classified by their distinct type namespace/lifecycle.
+
 ## Next slice
 
 1. Expand the declaration inventory across domain-owned MicroBundles, preserving exact source commit/path/blob and bundle/provider versions.
