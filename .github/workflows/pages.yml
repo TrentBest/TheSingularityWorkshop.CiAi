@@ -54,6 +54,8 @@ jobs:
     if: github.ref == 'refs/heads/development' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true))
     needs: build
     permissions:
+      actions: read
+      contents: read
       pages: write
       id-token: write
     uses: ./.github/workflows/deploy-pages.yml
