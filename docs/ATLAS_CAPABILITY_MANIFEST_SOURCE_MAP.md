@@ -125,3 +125,18 @@ This checkpoint does not establish a complete ecosystem-wide provider inventory.
 ## Explicit non-claims
 
 This document does not claim a live Atlas source adapter, complete five-host manifest runtime, Experience compatibility for every host, artifact materialization, runtime execution, or authorization. It records source observations so those capabilities can be implemented and verified without collapsing ownership boundaries.
+
+
+## CiAi correspondence contract — first executable slice
+
+CiAi now contains `CiAiManifestCorrespondenceObservation` and `CiAiManifestFieldMapping` as a typed, loss-aware index contract. It records the two source repositories and schema identities independently, exact source commit/path/blob provenance for each side, the shared Experience/runtime identifiers, observation time, and field-by-field mapping dispositions.
+
+The initial candidate mapping keeps only `experienceId` and `version` as candidate correspondences. It explicitly retains the currently unmapped Experiences fields `experienceKey`, `title`, `artifacts`, and `requirements`, and the AnyApp fields `runtimeId`, `roots`, and `configurations`. No unmapped field is silently discarded. A `verified` disposition requires every declared field mapping to be verified and explicit bounded verification evidence; the model does not provide a promotion operation or grant host authority.
+
+Source checkpoints used to define the contract:
+- Experiences schema-v1: repository head `545cc3b4d59753e5be788362f1dddf94e29f2809`, schema path `docs/contracts/experience-manifest.schema.json`, blob `e9f7f1132a22142e72df7aeb70ed8b90d2cac3c9`.
+- AnyApp portable manifest: repository head `57e9d8363df7c5585a3a2775fe4b99fcee11360d`, path `PortableExperienceManifest.cs`, blob `254947cb6fdccc40cd477f56bbd34865cad2f5df`.
+
+Implementation: [CiAiManifestCorrespondenceObservation.cs](../src/TheSingularityWorkshop.CiAi/CiAiManifestCorrespondenceObservation.cs) and [contract tests](../tests/TheSingularityWorkshop.CiAi.ContractTests/CiAiManifestCorrespondenceObservationTests.cs).
+
+This is a metadata contract only. It does not parse or retrieve live source manifests, assert that any specific Experience is admitted by AnyApp, compare artifact roots or configuration payloads, prove host compatibility, register providers, or authorize composition/execution. The next increment must build source-backed adapters that populate the two independent snapshots without flattening their contracts, then add evidence-backed field mappings only where exact source data and tests justify them.
