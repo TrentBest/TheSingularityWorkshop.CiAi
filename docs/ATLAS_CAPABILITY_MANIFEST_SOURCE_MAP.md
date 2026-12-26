@@ -140,3 +140,33 @@ Source checkpoints used to define the contract:
 Implementation: [CiAiManifestCorrespondenceObservation.cs](../src/TheSingularityWorkshop.CiAi/CiAiManifestCorrespondenceObservation.cs) and [contract tests](../tests/TheSingularityWorkshop.CiAi.ContractTests/CiAiManifestCorrespondenceObservationTests.cs).
 
 This is a metadata contract only. It does not parse or retrieve live source manifests, assert that any specific Experience is admitted by AnyApp, compare artifact roots or configuration payloads, prove host compatibility, register providers, or authorize composition/execution. The next increment must build source-backed adapters that populate the two independent snapshots without flattening their contracts, then add evidence-backed field mappings only where exact source data and tests justify them.
+
+## 2026-12-26 source-backed adapter checkpoint
+
+The earlier 2026-12-20 table is a historical reconnaissance snapshot. The following exact `development` heads and blobs were rechecked on 2026-12-26 before defining the next adapter increment:
+
+| Repository | Exact development head | Source path | Blob SHA | Adapter boundary |
+|---|---|---|---|---|
+| Experiences | `ff19de168668fd873fc78860c350672000333ad3` | `docs/contracts/experience-manifest.schema.json` | `e9f7f1132a22142e72df7aeb70ed8b90d2cac3c9` | Canonical schema-v1 manifest contract |
+| MyVR | `1305fa36ed8b17d89d226f7240844ead9e0312a8` | `src/MyVR.Core/ExperienceManifestSnapshot.cs` | `74e922fb653f8253c0dcb158ac5e539457e82bc9` | Existing conditional source adapter |
+| MyVR | `1305fa36ed8b17d89d226f7240844ead9e0312a8` | `tests/MyVR.Core.Tests/ExperienceManifestSnapshotTests.cs` | `e3029773da9312b881a18b0dc295ec44e989a7e8` | Parser delegation and lossless root/requirement tests |
+| AnyApp | `7086815fcb5ebc752dd7649a6ce762c07c17cdd8` | `PortableExperienceManifest.cs` | `254947cb6fdccc40cd477f56bbd34865cad2f5df` | Host-owned portable schema-v1 parser and validation |
+
+### Concrete adapter seam already implemented in MyVR
+
+MyVR's `ExperienceManifestSnapshotParser.Parse(string)` is compiled only when `WORKSHOP_REPOSITORY_SOURCES` is defined. It delegates parsing to `TheSingularityWorkshop.Experiences.Contracts.ExperienceManifest.Parse`, then copies the complete validated identity metadata (`SchemaVersion`, `ExperienceId`, `ExperienceKey`, `Version`, `Title`), every artifact root (`BundleId`, exact `Version`, `Sha256`), and every capability requirement (`CapabilityId`, minimum-inclusive and optional maximum-exclusive contract version, required flag, rationale). The lists are wrapped read-only.
+
+MyVR's `MyVR.Core.csproj` enables this path only with `WorkshopUseRepositorySources=true` and references the sibling Experiences Contracts project. Its CI workflow checks out Experiences `development` and runs the core test suite with that property. The source-backed tests explicitly verify two artifact roots and a full capability version interval, plus rejection of unsupported schema and invalid artifact hash. This is a real parser-backed metadata adapter and a useful precedent; it is not a live CiAi feed, artifact retrieval, RuntimeAssembly composition, or execution proof.
+
+### AnyApp remains a separate source adapter
+
+AnyApp's `PortableExperienceManifest.Parse(ReadOnlyMemory<byte>)` is compiled under `WORKSHOP_USE_REPOSITORY_SOURCES`. Its host-owned parser validates its own schema-v1 document, including non-zero ExperienceId and RuntimeId, exact safe version, at least one unique content-pinned root, and optional configuration snapshots whose Base64 payload, byte limit, and SHA-256 are checked. It intentionally rejects unknown JSON properties.
+
+This is not the Experiences wire contract. Experiences owns ExperienceKey/title, its artifact schema, and semantic capability requirements; AnyApp owns RuntimeId, portable MicroBundle roots, and configuration snapshots. The current AnyApp source file's blob SHA is unchanged from the earlier checkpoint, but its repository head has advanced; the exact head above is the observation boundary for this checkpoint.
+
+### Next safe implementation
+
+CiAi should consume **two independently parsed snapshot envelopes**, each carrying its own exact repository/head/path/blob/schema provenance. Reuse the MyVR precedent for Experiences parser delegation and AnyApp's own portable parser for AnyApp data. Keep the two payloads nested and schema-specific; add correspondence only as a separate join over independently preserved identities and fields. If either sibling parser is unavailable, stale, or fails validation, record that source as unavailable/invalid and do not emit a verified correspondence.
+
+Do not add a CiAi-side reimplementation of either parser, do not flatten both documents into one DTO, and do not turn successful parsing into a claim of host admission, artifact-byte retrieval, provider compatibility, consent, activation, or execution. A first CiAi ingestion adapter must be explicit about where it runs and how it obtains exact source bytes/commit identities; until that runtime path exists, the current Pages exhibit remains synthetic/read-only.
+
