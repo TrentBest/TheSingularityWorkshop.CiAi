@@ -9,6 +9,8 @@ public static class CiAiManifestCorrespondenceObservationTests
         Check("manifest correspondence preserves independent source provenance and schema identities", () =>
         {
             var observation = New();
+            Assert(observation.ExperiencesRepository == "TrentBest/TheSingularityWorkshop.Experiences", "Experiences owner changed");
+            Assert(observation.AnyAppRepository == "TrentBest/AnyApp", "AnyApp owner changed");
             Assert(observation.ExperiencesSchema == "workshop.experience-manifest.v1", "Experiences schema changed");
             Assert(observation.AnyAppSchema == "anyapp.portable-experience.v1", "AnyApp schema changed");
             Assert(observation.ExperiencesSourceCommitSha == new string('a', 40), "Experiences commit not normalized");
@@ -36,8 +38,9 @@ public static class CiAiManifestCorrespondenceObservationTests
                 new CiAiManifestFieldMapping("experienceId", "experienceId", "verified"),
                 new CiAiManifestFieldMapping("version", "version", "verified")
             };
-            Assert(New(identityState: "verified", fieldMappings: mappings).IdentityState == "verified",
-                "explicit verified mappings were rejected");
+            Assert(New(identityState: "verified", fieldMappings: mappings,
+                verificationEvidence: "https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/140").IdentityState == "verified",
+                "explicit evidence-backed verified mappings were rejected");
         });
 
         Check("manifest correspondence rejects malformed source provenance and identity", () =>
@@ -66,7 +69,8 @@ public static class CiAiManifestCorrespondenceObservationTests
         string experienceVersion = "1.0.0",
         ulong runtimeId = 77,
         string identityState = "candidate",
-        IReadOnlyList<CiAiManifestFieldMapping>? fieldMappings = null) =>
+        IReadOnlyList<CiAiManifestFieldMapping>? fieldMappings = null,
+        string? verificationEvidence = null) =>
         new(experiencesSourceCommitSha, experiencesSourcePath, experiencesSourceBlobSha,
             anyAppSourceCommitSha, anyAppSourcePath, anyAppSourceBlobSha,
             experienceId, experienceVersion, runtimeId, identityState,
@@ -82,7 +86,7 @@ public static class CiAiManifestCorrespondenceObservationTests
                 new CiAiManifestFieldMapping("roots", null, "unmapped"),
                 new CiAiManifestFieldMapping("configurations", null, "unmapped")
             },
-            DateTimeOffset.Parse("2026-12-26T21:00:00Z"));
+            DateTimeOffset.Parse("2026-12-26T21:00:00Z"), verificationEvidence);
 
     private static void Check(string name, Action action)
     {
