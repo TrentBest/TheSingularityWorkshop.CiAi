@@ -54,14 +54,15 @@ public sealed record CiAiManifestCorrespondenceObservation
             throw new ArgumentOutOfRangeException(nameof(fieldMappings), "At most 100 field mappings are supported.");
         if (fieldMappings.Any(mapping => mapping is null))
             throw new ArgumentException("Field mappings cannot contain null entries.", nameof(fieldMappings));
-        if (fieldMappings.Select(mapping => mapping.SourceField).Distinct(StringComparer.Ordinal).Count() != fieldMappings.Count)
-            throw new ArgumentException("A source field can appear only once in a correspondence.", nameof(fieldMappings));
+        if (fieldMappings.Select(mapping => mapping.SourceContract + "." + mapping.SourceField)
+            .Distinct(StringComparer.Ordinal).Count() != fieldMappings.Count)
+            throw new ArgumentException("A source field can appear only once per source contract.", nameof(fieldMappings));
         if (identityState == "verified" && (experiencesExperienceId != anyAppExperienceId ||
             !string.Equals(experiencesVersion, anyAppVersion, StringComparison.Ordinal) ||
             fieldMappings.Any(mapping => mapping.State != "verified") ||
             string.IsNullOrWhiteSpace(verificationEvidence) || verificationEvidence.Length > 1000 ||
             verificationEvidence.Any(char.IsControl)))
-            throw new ArgumentException("A verified identity requires every field mapping to be verified and bounded verification evidence.", nameof(verificationEvidence));
+            throw new ArgumentException("A verified identity requires equal identity values, every field mapping verified, and bounded verification evidence.", nameof(verificationEvidence));
         if (identityState != "verified" && verificationEvidence is not null)
             throw new ArgumentException("Verification evidence is only valid for a verified correspondence.", nameof(verificationEvidence));
         if (observedAtUtc == default) throw new ArgumentException("Observation time is required.", nameof(observedAtUtc));
@@ -115,7 +116,13 @@ public sealed record CiAiManifestCorrespondenceObservation
             throw new ArgumentException("Source commit and blob identities must be full 40-character hexadecimal SHAs.", parameterName);
     }
 
-    private static void ValidateVersion(string value, string parameterName)\n    {\n        if (value.Length > 100 || value != value.Trim() || value.Any(char.IsControl))\n            throw new ArgumentException("Manifest version must be a bounded, exact value.", parameterName);\n    }\n\n    private static void ValidatePath(string value, string parameterName)
+    private static void ValidateVersion(string value, string parameterName)
+    {
+        if (value.Length > 100 || value != value.Trim() || value.Any(char.IsControl))
+            throw new ArgumentException("Manifest version must be a bounded, exact value.", parameterName);
+    }
+
+    private static void ValidatePath(string value, string parameterName)
     {
         if (value.Length > 500 || value.StartsWith('/') || value.Contains('\\') ||
             value.Split('/').Any(part => part is "" or "." or "..") || value.Any(char.IsControl))
@@ -123,7 +130,8 @@ public sealed record CiAiManifestCorrespondenceObservation
     }
 
     private static string CreateId(string experiencesCommit, string experiencesBlob,
-        string anyAppCommit, string anyAppBlob, ulong experiencesExperienceId, string experiencesVersion,\n        ulong anyAppExperienceId, string anyAppVersion, ulong runtimeId)
+        string anyAppCommit, string anyAppBlob, ulong experiencesExperienceId, string experiencesVersion,
+        ulong anyAppExperienceId, string anyAppVersion, ulong runtimeId)
     {
         var identity = string.Join("\n", experiencesCommit, experiencesBlob, anyAppCommit,
             anyAppBlob, experiencesExperienceId.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -136,7 +144,7 @@ public sealed record CiAiManifestCorrespondenceObservation
 
 /// <summary>
 /// One explicit field-level mapping decision. A null target field means the source field
-/// remains unmapped; it must not be silently discarded.
+/// remains unmapped; it must not be silently discarded. SourceContract is experiences or anyapp.
 /// </summary>
 public sealed record CiAiManifestFieldMapping
 {
@@ -145,7 +153,9 @@ public sealed record CiAiManifestFieldMapping
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceContract);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceField);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
-        if (sourceContract is not ("experiences" or "anyapp"))\n            throw new ArgumentException("Source contract must be experiences or anyapp.", nameof(sourceContract));\n        if (sourceField.Length > 200 || sourceField.Any(char.IsControl))
+        if (sourceContract is not ("experiences" or "anyapp"))
+            throw new ArgumentException("Source contract must be experiences or anyapp.", nameof(sourceContract));
+        if (sourceField.Length > 200 || sourceField.Any(char.IsControl))
             throw new ArgumentException("Source field must be a bounded field path.", nameof(sourceField));
         if (targetField is not null &&
             (string.IsNullOrWhiteSpace(targetField) || targetField.Length > 200 || targetField.Any(char.IsControl)))
@@ -155,12 +165,14 @@ public sealed record CiAiManifestFieldMapping
         if ((targetField is null) != (state == "unmapped"))
             throw new ArgumentException("Unmapped fields require a null target; mapped fields require a target.", nameof(targetField));
 
-        SourceContract = sourceContract;\n        SourceField = sourceField;
+        SourceContract = sourceContract;
+        SourceField = sourceField;
         TargetField = targetField;
         State = state;
     }
 
-    public string SourceContract { get; }\n    public string SourceField { get; }
+    public string SourceContract { get; }
+    public string SourceField { get; }
     public string? TargetField { get; }
     public string State { get; }
 }
