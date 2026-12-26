@@ -21,7 +21,8 @@ public sealed record CiAiManifestCorrespondenceObservation
         ulong runtimeId,
         string identityState,
         IReadOnlyList<CiAiManifestFieldMapping> fieldMappings,
-        DateTimeOffset observedAtUtc)
+        DateTimeOffset observedAtUtc,
+        string? verificationEvidence = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(experiencesSourceCommitSha);
         ArgumentException.ThrowIfNullOrWhiteSpace(experiencesSourcePath);
@@ -52,8 +53,12 @@ public sealed record CiAiManifestCorrespondenceObservation
             throw new ArgumentException("Field mappings cannot contain null entries.", nameof(fieldMappings));
         if (fieldMappings.Select(mapping => mapping.SourceField).Distinct(StringComparer.Ordinal).Count() != fieldMappings.Count)
             throw new ArgumentException("A source field can appear only once in a correspondence.", nameof(fieldMappings));
-        if (identityState == "verified" && fieldMappings.Any(mapping => mapping.State != "verified"))
-            throw new ArgumentException("A verified identity requires every declared field mapping to be verified.", nameof(fieldMappings));
+        if (identityState == "verified" && (fieldMappings.Any(mapping => mapping.State != "verified") ||
+            string.IsNullOrWhiteSpace(verificationEvidence) || verificationEvidence.Length > 1000 ||
+            verificationEvidence.Any(char.IsControl)))
+            throw new ArgumentException("A verified identity requires every field mapping to be verified and bounded verification evidence.", nameof(verificationEvidence));
+        if (identityState != "verified" && verificationEvidence is not null)
+            throw new ArgumentException("Verification evidence is only valid for a verified correspondence.", nameof(verificationEvidence));
         if (observedAtUtc == default) throw new ArgumentException("Observation time is required.", nameof(observedAtUtc));
 
         ExperiencesSourceCommitSha = experiencesSourceCommitSha.ToLowerInvariant();
@@ -66,6 +71,7 @@ public sealed record CiAiManifestCorrespondenceObservation
         ExperienceVersion = experienceVersion;
         RuntimeId = runtimeId;
         IdentityState = identityState;
+        VerificationEvidence = verificationEvidence;
         FieldMappings = Array.AsReadOnly(fieldMappings.ToArray());
         ObservedAtUtc = observedAtUtc.ToUniversalTime();
         Id = CreateId(ExperiencesSourceCommitSha, ExperiencesSourceBlobSha,
@@ -75,7 +81,9 @@ public sealed record CiAiManifestCorrespondenceObservation
     public string SchemaVersion => CurrentSchema;
     public string Id { get; }
     public string EvidenceState => IdentityState;
+    public string ExperiencesRepository => "TrentBest/TheSingularityWorkshop.Experiences";
     public string ExperiencesSchema => "workshop.experience-manifest.v1";
+    public string AnyAppRepository => "TrentBest/AnyApp";
     public string AnyAppSchema => "anyapp.portable-experience.v1";
     public string ExperiencesSourceCommitSha { get; }
     public string ExperiencesSourcePath { get; }
@@ -87,6 +95,7 @@ public sealed record CiAiManifestCorrespondenceObservation
     public string ExperienceVersion { get; }
     public ulong RuntimeId { get; }
     public string IdentityState { get; }
+    public string? VerificationEvidence { get; }
     public IReadOnlyList<CiAiManifestFieldMapping> FieldMappings { get; }
     public DateTimeOffset ObservedAtUtc { get; }
 
