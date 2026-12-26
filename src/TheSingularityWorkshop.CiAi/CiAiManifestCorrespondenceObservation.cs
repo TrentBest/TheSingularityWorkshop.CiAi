@@ -16,8 +16,10 @@ public sealed record CiAiManifestCorrespondenceObservation
         string anyAppSourceCommitSha,
         string anyAppSourcePath,
         string anyAppSourceBlobSha,
-        ulong experienceId,
-        string experienceVersion,
+        ulong experiencesExperienceId,
+        string experiencesVersion,
+        ulong anyAppExperienceId,
+        string anyAppVersion,
         ulong runtimeId,
         string identityState,
         IReadOnlyList<CiAiManifestFieldMapping> fieldMappings,
@@ -30,7 +32,8 @@ public sealed record CiAiManifestCorrespondenceObservation
         ArgumentException.ThrowIfNullOrWhiteSpace(anyAppSourceCommitSha);
         ArgumentException.ThrowIfNullOrWhiteSpace(anyAppSourcePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(anyAppSourceBlobSha);
-        ArgumentException.ThrowIfNullOrWhiteSpace(experienceVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(experiencesVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(anyAppVersion);
         ArgumentException.ThrowIfNullOrWhiteSpace(identityState);
         ArgumentNullException.ThrowIfNull(fieldMappings);
 
@@ -40,11 +43,11 @@ public sealed record CiAiManifestCorrespondenceObservation
         ValidateSha(anyAppSourceBlobSha, nameof(anyAppSourceBlobSha));
         ValidatePath(experiencesSourcePath, nameof(experiencesSourcePath));
         ValidatePath(anyAppSourcePath, nameof(anyAppSourcePath));
-        if (experienceId == 0) throw new ArgumentOutOfRangeException(nameof(experienceId));
+        if (experiencesExperienceId == 0) throw new ArgumentOutOfRangeException(nameof(experiencesExperienceId));
+        if (anyAppExperienceId == 0) throw new ArgumentOutOfRangeException(nameof(anyAppExperienceId));
         if (runtimeId == 0) throw new ArgumentOutOfRangeException(nameof(runtimeId));
-        if (experienceVersion.Length > 100 || experienceVersion != experienceVersion.Trim() ||
-            experienceVersion.Any(char.IsControl))
-            throw new ArgumentException("Experience version must be a bounded, exact value.", nameof(experienceVersion));
+        ValidateVersion(experiencesVersion, nameof(experiencesVersion));
+        ValidateVersion(anyAppVersion, nameof(anyAppVersion));
         if (identityState is not ("unmatched" or "candidate" or "verified"))
             throw new ArgumentException("Identity state must be unmatched, candidate, or verified.", nameof(identityState));
         if (fieldMappings.Count > 100)
@@ -53,7 +56,9 @@ public sealed record CiAiManifestCorrespondenceObservation
             throw new ArgumentException("Field mappings cannot contain null entries.", nameof(fieldMappings));
         if (fieldMappings.Select(mapping => mapping.SourceField).Distinct(StringComparer.Ordinal).Count() != fieldMappings.Count)
             throw new ArgumentException("A source field can appear only once in a correspondence.", nameof(fieldMappings));
-        if (identityState == "verified" && (fieldMappings.Any(mapping => mapping.State != "verified") ||
+        if (identityState == "verified" && (experiencesExperienceId != anyAppExperienceId ||
+            !string.Equals(experiencesVersion, anyAppVersion, StringComparison.Ordinal) ||
+            fieldMappings.Any(mapping => mapping.State != "verified") ||
             string.IsNullOrWhiteSpace(verificationEvidence) || verificationEvidence.Length > 1000 ||
             verificationEvidence.Any(char.IsControl)))
             throw new ArgumentException("A verified identity requires every field mapping to be verified and bounded verification evidence.", nameof(verificationEvidence));
@@ -67,15 +72,18 @@ public sealed record CiAiManifestCorrespondenceObservation
         AnyAppSourceCommitSha = anyAppSourceCommitSha.ToLowerInvariant();
         AnyAppSourcePath = anyAppSourcePath;
         AnyAppSourceBlobSha = anyAppSourceBlobSha.ToLowerInvariant();
-        ExperienceId = experienceId;
-        ExperienceVersion = experienceVersion;
+        ExperiencesExperienceId = experiencesExperienceId;
+        ExperiencesVersion = experiencesVersion;
+        AnyAppExperienceId = anyAppExperienceId;
+        AnyAppVersion = anyAppVersion;
         RuntimeId = runtimeId;
         IdentityState = identityState;
         VerificationEvidence = verificationEvidence;
         FieldMappings = Array.AsReadOnly(fieldMappings.ToArray());
         ObservedAtUtc = observedAtUtc.ToUniversalTime();
         Id = CreateId(ExperiencesSourceCommitSha, ExperiencesSourceBlobSha,
-            AnyAppSourceCommitSha, AnyAppSourceBlobSha, experienceId, experienceVersion, runtimeId);
+            AnyAppSourceCommitSha, AnyAppSourceBlobSha, experiencesExperienceId, experiencesVersion,
+            anyAppExperienceId, anyAppVersion, runtimeId);
     }
 
     public string SchemaVersion => CurrentSchema;
@@ -91,8 +99,10 @@ public sealed record CiAiManifestCorrespondenceObservation
     public string AnyAppSourceCommitSha { get; }
     public string AnyAppSourcePath { get; }
     public string AnyAppSourceBlobSha { get; }
-    public ulong ExperienceId { get; }
-    public string ExperienceVersion { get; }
+    public ulong ExperiencesExperienceId { get; }
+    public string ExperiencesVersion { get; }
+    public ulong AnyAppExperienceId { get; }
+    public string AnyAppVersion { get; }
     public ulong RuntimeId { get; }
     public string IdentityState { get; }
     public string? VerificationEvidence { get; }
@@ -105,7 +115,7 @@ public sealed record CiAiManifestCorrespondenceObservation
             throw new ArgumentException("Source commit and blob identities must be full 40-character hexadecimal SHAs.", parameterName);
     }
 
-    private static void ValidatePath(string value, string parameterName)
+    private static void ValidateVersion(string value, string parameterName)\n    {\n        if (value.Length > 100 || value != value.Trim() || value.Any(char.IsControl))\n            throw new ArgumentException("Manifest version must be a bounded, exact value.", parameterName);\n    }\n\n    private static void ValidatePath(string value, string parameterName)
     {
         if (value.Length > 500 || value.StartsWith('/') || value.Contains('\\') ||
             value.Split('/').Any(part => part is "" or "." or "..") || value.Any(char.IsControl))
@@ -113,11 +123,12 @@ public sealed record CiAiManifestCorrespondenceObservation
     }
 
     private static string CreateId(string experiencesCommit, string experiencesBlob,
-        string anyAppCommit, string anyAppBlob, ulong experienceId, string version, ulong runtimeId)
+        string anyAppCommit, string anyAppBlob, ulong experiencesExperienceId, string experiencesVersion,\n        ulong anyAppExperienceId, string anyAppVersion, ulong runtimeId)
     {
         var identity = string.Join("\n", experiencesCommit, experiencesBlob, anyAppCommit,
-            anyAppBlob, experienceId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            version, runtimeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            anyAppBlob, experiencesExperienceId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            experiencesVersion, anyAppExperienceId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            anyAppVersion, runtimeId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         var digest = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity));
         return "manifest-correspondence-" + Convert.ToHexString(digest.AsSpan(0, 12)).ToLowerInvariant();
     }
@@ -129,11 +140,12 @@ public sealed record CiAiManifestCorrespondenceObservation
 /// </summary>
 public sealed record CiAiManifestFieldMapping
 {
-    public CiAiManifestFieldMapping(string sourceField, string? targetField, string state)
+    public CiAiManifestFieldMapping(string sourceContract, string sourceField, string? targetField, string state)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceContract);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceField);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
-        if (sourceField.Length > 200 || sourceField.Any(char.IsControl))
+        if (sourceContract is not ("experiences" or "anyapp"))\n            throw new ArgumentException("Source contract must be experiences or anyapp.", nameof(sourceContract));\n        if (sourceField.Length > 200 || sourceField.Any(char.IsControl))
             throw new ArgumentException("Source field must be a bounded field path.", nameof(sourceField));
         if (targetField is not null &&
             (string.IsNullOrWhiteSpace(targetField) || targetField.Length > 200 || targetField.Any(char.IsControl)))
@@ -143,12 +155,12 @@ public sealed record CiAiManifestFieldMapping
         if ((targetField is null) != (state == "unmapped"))
             throw new ArgumentException("Unmapped fields require a null target; mapped fields require a target.", nameof(targetField));
 
-        SourceField = sourceField;
+        SourceContract = sourceContract;\n        SourceField = sourceField;
         TargetField = targetField;
         State = state;
     }
 
-    public string SourceField { get; }
+    public string SourceContract { get; }\n    public string SourceField { get; }
     public string? TargetField { get; }
     public string State { get; }
 }
