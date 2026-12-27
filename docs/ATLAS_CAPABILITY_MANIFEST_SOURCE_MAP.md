@@ -221,3 +221,54 @@ The portable DTO's tests prove its own round-trip and validation behavior, but t
 
 **Revised AnyApp handoff:** AnyApp must identify which manifest contract is canonical for each lifecycle (authored publication, bundled Experience, portable external distribution, runtime handoff), and define explicit adapters between them if needed. CiAi should index each contract under its own schema and lifecycle role. The legacy `bundles` document must not be relabeled as portable roots; the Experiences semantic contract must not be relabeled as a host runtime manifest; and the portable DTO must not be promoted to active launch authority based only on isolated parser tests.
 
+
+
+## 2026-12-27 canonical session and AnyApp startup checkpoint
+
+This checkpoint incorporates the latest owner decisions and exact source changes observed on 2026-12-27. It supersedes any earlier suggestion that CiAi or an individual host should author a session-manifest schema or infer Forge as an empty-session destination.
+
+### Experiences owns the cross-host Session Manifest
+
+[Experiences #11](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/11) is the canonical owner for the Workshop Session Manifest. Its latest owner decision (comment 8107532967) establishes these distinct fields/roles:
+
+- `defaultExperience`: explicit authored landing destination; Workshop Garden is intended, but its runnable identity is not yet published.
+- `assignedExperiences`: ordered explicit destinations; an empty list does not imply Forge or any other hard-coded Experience.
+- `moniker`: shared canonical Experience identity for visitor threshold/presentation, not a host-local implementation or device-session ID.
+- `sessionId`: portable logical cross-host correlation identity; each host retains its own process/device/runtime session identity.
+- `hostRequirements` and optional companion requirements: explicit source-backed compatibility declarations, never inferred from host names or Pages deployment.
+
+The owner deliberately has **not** frozen a normative session schema/parser or test vectors yet. That gate depends on Experiences #74's immutable publication tuple/canonical-byte decision and #81's actual Garden publication. The current `docs/schemas/workshop-session-manifest.example.json` remains illustrative, not normative. ExperienceManifest v1 remains unchanged; the session document is a separate contract and is not FSM_COS RuntimeManifest.
+
+The intended shared startup sequence remains: validate session intent → resolve exact immutable Experience identities → verify complete MicroBundle closure → compose through FSM_COS → hand off to FSM_Execution → host-owned manifestation/lifecycle. Session intent does not grant capability authorization.
+
+### Publication identity and Garden remain real upstream blockers
+
+- [Experiences #74](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/74) remains open. Its publication identity/canonical-byte proposal is review-only. No canonical Experience package identity, digest, or publication pointer has been minted. Open decisions include the exact package file inventory and interoperable canonical bytes for the schema-v1 `ulong experienceId` domain.
+- [Experiences #81](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/issues/81) remains open and has no published Garden manifest/identity. Experiences owns Garden's runnable definition/content; StoryBuilder owns narrative canon/continuity; AnyApp owns host startup/admission/consent.
+- Therefore CiAi must not fabricate a Garden Experience ID, version, manifest path, scene ID, artifact hash, or a verified default-session mapping.
+
+### AnyApp startup recovery no longer treats Forge as an implicit fallback
+
+AnyApp `development` now points to exact head `2a512b57613fb0e91892e810cd9eef9197861925`.
+
+The source commit `f97d42d0afc6e8d0d59f745de0b3daf4ac2676e9` (`fix(anyapp): keep Forge out of implicit startup fallback`) changes the established legacy startup path:
+
+| File | Exact blob SHA | Observed change |
+|---|---|---|
+| `ExperienceStartupCoordinator.cs` | `8e87c4b6bbf7bd806049de7cbb1293a280619879` | Invalid/missing cached state, missing previously published Experience, mismatched refreshed identity, and non-offline catalogue failures return `BrowseExperiences`; implicit `LaunchForge` decision removed |
+| `MainWindow.xaml.cs` | `6d1f9bfa8f1b07e30e481fa39f92c9d027ca6fc5` | Removes automatic Forge launch branch |
+| `tests/TheSingularityWorkshop.AnyApp.Tests/ExperienceStartupCoordinatorTests.cs` | `e815732d0e934436c20b77f306712768dff5b791` | Tests now require Browser recovery for missing/mismatched publications |
+
+The follow-up documentation commit `2a512b57613fb0e91892e810cd9eef9197861925` updates AnyApp README blob `6f9dce6527d6bb3260eb1a13da75c27037662668`: Forge is reachable only through the explicit `WORKSHOP HOME` navigation action, not as automatic startup or recovery fallback. The README also says the complete no-manifest Garden first-run sequence remains unimplemented.
+
+**Verification boundary:** the reported AnyApp `development` head is `2a512b57613fb0e91892e810cd9eef9197861925`; no new Actions run was returned for that exact SHA at the time of this checkpoint. The source/test changes are observed, but their exact-head build/test status is unverified here. Do not turn the test edits into a green-check claim.
+
+### CiAi Atlas consequences
+
+1. Index the Session Manifest as a distinct Experiences-owned contract lifecycle, with status `illustrative` until the normative schema, parser, canonical vectors, and publication evidence exist.
+2. Keep `defaultExperience` unresolved until Garden has an exact published immutable identity. Empty assignments remain empty; no Forge inference.
+3. Preserve AnyApp's legacy bundled `ExperienceManifest`, portable DTO, Experiences ExperienceManifest, and future Session Manifest as separate schema/lifecycle records.
+4. Record the AnyApp startup recovery change as source evidence, not as proof of the portable startup coordinator being wired into the normal WPF launch path or of Garden activation.
+5. Keep the five host roles and their admission/compatibility evidence independent. A successful AnyApp startup test does not prove WebApp, MyVR, ServerApp, or ConsoleApp activation.
+
+No sibling source was changed by this CiAi checkpoint. This is still an index/source-map update, not a live Atlas adapter or native execution claim.
