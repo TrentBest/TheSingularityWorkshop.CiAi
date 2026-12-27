@@ -204,3 +204,20 @@ Therefore:
 
 CiAi can now retrieve exact immutable source blobs with `GitHubActionsSourceFileCollector`, but retrieval is only provenance/content evidence. It does not substitute for the owning parsers or establish that two source documents represent the same Experience.
 
+### Additional AnyApp host-model evidence: established ExperienceManifest vs portable DTO
+
+Further exact-file inspection on AnyApp `development` (`78180c89fce16ebe08d0b2f0d8b48a1d072214dd`) establishes a second distinction:
+
+| File | Blob SHA | Role evidenced by source |
+|---|---|---|
+| `ExperienceManifest.cs` | `e4ea83a5b9fae5ef13503efc1187e1f759793cae` | Established host manifest model: `LoadFile`, `LoadEmbeddedResource`, `Parse`, `ToRuntimeManifest`, startup Moniker composition, artifact/configuration catalogues |
+| `tests/TheSingularityWorkshop.AnyApp.Tests/BundledExperienceManifestTests.cs` | `8b7acb0fe30e6dbcc452b62a956424be41086504` | Tests loading embedded Forge and Workshop Moniker manifests |
+| `PortableExperienceManifest.cs` | `254947cb6fdccc40cd477f56bbd34865cad2f5df` | Separate conditional portable schema-v1 DTO/parser |
+| `tests/TheSingularityWorkshop.AnyApp.Tests/PortableExperienceManifestTests.cs` | `0e9d382778d9a94d9748b73e896c2752ef17fa1c` | Portable DTO create/serialize/parse and validation tests, compiled only under repository-source mode |
+
+The established `ExperienceManifest` is the stronger current host integration signal: it is used to load embedded resources and transform bundle requests into an FSM_COS `RuntimeManifest`; when repository-source mode is enabled, its pre-resolved path enforces immutable artifact and resolved-configuration identities. Its contract is still different from both the Experiences semantic manifest and the newer portable DTO.
+
+The portable DTO's tests prove its own round-trip and validation behavior, but the inspected tree does not establish that it is the writer/reader used by AnyApp's current bundled Experience launch path. Do not label it canonical for current launch until its production call sites and publication path are proven.
+
+**Revised AnyApp handoff:** AnyApp must identify which manifest contract is canonical for each lifecycle (authored publication, bundled Experience, portable external distribution, runtime handoff), and define explicit adapters between them if needed. CiAi should index each contract under its own schema and lifecycle role. The legacy `bundles` document must not be relabeled as portable roots; the Experiences semantic contract must not be relabeled as a host runtime manifest; and the portable DTO must not be promoted to active launch authority based only on isolated parser tests.
+
