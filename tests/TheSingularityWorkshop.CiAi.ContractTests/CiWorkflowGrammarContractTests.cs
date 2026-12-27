@@ -29,7 +29,7 @@ internal static class CiWorkflowGrammarContractTests
 
         Check("workflow graph contains triggers, actions, typed values, capabilities, side effects, evidence and outcomes",()=>{
             Assert(CiWorkflowGrammarMap.GrammarAiRevision=="028b1d1f707e3e0614c680d6fc4a556424e2e02a","GrammarAi pin mismatch");
-            Assert(CiWorkflowGrammarMap.ProtocolAiRevision=="13e86c23c8eab6a33f3f124342b54598748e8756","ProtocolAi pin mismatch");
+            Assert(CiWorkflowGrammarMap.ProtocolAiRevision=="ba3eeda371f43b272d470181ed7268dde749b34c","ProtocolAi pin mismatch");
             var proposal=CiWorkflowGrammarMap.CreateProposal(plan);var graph=CiWorkflowGrammarMap.ValidateProposal(proposal);
             Assert(graph.Definition.Id==CiWorkflowGrammarMap.DefinitionId && graph.Definition.Version==1,"schema identity/version mismatch");
             Assert(proposal.WireVersion==GrammarStructureProposalCodec.CurrentWireVersion,"codec wire version mismatch");

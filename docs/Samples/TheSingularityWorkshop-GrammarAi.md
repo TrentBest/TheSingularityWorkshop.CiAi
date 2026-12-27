@@ -21,7 +21,7 @@ A valid GrammarAi structure is untrusted intent. Structural validity does not es
 
 ## Implemented first integration slice
 
-CiAi pins GrammarAi source revision `2582362ad233faeffe82c2de28d464efffb0cda4` and ProtocolAi source revision `024ca3f2fac486d5aefa6f276c5203d5bdfe3bcf`. The first real workflow slice includes:
+The original integration spike used GrammarAi source revision `2582362ad233faeffe82c2de28d464efffb0cda4` and ProtocolAi source revision `024ca3f2fac486d5aefa6f276c5203d5bdfe3bcf`; those are historical pins, superseded by the active exact revisions in the integration status above. The structural workflow slice includes:
 
 - workflow trigger references and repeated ordered step nodes;
 - optional ordered dependency relationships, a required typed action, and an explicit typed dependency condition per step;
