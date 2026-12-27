@@ -115,3 +115,28 @@ For each noncanonical branch, immediately before deletion:
 ## Subsequent live snapshot — development `58eb6257e6e2905be65029d3c2b5ba658d59f9e9`
 
 The dated executive table above is historical. A fresh branch-ref inventory and exact compare against this development SHA reports 13 branches (canonical pair plus 11 extras). All 12 comparisons are diverged. Exact heads and counts are recorded in [the live audit addendum](LIVE_REPOSITORY_AUDIT_2026-12-17.md#live-refresh--development-58eb6257e6e2905be65029d3c2b5ba658d59f9e9). No extra branch is certified READY FOR OWNER DELETION. Preserve `master`; do not merge, close PRs, or delete branches automatically.
+
+
+## Live refresh — 2026-12-26 — development `14c39f5c99019c1cf91d9f45611a008b506cc582`
+
+GitHub branch API reports **13 branches**: canonical `development` and `master`, plus 11 extras. The exact extra heads and fresh compare counts against the stated development SHA are:
+
+| Branch | Exact head | Ahead / behind | PR / disposition |
+|---|---|---:|---|
+| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | 2 / 79 | #137 open draft; retain for review. |
+| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | 161 / 201 | #123 open draft; selective recovery only. |
+| `feature/ci-ai-atlas-freshness-diagnostics` | `cb08960005024b8279f28324a02d6a7d84c54531` | 89 / 79 | #136 open draft; keep isolated pending audit consistency gap. |
+| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | 28 / 79 | #131 open draft; stacked donor, not deletion-certified. |
+| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | 53 / 79 | #135 open draft; stacked donor, not deletion-certified. |
+| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | 37 / 79 | #133 open draft; stacked donor, not deletion-certified. |
+| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | 20 / 379 | #94 open draft; retain for explicit legal/product review. |
+| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | 11 / 201 | #124 closed; donor, recovery not certified. |
+| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | 226 / 379 | #92 open draft; semantic recovery only. |
+| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | 26 / 201 | #125 open draft; presentation prototype for StoryBuilder review. |
+| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | 12 / 201 | #122 closed; donor, recovery not certified. |
+
+`master` remains `ac9f37b900c37d5455f2c72c5381292dd2682ccb`, compare status diverged, 57 ahead / 1,120 behind. Its changed-file comparison includes the release/CI workflows and repository policy additions on development; this is not a reason to merge or rewrite master. Preserve it unchanged.
+
+**Exact-head validation for this development snapshot:** Contract Verification #1942, Cog Ecosystem Integration #1252, Exact Commit Evidence #519, Pages #736, and Sith Policy #2001 all completed successfully. The Cog workflow executed all 20 pinned ProtocolAi portable fixtures. Exact Commit Evidence successfully retrieved and validated the exact source workflow provenance archive. Pages build and deployment both succeeded. Sith's evaluation workflow succeeded; this is not a statement that the live inventory has been reduced to two branches.
+
+**Disposition:** no extra branch is certified **READY FOR OWNER DELETION**. All 11 remain divergent and have unique commits relative to development; open PRs remain open, closed PR donors remain unverified for full recovery, and user-controlled deletion is still required. No branch was deleted, merged, or force-updated in this refresh.
