@@ -44,7 +44,7 @@ CiAi pins the ProtocolAi and GrammarAi source revisions as Git submodules so dev
 
 | Dependency | Exact source commit | Purpose |
 |---|---|---|
-| ProtocolAi | `13e86c23c8eab6a33f3f124342b54598748e8756` | Stable CI vocabulary identities |
+| ProtocolAi | `ba3eeda371f43b272d470181ed7268dde749b34c` | Stable CI vocabulary identities |
 | GrammarAi | `028b1d1f707e3e0614c680d6fc4a556424e2e02a` | Production grammar and host-resolved protocol terminals |
 
 The GrammarAi pin is the owner-verified source revision; the three later `development` commits only update Sith Policy and README material. The project and package-consumer smoke test reference both dependencies. CI packs the three source dependencies into an isolated local feed before restoring the external CiAi package consumer.

@@ -195,6 +195,39 @@ void Pass(string message) { checks++; Console.WriteLine($"PASS {checks}: {messag
 static string Digest(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 static void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 
+static void DeserializePortableTypedPayload(ProtocolEventEnvelope envelope)
+{
+    switch (envelope.Kind)
+    {
+        case ProtocolEventKind.ObserverRegistrationRequested:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolObserverRegistrationRequest>(envelope);
+            break;
+        case ProtocolEventKind.ObserverRegistrationAcknowledged:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolObserverRegistrationAcknowledgement>(envelope);
+            break;
+        case ProtocolEventKind.SourceEvent:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolSourceEvent>(envelope);
+            break;
+        case ProtocolEventKind.ObserverEvaluation:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolObserverEvaluation>(envelope);
+            break;
+        case ProtocolEventKind.GateTransition:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolGateTransition>(envelope);
+            break;
+        case ProtocolEventKind.DownstreamNotification:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolDownstreamNotification>(envelope);
+            break;
+        case ProtocolEventKind.CommandAccepted:
+        case ProtocolEventKind.CommandRejected:
+        case ProtocolEventKind.CommandCompleted:
+            _ = ProtocolTypedEventEnvelope.DeserializePayload<ProtocolCommandOutcome>(envelope);
+            break;
+        default:
+            throw new ArgumentOutOfRangeException(nameof(envelope), envelope.Kind, "Unsupported event kind.");
+    }
+}
+
+
 
 // ProtocolAi v1: CiAi emits a typed, exact-candidate source event. The envelope is
 // transport metadata only; the CI provider snapshot remains the evidence authority.
@@ -242,6 +275,62 @@ catch (ArgumentException)
 }
 Assert(mismatchedKindRejected, "ProtocolAi accepted a source event as an observer evaluation");
 Pass("CiAi rejects event-kind/payload mismatches through ProtocolAi typed reader");
+
+var portableFixtureRoot = Path.Combine("external", "ProtocolAi", "tests", "ProtocolAi.Tests", "Fixtures", "EventEnvelopeV1");
+var portableManifestPath = Path.Combine(portableFixtureRoot, "manifest.json");
+Assert(File.Exists(portableManifestPath), "Pinned ProtocolAi 1.6.0 fixture manifest is missing from the source submodule.");
+using (var fixtureManifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(portableManifestPath)))
+{
+    var root = fixtureManifest.RootElement;
+    Assert(root.GetProperty("fixtureSet").GetString() == "TheSingularityWorkshop.ProtocolAi.EventEnvelope" &&
+           root.GetProperty("schemaVersion").GetInt32() == 1 &&
+           root.GetProperty("revision").GetString() == "1.6.0",
+        "CiAi consumed an unexpected ProtocolAi portable fixture contract revision.");
+    var scenarios = root.GetProperty("scenarios").EnumerateArray().ToArray();
+    Assert(scenarios.Length == 20, "ProtocolAi 1.6.0 fixture manifest must contain exactly 20 scenarios.");
+    foreach (var scenario in scenarios)
+    {
+        var scenarioId = scenario.GetProperty("id").GetString()!;
+        var fileName = scenario.GetProperty("file").GetString()!;
+        var expectation = scenario.GetProperty("expect").GetString()!;
+        var fixturePath = Path.Combine(portableFixtureRoot, fileName);
+        Assert(File.Exists(fixturePath), $"ProtocolAi fixture '{scenarioId}' is missing: {fileName}.");
+        var json = File.ReadAllText(fixturePath);
+        switch (expectation)
+        {
+            case "reject-envelope":
+            {
+                var rejected = false;
+                try { _ = ProtocolEventEnvelopeJson.Deserialize(json); }
+                catch (Exception) { rejected = true; }
+                Assert(rejected, $"ProtocolAi fixture '{scenarioId}' should reject the envelope.");
+                break;
+            }
+            case "accept-envelope":
+                _ = ProtocolEventEnvelopeJson.Deserialize(json);
+                break;
+            case "accept-envelope-reject-typed-payload":
+            {
+                var envelope = ProtocolEventEnvelopeJson.Deserialize(json);
+                var rejected = false;
+                try { DeserializePortableTypedPayload(envelope); }
+                catch (Exception) { rejected = true; }
+                Assert(rejected, $"ProtocolAi fixture '{scenarioId}' should reject its typed payload.");
+                break;
+            }
+            case "accept-envelope-and-typed-payload":
+            {
+                var envelope = ProtocolEventEnvelopeJson.Deserialize(json);
+                DeserializePortableTypedPayload(envelope);
+                break;
+            }
+            default:
+                throw new InvalidOperationException($"ProtocolAi fixture '{scenarioId}' declares unknown expectation '{expectation}'.");
+        }
+    }
+}
+Pass("CiAi executes all 20 ProtocolAi EventEnvelope 1.6.0 portable fixtures, including typed downstream revision-mismatch rejection");
+
 
 
 if (string.Equals(Environment.GetEnvironmentVariable("CIAI_VERIFY_PROVIDER_EVIDENCE"), "1", StringComparison.Ordinal))
