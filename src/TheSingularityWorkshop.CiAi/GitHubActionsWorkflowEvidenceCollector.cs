@@ -121,35 +121,113 @@ public sealed class GitHubActionsWorkflowEvidenceCollector
         CancellationToken cancellationToken,
         bool githubApi = false)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.UserAgent.ParseAdd("TheSingularityWorkshop-CiAi/0.1");
-        if (githubApi)
+        for (var attempt = 1; attempt <= MaximumHttpAttempts; attempt++)
         {
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-        }
-        if (_token is not null && new Uri(url).Host is "api.github.com" or "raw.githubusercontent.com")
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.UserAgent.ParseAdd("TheSingularityWorkshop-CiAi/0.1");
+            if (githubApi)
+            {
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+                request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            }
+            if (_token is not null && new Uri(url).Host is "api.github.com" or "raw.githubusercontent.com")
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 
-        using var response = await _httpClient.SendAsync(
-            request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength is long length && length > maximumBytes)
-            throw new InvalidDataException("GitHub evidence response exceeds the configured size limit.");
+            HttpResponseMessage response;
+            try
+            {
+                response = await _httpClient.SendAsync(
+                    request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            }
+            catch (HttpRequestException) when (attempt < MaximumHttpAttempts)
+            {
+                await Task.Delay(GetFallbackRetryDelay(attempt), cancellationToken).ConfigureAwait(false);
+                continue;
+            }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-        while (true)
-        {
-            var read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false);
-            if (read == 0) break;
-            if (buffer.Length + read > maximumBytes)
-                throw new InvalidDataException("GitHub evidence response exceeds the configured size limit.");
-            buffer.Write(chunk, 0, read);
+            using (response)
+            {
+                if (!response.IsSuccessStatusCode)
+                {
+                    if (attempt < MaximumHttpAttempts &&
+                        IsTransientStatusCode(response.StatusCode) &&
+                        TryGetRetryDelay(response, attempt, out var retryDelay))
+                    {
+                        await Task.Delay(retryDelay, cancellationToken).ConfigureAwait(false);
+                        continue;
+                    }
+
+                    response.EnsureSuccessStatusCode();
+                }
+
+                if (response.Content.Headers.ContentLength is long length && length > maximumBytes)
+                    throw new InvalidDataException("GitHub evidence response exceeds the configured size limit.");
+
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                using var buffer = new MemoryStream();
+                var chunk = new byte[81920];
+                while (true)
+                {
+                    var read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false);
+                    if (read == 0) break;
+                    if (buffer.Length + read > maximumBytes)
+                        throw new InvalidDataException("GitHub evidence response exceeds the configured size limit.");
+                    buffer.Write(chunk, 0, read);
+                }
+                return buffer.ToArray();
+            }
         }
-        return buffer.ToArray();
+
+        throw new HttpRequestException("GitHub evidence request exhausted its bounded retry attempts.");
     }
+
+    private const int MaximumHttpAttempts = 3;
+    private static readonly TimeSpan MaximumRetryAfterDelay = TimeSpan.FromSeconds(10);
+
+    private static bool IsTransientStatusCode(HttpStatusCode statusCode)
+    {
+        var numericStatusCode = (int)statusCode;
+        return statusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests ||
+            numericStatusCode is >= 500 and <= 599;
+    }
+
+    private static bool TryGetRetryDelay(
+        HttpResponseMessage response,
+        int attempt,
+        out TimeSpan delay)
+    {
+        var retryAfter = response.Headers.RetryAfter;
+        if (retryAfter?.Delta is TimeSpan delta)
+        {
+            if (delta > MaximumRetryAfterDelay)
+            {
+                delay = default;
+                return false;
+            }
+
+            delay = delta < TimeSpan.Zero ? TimeSpan.Zero : delta;
+            return true;
+        }
+
+        if (retryAfter?.Date is DateTimeOffset date)
+        {
+            var requestedDelay = date - DateTimeOffset.UtcNow;
+            if (requestedDelay > MaximumRetryAfterDelay)
+            {
+                delay = default;
+                return false;
+            }
+
+            delay = requestedDelay < TimeSpan.Zero ? TimeSpan.Zero : requestedDelay;
+            return true;
+        }
+
+        delay = GetFallbackRetryDelay(attempt);
+        return true;
+    }
+
+    private static TimeSpan GetFallbackRetryDelay(int attempt)
+        => TimeSpan.FromMilliseconds(250 * (1 << Math.Clamp(attempt - 1, 0, 4)));
 
     private static string FindCheckoutSha(string logs, string expectedRepository)
     {

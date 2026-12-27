@@ -685,6 +685,7 @@ await RunSuiteAsync("GitHubActionsWorkflowRunCollectorTests", () => GitHubAction
 RunSuite("CiExactWorkflowRunBindingEvaluatorTests", () => CiExactWorkflowRunBindingEvaluatorTests.Run());
 RunSuite("CiRequiredWorkflowEvidenceEvaluatorTests", () => CiRequiredWorkflowEvidenceEvaluatorTests.Run());
 await RunSuiteAsync("GitHubActionsWorkflowJobCollectorTests", () => GitHubActionsWorkflowJobCollectorTests.RunAsync());
+await RunSuiteAsync("GitHubActionsWorkflowEvidenceCollectorTests", () => GitHubActionsWorkflowEvidenceCollectorTests.RunAsync());
 await RunSuiteAsync("GitHubActionsArtifactCollectorTests", () => GitHubActionsArtifactCollectorTests.RunAsync());
 await RunSuiteAsync("GitHubActionsSourceFileCollectorTests", () => GitHubActionsSourceFileCollectorTests.RunAsync());
 trx.Write("artifacts/source-evidence/results.trx");

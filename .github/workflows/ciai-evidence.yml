@@ -177,7 +177,8 @@ jobs:
           CIAI_EXPECTED_WORKFLOW_EVENT: push
           CIAI_EXPECTED_WORKFLOW_SHA: ${{ steps.source.outputs.sha }}
           CIAI_APPROVED_WORKFLOW_REF: refs/heads/development
-          CIAI_APPROVED_WORKFLOW_SHA: 1ca3e5a6290d31b7744d0c2682d33ddcf3c81cc1
+          # Approve the exact ci.yml bytes validated by Contract Verification #1939.
+          CIAI_APPROVED_WORKFLOW_SHA: ca981fcba7f69bdacdd83efc64ae9e9e699a524e
           CIAI_REQUIRE_WORKFLOW_PROVENANCE: "true"
           CIAI_WORKFLOW_PROVENANCE_ARCHIVE_PATH: ../artifacts/workflow-provenance.zip
           CIAI_TEST_RESULTS_ARCHIVE_PATH: ../artifacts/test-results.zip
