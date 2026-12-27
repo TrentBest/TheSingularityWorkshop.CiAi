@@ -18,9 +18,11 @@ internal static class GitHubActionsWorkflowEvidenceCollectorTests
         var logRequests = 0;
         using (var client = new HttpClient(new StubHandler((request, _) =>
         {
-            if (request.RequestUri!.Host == "raw.githubusercontent.com")
+            var host = request.RequestUri?.Host
+                ?? throw new InvalidOperationException("Evidence request URI is missing.");
+            if (host == "raw.githubusercontent.com")
                 return Task.FromResult(Response(HttpStatusCode.OK, "name: contract\n"));
-            if (request.RequestUri.Host == "api.github.com")
+            if (host == "api.github.com")
             {
                 logRequests++;
                 return Task.FromResult(logRequests == 1
