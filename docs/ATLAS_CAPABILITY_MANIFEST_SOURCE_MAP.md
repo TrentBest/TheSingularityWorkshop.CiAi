@@ -170,3 +170,37 @@ CiAi should consume **two independently parsed snapshot envelopes**, each carryi
 
 Do not add a CiAi-side reimplementation of either parser, do not flatten both documents into one DTO, and do not turn successful parsing into a claim of host admission, artifact-byte retrieval, provider compatibility, consent, activation, or execution. A first CiAi ingestion adapter must be explicit about where it runs and how it obtains exact source bytes/commit identities; until that runtime path exists, the current Pages exhibit remains synthetic/read-only.
 
+## 2026-12-26 actual manifest inventory — parser/schema mismatch found
+
+This section supersedes the earlier AnyApp/Experiences head observations in the preceding adapter checkpoint where the exact heads differ. Fresh recursive Git-tree reads on `development` returned non-truncated trees:
+
+| Repository | Exact tree/commit SHA | Relevant file | Blob SHA | What it actually is |
+|---|---|---|---|---|
+| Experiences | `d3d1a35a85c66e6a35fb66e7d5774886b844a53d` | `docs/contracts/experience-manifest.schema.json` | `e9f7f1132a22142e72df7aeb70ed8b90d2cac3c9` | Canonical Experiences schema-v1 |
+| Experiences | `d3d1a35a85c66e6a35fb66e7d5774886b844a53d` | `docs/contracts/experience-manifest.example.json` | `ac43a9142ead80a2e1c3940cdcad77ec748e8d06` | Example manifest: ID 4201, key `minesweeper`, version `0.1.0`; one immutable root and two semantic requirements |
+| Experiences | `d3d1a35a85c66e6a35fb66e7d5774886b844a53d` | `src/Contracts/ExperienceManifest.cs` | `cc0dab4b5c11a3baea1aace5c18f2aae855a44c5` | Authoritative parser/validator source |
+| AnyApp | `78180c89fce16ebe08d0b2f0d8b48a1d072214dd` | `PortableExperienceManifest.cs` | `254947cb6fdccc40cd477f56bbd34865cad2f5df` | Conditional parser for a distinct portable schema-v1 document |
+| AnyApp | `78180c89fce16ebe08d0b2f0d8b48a1d072214dd` | `experiences/moniker/1.0.0/manifest.json` | `b0125f7f6d54df8a9b82bf12582bcf9a362929dc` | Existing legacy manifest: ID 3101, version 1.0.0, runtime 3111, `bundles` and `artifactCatalogue` |
+| AnyApp | `78180c89fce16ebe08d0b2f0d8b48a1d072214dd` | `experiences/moniker/development/manifest.json` | `89c56fdf8a58a0b7ffc193db18e20f4671f3a3e4` | Legacy development manifest: ID 3101, version 1.0.0-dev, runtime 3111, `bundles` |
+| AnyApp | `78180c89fce16ebe08d0b2f0d8b48a1d072214dd` | `experiences/forge/1.0.0/manifest.json` | `ca45c865da6165b1a5bc4b50a712f5aa39ad5727` | Existing legacy manifest: ID 3201, version 1.0.0, runtime 3211, `bundles` and startup moniker bundle IDs |
+| MyVR | `1305fa36ed8b17d89d226f7240844ead9e0312a8` | `src/MyVR.Core/ExperienceManifestSnapshot.cs` | `74e922fb653f8253c0dcb158ac5e539457e82bc9` | Conditional adapter delegates to Experiences parser |
+
+### Critical distinction: AnyApp portable parser is not the existing AnyApp manifest format
+
+The conditional `PortableExperienceManifest.Parse(ReadOnlyMemory<byte>)` accepts a host-owned portable schema-v1 document with `schemaVersion`, `experienceId`, `version`, `runtimeId`, non-empty `roots` (ontology + exact version + lowercase SHA-256), and optional `configurations` (canonical Base64 + SHA-256). Unknown JSON properties are rejected.
+
+The three actual JSON files found in AnyApp's complete, non-truncated current `development` tree use the older `bundles` shape instead. The Moniker 1.0.0 manifest also has an `artifactCatalogue`; Forge has `startupMonikerBundleIds`; the development Moniker manifest has `bundleVersion` declarations without content hashes. These documents are **not** portable schema-v1 inputs and must not be sent to `PortableExperienceManifest.Parse` or silently converted into portable roots. The portable parser currently has no matching checked-in example/document in that tree.
+
+### Correspondence cannot yet be verified from the checked-in examples
+
+The Experiences example is a Minesweeper document (ID 4201 / `minesweeper` / 0.1.0). The checked-in AnyApp manifests are Moniker (ID 3101) and Forge (ID 3201), with different versions and a distinct legacy manifest shape. There is no same-Experience pair among these checked-in examples, and no evidence that the portable schema is currently emitted by AnyApp's manifest authoring/publication path.
+
+Therefore:
+- keep the correspondence model's separate source IDs/versions and `unmatched` state;
+- do not create a verified Experiences↔AnyApp mapping from these examples;
+- do not use source-code file provenance as though it were a manifest-document observation;
+- treat the portable parser as a supported contract implementation, not proof that current checked-in manifests use that contract;
+- next sibling handoff is to AnyApp: identify the authoritative writer/consumer for the portable schema and decide whether the existing `bundles` manifests are to be migrated, adapted explicitly, or remain a separate legacy contract. Any migration requires AnyApp-owned code/tests and a deliberate compatibility/versioning decision.
+
+CiAi can now retrieve exact immutable source blobs with `GitHubActionsSourceFileCollector`, but retrieval is only provenance/content evidence. It does not substitute for the owning parsers or establish that two source documents represent the same Experience.
+
