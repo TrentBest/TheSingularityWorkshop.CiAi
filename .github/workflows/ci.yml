@@ -219,7 +219,7 @@ jobs:
           retention-days: 30
       - name: Verify pinned ProtocolAi source revision
         env:
-          EXPECTED_PROTOCOL_AI_SHA: 13e86c23c8eab6a33f3f124342b54598748e8756
+          EXPECTED_PROTOCOL_AI_SHA: ba3eeda371f43b272d470181ed7268dde749b34c
         run: |
           set -euo pipefail
           actual_sha="$(git -C external/ProtocolAi rev-parse HEAD)"
@@ -379,3 +379,86 @@ jobs:
         run: |
           echo "::error::The CiAi contract test suite failed; source diagnostics were retained, but the required gate remains failed."
           exit 1
+
+  cog-ecosystem-contract:
+    name: Cog ecosystem and portable ProtocolAi contract
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout CiAi with exact source submodules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: CiAi
+          submodules: recursive
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify pinned ProtocolAi source revision
+        working-directory: CiAi
+        env:
+          EXPECTED_PROTOCOL_AI_SHA: ba3eeda371f43b272d470181ed7268dde749b34c
+        run: |
+          set -euo pipefail
+          actual_sha="$(git -C external/ProtocolAi rev-parse HEAD)"
+          gitlink_sha="$(git ls-tree HEAD external/ProtocolAi | awk '{print $3}')"
+          test "$actual_sha" = "$EXPECTED_PROTOCOL_AI_SHA"
+          test "$gitlink_sha" = "$EXPECTED_PROTOCOL_AI_SHA"
+          echo "Verified ProtocolAi source pin: $actual_sha"
+      - name: Verify pinned GrammarAi source revision
+        working-directory: CiAi
+        env:
+          EXPECTED_GRAMMAR_AI_SHA: 028b1d1f707e3e0614c680d6fc4a556424e2e02a
+        run: |
+          set -euo pipefail
+          actual_sha="$(git -C external/GrammarAi rev-parse HEAD)"
+          gitlink_sha="$(git ls-tree HEAD external/GrammarAi | awk '{print $3}')"
+          test "$actual_sha" = "$EXPECTED_GRAMMAR_AI_SHA"
+          test "$gitlink_sha" = "$EXPECTED_GRAMMAR_AI_SHA"
+          echo "Verified GrammarAi source pin: $actual_sha"
+      - name: Checkout CogA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi.CogA
+          ref: 4aa667587818fcf948e85ed5153d65c0a61ba0c1
+          path: CogA
+          persist-credentials: false
+      - name: Checkout CogB
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi.CogB
+          ref: 8bb2326910537b69bb50c124483ae0b3864e0d8a
+          path: CogB
+          persist-credentials: false
+      - name: Checkout CogC
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi.CogC
+          ref: df427f5132fe47ee544e95cd9db5b1d43c503f8d
+          path: CogC
+          persist-credentials: false
+      - name: Checkout CogD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi.CogD
+          ref: b052c08abf7e4764c5804bd2a8934d25188d6ba7
+          path: CogD
+          persist-credentials: false
+      - name: Checkout CogE
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi.CogE
+          ref: 52596bd2ea15194873e228f2c3cc7ed0cfd4b12c
+          path: CogE
+          persist-credentials: false
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore cross-Cog and portable event contracts
+        working-directory: CiAi
+        run: dotnet restore integration/CogEcosystem.ContractTests/CogEcosystem.ContractTests.csproj
+      - name: Build cross-Cog and portable event contracts
+        working-directory: CiAi
+        run: dotnet build integration/CogEcosystem.ContractTests/CogEcosystem.ContractTests.csproj --configuration Release --no-restore
+      - name: Execute cross-Cog and all 20 ProtocolAi portable fixtures
+        working-directory: CiAi
+        run: dotnet run --project integration/CogEcosystem.ContractTests --configuration Release --no-build
