@@ -3,6 +3,7 @@ name: CiAi ADP — First Live Loop
 on:
   push:
     branches:
+      - development
       - "adp/**"
     paths:
       - ".github/workflows/**"
@@ -43,8 +44,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-trigger:
+    name: Validate trusted ADP workflow source
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Require trusted development workflow for manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          WORKFLOW_REF: ${{ github.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$WORKFLOW_REF" != "refs/heads/development" ]]; then
+            echo "::error::Manual ADP self-development runs must use the trusted development workflow revision."
+            exit 1
+          fi
+
   self-development:
     name: Build, test, and emit exact-source evidence
+    needs: validate-trigger
     uses: ./.github/workflows/ciai-repository.yml
     with:
       ciai-ref: ${{ github.event.pull_request.head.sha || github.sha }}
