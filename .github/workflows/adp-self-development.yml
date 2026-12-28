@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - development
-      - "adp/**"
     paths:
       - ".github/workflows/**"
       - ".ciai/**"
@@ -28,47 +27,21 @@ on:
       - "Directory.Build.*"
       - "global.json"
       - "NuGet.config"
-  workflow_dispatch:
-    inputs:
-      target_sha:
-        description: "Optional exact candidate SHA; defaults to this workflow's triggering commit."
-        required: false
-        type: string
-        default: ""
-
 permissions:
   contents: read
 
 concurrency:
-  group: ciai-adp-self-${{ inputs.target_sha || github.event.pull_request.head.sha || github.sha }}
+  group: ciai-adp-self-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
-  validate-trigger:
-    name: Validate trusted ADP workflow source
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Require trusted development workflow for manual dispatch
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          WORKFLOW_REF: ${{ github.ref }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "$WORKFLOW_REF" != "refs/heads/development" ]]; then
-            echo "::error::Manual ADP self-development runs must use the trusted development workflow revision."
-            exit 1
-          fi
 
   self-development:
     name: Build, test, and emit exact-source evidence
-    needs: validate-trigger
     uses: ./.github/workflows/ciai-repository.yml
     with:
-      ciai-ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      target-sha: ${{ inputs.target_sha || github.event.pull_request.head.sha || github.sha }}
+      ciai-ref: ${{ github.event.pull_request.base.sha || github.sha }}
+      target-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       solution-path: CiAi.slnx
       test-project: tests/TheSingularityWorkshop.CiAi.ContractTests/TheSingularityWorkshop.CiAi.ContractTests.csproj
       test-mode: dotnet-run
