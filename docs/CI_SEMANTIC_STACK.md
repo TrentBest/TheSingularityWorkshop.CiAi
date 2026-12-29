@@ -5,38 +5,46 @@
 
 ## Purpose
 
-CiAi owns the semantics of continuous integration. ProtocolAi supplies stable integer-backed identities for those semantics; GrammarAi supplies generic grammar and structure representations. CiAi composes the two into a CI-specific vocabulary and an initial workflow-recipe grammar.
+CiAi owns the semantics of continuous integration. ProtocolAi supplies stable integer-backed identities for those semantics; GrammarAi supplies generic grammar and structure representations. CiAi composes the two into a CI-specific vocabulary, a production grammar, and a versioned workflow-plan structure.
 
 The dependency direction is intentional:
 
 - **ProtocolAi** defines vocabulary identities and immutable protocol definitions. It does not own CI policy, provider communication, command execution, or authorization.
-- **GrammarAi** represents generic productions and protocol-qualified terminals. Its host-supplied resolver checks whether referenced protocol and symbol identities exist. It does not load ProtocolAi or interpret CI meaning.
+- **GrammarAi** represents generic productions and typed structures, validates graph shape, and encodes/decodes bounded integer-first proposals. Its resolver is supplied by the host; GrammarAi does not load ProtocolAi or interpret CI meaning.
 - **CiAi** owns the CI vocabulary, grammar, workflow-domain catalog, plan validation, evidence semantics, and CI-specific constraints.
-- **CommandAi** represents bounded command intent. A valid CI grammar or command proposal does not prove permission or execution.
+- **CommandAi** represents bounded atomic-command intent. A valid CI grammar or command proposal does not prove permission or execution.
 - **FSM_Execution/host** owns live-state validation, approval, authorization, replay/delivery, dispatch, and execution control.
 - **Provider adapters/runners** remain authoritative for provider-side execution and observed run facts.
 
 ## Protocol vocabulary
 
-`CiWorkflowProtocolCatalog` creates a set of CiAi-owned `ProtocolDefinition` instances. **Each definition is one semantic category**; its `ProtocolSymbol` IDs are local to that category, and `ProtocolReference` carries both the definition ID and member ID. The current categories are workflow fields, repositories, triggers, workflow steps, conditions, workflow domains, evidence kinds, actions, and outcome states. This permits two categories to use the same local member ID without ambiguity.
+`CiWorkflowProtocolCatalog` creates a set of CiAi-owned `ProtocolDefinition` instances. **Each definition is one semantic category**; its `ProtocolSymbol` IDs are local to that category, and `ProtocolReference` carries both the definition ID and member ID. The categories cover workflow fields, repositories, triggers, workflow steps, conditions, workflow domains, evidence kinds, actions, outcome states, and the typed references used by the workflow structure.
 
-The repository category starts empty: a repository name supplied by an application remains a literal until the host registers it. The full CiAi category set is not yet a configuration-selected per-session view; host/session exposure and disabled-member filtering remain separate work.
+Known vocabulary values encode as integer references. Unrecognized application data remains a literal; it is not silently promoted into a new stable symbol. Symbol IDs are owned by CiAi and must not be reassigned to a different meaning.
 
-Known vocabulary values encode as integer references. Unrecognized application data, such as a repository identity, remains a literal; it is not silently promoted into a new stable symbol. Symbol IDs are owned by CiAi and must not be reassigned to a different meaning.
+The request-scoped `CiWorkflowVocabularySnapshot` provides a digest-bound view of exposed members. Disabled members are omitted from its model-facing description and rejected by the resolver; unknown categories and unknown members remain distinguishable. The snapshot is a vocabulary boundary, not an authorization grant.
 
 The vocabulary is descriptive. The identity `publish` does not grant publication permission; `succeeded` does not establish that a provider run succeeded; and an `approval-requirement` identity is not an approval receipt.
 
 ## Workflow grammar
 
-`CiWorkflowGrammarCatalog` builds a GrammarAi `GrammarDefinition` over protocol-qualified terminals from multiple semantic categories. The grammar represents the initial recipe token structure: workflow fields, trigger values, a sequence of step kinds, conditions, workflow domains, dependencies, evidence kinds, and action kinds.
+`CiWorkflowGrammarCatalog` builds a GrammarAi `GrammarDefinition` over protocol-qualified terminals from multiple semantic categories. The grammar represents recipe token composition: workflow fields, trigger values, a sequence of step kinds, conditions, workflow domains, dependencies, evidence kinds, and action kinds.
 
-GrammarAi does not parse arbitrary text. The grammar is a structural contract over known vocabulary terminals; dynamic values and CI-specific rules remain CiAi-owned. The host supplies the resolver that calls `CiWorkflowProtocolCatalog.Resolves` against the exact active category set. A missing category or member identity is reported as unresolved; successful identity resolution does not prove semantic compatibility or session exposure.
+GrammarAi does not parse arbitrary text. The production grammar is a structural contract over known vocabulary terminals; dynamic values and CI-specific rules remain CiAi-owned. The host supplies the resolver that checks references against the exact active category set. A missing category or member identity is reported as unresolved; successful identity resolution does not prove semantic compatibility, session exposure, or permission.
 
-## Domain validation remains CiAi-owned
+## Versioned workflow structure — implemented vertical slice
 
-The existing `CiWorkflowPlanValidator` remains responsible for concrete plan values and graph semantics, including stable plan/step IDs, known workflow domains, valid conditions, dependency references, duplicate/self-dependencies, and cycles. It emits no executable order for an invalid plan.
+`CiWorkflowGrammarMap` defines a separate GrammarAi `GrammarStructureDefinition` for a versioned CI workflow plan. It models a workflow root, repeated ordered steps, triggers, dependencies, typed input/output declaration nodes, required action and condition references, declared capabilities, side effects, expected evidence roles, and outcome roles.
 
-This first semantic-stack slice does **not yet** translate a GrammarAi grammar instance into a `CiWorkflowPlanDraft`, validate a complete serialized CI recipe, construct CI-specific CommandAi proposals, or execute provider operations. Those are subsequent vertical-integration steps. Existing GitHub Actions workflows remain authoritative.
+`CreateProposal` first applies CiAi's semantic `CiWorkflowPlanValidator`, then maps the accepted plan into a bounded GrammarAi graph and serializes it with `GrammarStructureProposalCodec`. `ValidateProposal` invokes GrammarAi deserialization/structural validation and additionally checks the active schema identity/version, codec wire version, vocabulary snapshot digest, step correlation, graph ownership, dependency references, and acyclic dependency constraints. Schema identity/version, codec wire version, and vocabulary snapshot digest are distinct values.
+
+The AI-facing proposal is integer-first for registered vocabulary references and is resolved against the exact active versioned definition and request snapshot. The deterministic contract fixture exercises a real restore → build → test → package proposal. Tests cover graph composition, ordered repeated steps, typed declarations, category-qualified references, exposure rejection, wrong-category references, stale schema and wire versions, malformed/oversized payloads, orphan steps, dependency cycles, and deterministic round trips.
+
+This slice validates a structured representation of a CiAi workflow plan. It does **not yet** provide a general inverse mapper from arbitrary GrammarAi graphs into `CiWorkflowPlanDraft`, translate a grammar proposal directly into a CommandAi atomic command, or execute provider operations. The separate AiCi CommandAi/1 builder composes bounded repository-operation intent; it does not confer host authorization. Existing GitHub Actions workflows remain authoritative.
+
+## CiAi semantic validation
+
+`CiWorkflowPlanValidator` remains responsible for concrete plan values and domain semantics, including stable plan/step IDs, known workflow domains, valid conditions, dependency references, duplicate/self-dependencies, and cycles. GrammarAi structural validity is necessary for a well-formed graph but is not a substitute for this semantic validation. Neither layer emits execution authority.
 
 ## Source revisions
 
@@ -45,13 +53,13 @@ CiAi pins the ProtocolAi and GrammarAi source revisions as Git submodules so dev
 | Dependency | Exact source commit | Purpose |
 |---|---|---|
 | ProtocolAi | `ba3eeda371f43b272d470181ed7268dde749b34c` | Stable CI vocabulary identities |
-| GrammarAi | `028b1d1f707e3e0614c680d6fc4a556424e2e02a` | Production grammar and host-resolved protocol terminals |
+| GrammarAi | `028b1d1f707e3e0614c680d6fc4a556424e2e02a` | Production grammar, typed structure, and proposal codec |
 
-The GrammarAi pin is the owner-verified source revision. The ProtocolAi pin is advanced to the source commit that carries EventEnvelope fixture pack 1.6.0, and the integration harness executes the portable manifest against that exact submodule checkout. The project and package-consumer smoke test reference both dependencies. CI packs the three source dependencies into an isolated local feed before restoring the external CiAi package consumer; package creation is not publication.
+The pins are visible in `CiWorkflowGrammarMap`, the submodule gitlinks, and contract verification. The integration harness executes the portable ProtocolAi manifest against its exact submodule checkout. The project and package-consumer smoke test reference the source dependencies. CI packs the source dependencies and CiAi into an isolated local feed before restoring the external CiAi package consumer; package creation is not publication.
 
 ## Trust boundary
 
-Protocol identity resolution, grammar construction, and plan validation are not authorization. A publish/deploy proposal remains untrusted intent. The host must revalidate the exact repository and source revision, apply owner policy, obtain any required candidate-bound approval, and record the actual provider outcome. Missing, unknown, skipped, cancelled, blocked, failed, and successful evidence remain distinct.
+Protocol identity resolution, grammar construction, graph validation, and plan validation are not authorization. A publish/deploy proposal remains untrusted intent. The host must revalidate the exact repository and source revision, apply owner policy, obtain any required candidate-bound approval, and record the actual provider outcome. Missing, unknown, skipped, cancelled, blocked, failed, and successful evidence remain distinct.
 
 ---
 
