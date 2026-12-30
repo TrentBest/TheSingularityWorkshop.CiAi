@@ -14,6 +14,9 @@ public sealed record CiWorkflowRunObservation(
     /// <summary>The workflow-definition ref encoded in GitHub's workflow path, when supplied by the API.</summary>
     public string? WorkflowRef { get; init; }
 
+    /// <summary>The provider-observed event checkout ref, distinct from the workflow-definition ref.</summary>
+    public string? EventRef { get; init; }
+
     /// <summary>The exact provider status string, retained for diagnosis when GitHub adds new values.</summary>
     public string ProviderStatus { get; init; } = string.Empty;
 
@@ -184,15 +187,15 @@ public sealed class GitHubActionsWorkflowRunCollector
                 throw new InvalidDataException("GitHub workflow path contains an invalid workflow-definition ref.");
             path = path[..refSuffix];
         }
-        else if (eventName is "push" or "workflow_dispatch")
+        string? eventRef = null;
+        if (eventName is "push" or "workflow_dispatch")
         {
-            // GitHub's REST workflow-run path normally omits the workflow-ref suffix. For
-            // branch-triggered runs, derive the ref from the provider-observed head_branch;
-            // never use the workflow-side provenance payload as the source of this value.
+            // Event checkout identity comes from the provider's head_branch. It is
+            // independent of the workflow-definition ref encoded in path@ref.
             var headBranch = RequiredString(root, "head_branch");
             if (!IsValidBranchName(headBranch))
                 throw new InvalidDataException("GitHub workflow run contains an invalid provider-observed head_branch.");
-            workflowRef = "refs/heads/" + headBranch;
+            eventRef = "refs/heads/" + headBranch;
         }
         var snapshot = new CiRunSnapshot(repository, runId, name, sha, status, conclusion, url, updatedAt);
         var prNumbers = new List<int>();
@@ -231,6 +234,7 @@ public sealed class GitHubActionsWorkflowRunCollector
         {
             ProviderStatus = statusText,
             WorkflowRef = workflowRef,
+            EventRef = eventRef,
             PullRequestIdentities = Array.AsReadOnly(prIdentities.ToArray())
         };
     }
