@@ -34,8 +34,22 @@ internal static class GitHubActionsWorkflowRunCollectorTests
         {
             var collection = await new GitHubActionsWorkflowRunCollector(client)
                 .GetRunsForCommitAsync("TrentBest/SimpleDemos", Sha);
+            Assert(collection.Runs[0].EventRef == "refs/heads/development",
+                "event ref was not derived from provider head_branch when REST omitted the path suffix");
+            Assert(collection.Runs[0].WorkflowRef is null,
+                "event head_branch was incorrectly substituted for the workflow-definition ref");
+        }
+
+        var dispatchPage = page
+            .Replace("\"event\": \"push\"", "\"event\": \"workflow_dispatch\", \"head_branch\": \"feature/isolated-candidate\"", StringComparison.Ordinal);
+        using (var client = new HttpClient(new StubHandler((_, _) => Task.FromResult(JsonResponse(dispatchPage)))))
+        {
+            var collection = await new GitHubActionsWorkflowRunCollector(client)
+                .GetRunsForCommitAsync("TrentBest/SimpleDemos", Sha);
             Assert(collection.Runs[0].WorkflowRef == "refs/heads/development",
-                "workflow ref was not derived from provider head_branch when REST omitted the path suffix");
+                "workflow-definition ref was not retained from the workflow path suffix");
+            Assert(collection.Runs[0].EventRef == "refs/heads/feature/isolated-candidate",
+                "workflow_dispatch event ref was not independently derived from provider head_branch");
         }
 
         var pullRequestEventPage = page.Replace("\"event\": \"push\"", "\"event\": \"pull_request\"", StringComparison.Ordinal);
