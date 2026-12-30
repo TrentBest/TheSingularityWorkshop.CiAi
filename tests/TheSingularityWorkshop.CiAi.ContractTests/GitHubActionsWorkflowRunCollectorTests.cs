@@ -15,7 +15,7 @@ internal static class GitHubActionsWorkflowRunCollectorTests
             "id": 42, "name": "Pack and publish", "path": ".github/workflows/package.yml@refs/heads/development",
             "head_sha": "abcdef0123456789abcdef0123456789abcdef01",
             "status": "completed", "conclusion": "failure", "run_attempt": 2,
-            "event": "push", "html_url": "https://github.com/TrentBest/SimpleDemos/actions/runs/42",
+            "event": "push", "head_branch": "development", "html_url": "https://github.com/TrentBest/SimpleDemos/actions/runs/42",
             "updated_at": "2026-10-24T04:00:00Z",
             "repository": { "full_name": "TrentBest/SimpleDemos" },
             "pull_requests": [{
@@ -29,7 +29,7 @@ internal static class GitHubActionsWorkflowRunCollectorTests
 
         var apiPathWithoutWorkflowRef = page
             .Replace(".yml@refs/heads/development", ".yml", StringComparison.Ordinal)
-            .Replace("\"event\": \"push\"", "\"event\": \"push\", \"head_branch\": \"development\"", StringComparison.Ordinal);
+            .Replace("\"event\": \"push\"", "\"event\": \"push\"", StringComparison.Ordinal);
         using (var client = new HttpClient(new StubHandler((_, _) => Task.FromResult(JsonResponse(apiPathWithoutWorkflowRef)))))
         {
             var collection = await new GitHubActionsWorkflowRunCollector(client)
@@ -41,7 +41,8 @@ internal static class GitHubActionsWorkflowRunCollectorTests
         }
 
         var dispatchPage = page
-            .Replace("\"event\": \"push\"", "\"event\": \"workflow_dispatch\", \"head_branch\": \"feature/isolated-candidate\"", StringComparison.Ordinal);
+            .Replace("\"event\": \"push\"", "\"event\": \"workflow_dispatch\"", StringComparison.Ordinal)
+            .Replace("\"head_branch\": \"development\"", "\"head_branch\": \"feature/isolated-candidate\"", StringComparison.Ordinal);
         using (var client = new HttpClient(new StubHandler((_, _) => Task.FromResult(JsonResponse(dispatchPage)))))
         {
             var collection = await new GitHubActionsWorkflowRunCollector(client)
