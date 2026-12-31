@@ -44,6 +44,18 @@ internal static class CiWorkflowEvidencePacketTests
             "refs/heads/development", "dddddddddddddddddddddddddddddddddddddddd");
         var approvedWorkflow = Encoding.UTF8.GetBytes("name: CI\\non: [push]\\n");
         var trustDecision = trustPolicy.Evaluate(provenance, approvedWorkflow, approvedWorkflow);
+        var wrongWorkflowRefBytes = Encoding.UTF8.GetBytes(CreateProvenance().Replace(
+            "TrentBest/CiAi/.github/workflows/ci.yml@refs/heads/development",
+            "TrentBest/CiAi/.github/workflows/ci.yml@refs/heads/master",
+            StringComparison.Ordinal));
+        var wrongWorkflowRefProvenance = CiWorkflowProvenanceRecord.ParseAndValidate(
+            wrongWorkflowRefBytes, "TrentBest/CiAi", 42, 2,
+            Convert.ToHexString(SHA256.HashData(wrongWorkflowRefBytes)));
+        var wrongWorkflowRefDecision = trustPolicy.Evaluate(
+            wrongWorkflowRefProvenance, approvedWorkflow, approvedWorkflow);
+        Assert(!wrongWorkflowRefDecision.IsTrusted &&
+            wrongWorkflowRefDecision.ReasonCode == "workflow-definition.identity-mismatch",
+            "protected workflow policy trusted provenance from a ref other than its configured protected ref");
         var roundTrip = CiWorkflowEvidencePacket.FromJson(
             serialized, "TrentBest/CiAi", 42, 2, packetDigest, trustDecision,
             new CiPullRequestProviderIdentity(
@@ -177,6 +189,13 @@ internal static class CiWorkflowEvidencePacketTests
             missingWorkflowRefCollection, jobCollection, 42, 2,
             DateTimeOffset.Parse("2026-10-31T01:02:00Z"),
             provenance, workflowDefinitionTrusted: true));
+        var missingProviderRefTrustedPacket = CiWorkflowEvidencePacket.FromCollections(
+            missingWorkflowRefCollection, jobCollection, 42, 2,
+            DateTimeOffset.Parse("2026-10-31T01:02:00Z"),
+            provenance, trustDecision);
+        Assert(missingProviderRefTrustedPacket.IsSuccessful &&
+            missingProviderRefTrustedPacket.ObservedRun.WorkflowRef == "refs/heads/development",
+            "provider omission of path@ref was not resolved from the matching protected-ref trust decision");
 
         var dispatchBytes = Encoding.UTF8.GetBytes(CreateDispatchProvenance());
         var dispatchProvenance = CiWorkflowProvenanceRecord.ParseAndValidate(
