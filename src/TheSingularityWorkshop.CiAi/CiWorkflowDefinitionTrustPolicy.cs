@@ -40,11 +40,11 @@ public sealed record CiWorkflowDefinitionTrustPolicy
         ArgumentNullException.ThrowIfNull(provenance);
         var observedDigest = Digest(workflowBytesAtRunRevision);
         var approvedDigest = Digest(workflowBytesAtApprovedRevision);
-        var workflowRefSuffix = "/" + WorkflowPath + "@";
+        var expectedWorkflowRef = Repository + "/" + WorkflowPath + "@" + ApprovedProtectedRef;
         var correctWorkflowIdentity =
             string.Equals(provenance.Repository, Repository, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(provenance.WorkflowPath, WorkflowPath, StringComparison.Ordinal) &&
-            provenance.WorkflowRef.StartsWith(Repository + workflowRefSuffix, StringComparison.Ordinal) &&
+            string.Equals(provenance.WorkflowRef, expectedWorkflowRef, StringComparison.Ordinal) &&
             provenance.WorkflowSha.Length == 40;
 
         var bytesMatch = workflowBytesAtRunRevision.Length > 0 &&
