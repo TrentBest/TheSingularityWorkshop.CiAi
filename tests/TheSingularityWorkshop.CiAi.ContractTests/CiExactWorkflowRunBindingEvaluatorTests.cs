@@ -16,6 +16,21 @@ internal static class CiExactWorkflowRunBindingEvaluatorTests
 
         Assert(!Evaluate(new[] { selector }, new[] { valid with { WorkflowRef = "refs/heads/master" } }),
             "wrong provider workflow ref must fail closed");
+        Assert(CiExactWorkflowRunBindingEvaluator.IsValid(
+            new[] { selector }, new[] { valid with { WorkflowRef = null } },
+            "TrentBest/SimpleDemos", new string('a', 40), workflowRef, eventName,
+            workflowRef, workflowDefinitionTrusted: true),
+            "omitted provider workflow ref may use the independently trusted protected ref");
+        Assert(!CiExactWorkflowRunBindingEvaluator.IsValid(
+            new[] { selector }, new[] { valid with { WorkflowRef = null } },
+            "TrentBest/SimpleDemos", new string('a', 40), workflowRef, eventName,
+            workflowRef, workflowDefinitionTrusted: false),
+            "omitted provider workflow ref must fail without workflow-definition trust");
+        Assert(!CiExactWorkflowRunBindingEvaluator.IsValid(
+            new[] { selector }, new[] { valid with { WorkflowRef = null } },
+            "TrentBest/SimpleDemos", new string('a', 40), workflowRef, eventName,
+            "refs/heads/master", workflowDefinitionTrusted: true),
+            "trusted fallback must exactly match the expected protected ref");
         Assert(!Evaluate(new[] { selector }, new[] { valid with { Event = "pull_request" } }),
             "wrong provider event must fail closed");
         Assert(!Evaluate(new[] { selector }, new[] { Observation(headSha: new string('b', 40)) }),
