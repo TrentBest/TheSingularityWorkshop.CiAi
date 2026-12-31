@@ -12,7 +12,9 @@ public static class CiExactWorkflowRunBindingEvaluator
         string expectedRepository,
         string expectedHeadSha,
         string? expectedWorkflowRef,
-        string? expectedEvent)
+        string? expectedEvent,
+        string? trustedWorkflowRefFallback = null,
+        bool workflowDefinitionTrusted = false)
     {
         ArgumentNullException.ThrowIfNull(selectors);
         ArgumentNullException.ThrowIfNull(observations);
@@ -50,9 +52,14 @@ public static class CiExactWorkflowRunBindingEvaluator
                 return false;
 
             var match = matches[0];
+            var observedWorkflowRef = match.WorkflowRef;
+            if (observedWorkflowRef is null && workflowDefinitionTrusted &&
+                string.Equals(trustedWorkflowRefFallback, expectedWorkflowRef, StringComparison.Ordinal))
+                observedWorkflowRef = trustedWorkflowRefFallback;
+
             if (!string.Equals(match.Run.Repository, expectedRepository, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(match.Run.HeadSha, expectedHeadSha, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(match.WorkflowRef, expectedWorkflowRef, StringComparison.Ordinal) ||
+                !string.Equals(observedWorkflowRef, expectedWorkflowRef, StringComparison.Ordinal) ||
                 !string.Equals(match.Event, expectedEvent, StringComparison.Ordinal) ||
                 match.Run.Status != CiRunStatus.Completed ||
                 !string.Equals(match.ProviderStatus, "completed", StringComparison.Ordinal))
