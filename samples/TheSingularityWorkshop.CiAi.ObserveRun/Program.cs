@@ -254,7 +254,9 @@ try
         !string.IsNullOrWhiteSpace(expectedWorkflowEvent);
     var exactRunBindingValid = !exactRunBindingConfigured ||
         CiExactWorkflowRunBindingEvaluator.IsValid(
-            requiredWorkflowPaths, runCollection.Runs, repository, headSha, expectedWorkflowRef, expectedWorkflowEvent);
+            requiredWorkflowPaths, runCollection.Runs, repository, headSha, expectedWorkflowRef, expectedWorkflowEvent,
+            workflowTrustDecision?.IsTrusted == true ? workflowTrustDecision.ApprovedProtectedRef : null,
+            workflowTrustDecision?.IsTrusted == true);
     var discoveryComplete = !runCollection.IsTruncated &&
         runCollection.Runs.Count == runCollection.TotalCount;
     var requiredWorkflowResults = requiredWorkflowPaths.Length == 0
