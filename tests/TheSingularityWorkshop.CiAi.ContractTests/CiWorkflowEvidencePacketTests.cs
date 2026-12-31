@@ -192,7 +192,11 @@ internal static class CiWorkflowEvidencePacketTests
         var missingProviderRefTrustedPacket = CiWorkflowEvidencePacket.FromCollections(
             missingWorkflowRefCollection, jobCollection, 42, 2,
             DateTimeOffset.Parse("2026-10-31T01:02:00Z"),
-            provenance, trustDecision);
+            provenance, trustDecision,
+            pullRequestIdentity: new CiPullRequestProviderIdentity(
+                17, "feature/fix", ProviderHeadSha,
+                "development", "dddddddddddddddddddddddddddddddddddddddd",
+                EventSha, new[] { ProviderHeadSha, "dddddddddddddddddddddddddddddddddddddddd" }));
         Assert(missingProviderRefTrustedPacket.IsSuccessful &&
             missingProviderRefTrustedPacket.ObservedRun.WorkflowRef == "refs/heads/development",
             "provider omission of path@ref was not resolved from the matching protected-ref trust decision");
