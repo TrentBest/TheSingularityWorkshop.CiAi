@@ -62,9 +62,10 @@ public sealed record CiWorkflowEvidencePacket
         ArgumentNullException.ThrowIfNull(provenance);
         if (!trustDecision.IsFor(provenance))
             throw new InvalidDataException("Workflow trust decision does not identify this exact provenance record.");
-        return FromCollections(
+        return FromCollectionsCore(
             runCollection, jobCollection, runId, runAttempt, observedAt, provenance,
-            trustDecision.IsTrusted, candidateCheckoutEvidence, artifactReferences, pullRequestIdentity);
+            trustDecision.IsTrusted, candidateCheckoutEvidence, artifactReferences, pullRequestIdentity,
+            trustDecision.IsTrusted ? trustDecision.ApprovedProtectedRef : null);
     }
 
     public static CiWorkflowEvidencePacket FromCollections(
@@ -78,6 +79,22 @@ public sealed record CiWorkflowEvidencePacket
         CiWorkflowCandidateCheckoutEvidence? candidateCheckoutEvidence = null,
         IReadOnlyList<Uri>? artifactReferences = null,
         CiPullRequestProviderIdentity? pullRequestIdentity = null)
+        => FromCollectionsCore(runCollection, jobCollection, runId, runAttempt, observedAt,
+            provenance, workflowDefinitionTrusted, candidateCheckoutEvidence, artifactReferences,
+            pullRequestIdentity, trustedWorkflowRef: null);
+
+    private static CiWorkflowEvidencePacket FromCollectionsCore(
+        CiWorkflowRunCollection runCollection,
+        CiWorkflowJobCollection jobCollection,
+        long runId,
+        int runAttempt,
+        DateTimeOffset observedAt,
+        CiWorkflowProvenanceRecord provenance,
+        bool workflowDefinitionTrusted,
+        CiWorkflowCandidateCheckoutEvidence? candidateCheckoutEvidence,
+        IReadOnlyList<Uri>? artifactReferences,
+        CiPullRequestProviderIdentity? pullRequestIdentity,
+        string? trustedWorkflowRef)
     {
         ArgumentNullException.ThrowIfNull(runCollection);
         ArgumentNullException.ThrowIfNull(jobCollection);
@@ -106,9 +123,23 @@ public sealed record CiWorkflowEvidencePacket
             throw new InvalidDataException("Validated workflow provenance does not contain a full workflow ref.");
         var provenanceWorkflowRef = provenance.WorkflowRef[(workflowRefSeparator + 1)..];
         var providerWorkflowRef = matchingRuns[0].WorkflowRef;
-        if (string.IsNullOrWhiteSpace(providerWorkflowRef) ||
-            !string.Equals(providerWorkflowRef, provenanceWorkflowRef, StringComparison.Ordinal))
-            throw new InvalidDataException("Workflow provenance ref does not match the independently observed GitHub workflow ref.");
+        if (!string.IsNullOrWhiteSpace(providerWorkflowRef))
+        {
+            if (!string.Equals(providerWorkflowRef, provenanceWorkflowRef, StringComparison.Ordinal))
+                throw new InvalidDataException("Workflow provenance ref does not match the independently observed GitHub workflow ref.");
+        }
+        else
+        {
+            // Some GitHub workflow-run API responses omit path@ref. Never infer the
+            // workflow-definition ref from head_branch: that is the event checkout ref.
+            // Only the protected host policy may supply the missing ref, and only after
+            // its byte comparison has established trust in this exact provenance.
+            if (!workflowDefinitionTrusted ||
+                string.IsNullOrWhiteSpace(trustedWorkflowRef) ||
+                !string.Equals(trustedWorkflowRef, provenanceWorkflowRef, StringComparison.Ordinal))
+                throw new InvalidDataException("GitHub omitted the workflow-definition ref and no matching trusted protected-ref decision is available.");
+            providerWorkflowRef = trustedWorkflowRef;
+        }
         var jobsComplete = !jobCollection.IsTruncated && jobCollection.TotalCount == jobCollection.Jobs.Count;
         // This envelope is scoped to one uniquely selected run ID + attempt. Optional same-SHA
         // inventory completeness is diagnostic and must not invalidate exact required-run evidence.
