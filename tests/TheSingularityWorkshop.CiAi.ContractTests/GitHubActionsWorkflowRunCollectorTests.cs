@@ -8,6 +8,34 @@ internal static class GitHubActionsWorkflowRunCollectorTests
 
     public static async Task RunAsync()
     {
+        var mutablePullRequestNumbers = new List<int> { 35 };
+        var mutablePullRequestIdentities = new List<CiProviderPullRequestObservation>
+        {
+            new(35, "feature/fix", "1111111111111111111111111111111111111111",
+                "development", "2222222222222222222222222222222222222222")
+        };
+        var snapshot = new CiRunSnapshot(
+            "TrentBest/SimpleDemos", 42, "CI", Sha,
+            CiRunStatus.Completed, CiRunConclusion.Success,
+            new Uri("https://github.com/TrentBest/SimpleDemos/actions/runs/42"),
+            DateTimeOffset.Parse("2026-10-24T04:00:00Z"));
+        var observation = new CiWorkflowRunObservation(
+            snapshot, 1, ".github/workflows/ci.yml", "pull_request", mutablePullRequestNumbers)
+        {
+            PullRequestIdentities = mutablePullRequestIdentities
+        };
+        var mutableRuns = new List<CiWorkflowRunObservation> { observation };
+        var immutableCollection = new CiWorkflowRunCollection(
+            "TrentBest/SimpleDemos", Sha, mutableRuns, 1, 1, false);
+        mutablePullRequestNumbers.Clear();
+        mutablePullRequestIdentities.Clear();
+        mutableRuns.Clear();
+        Assert(immutableCollection.Runs.Count == 1 &&
+            immutableCollection.Runs[0].PullRequestNumbers.SequenceEqual(new[] { 35 }) &&
+            immutableCollection.Runs[0].PullRequestIdentities.Count == 1 &&
+            immutableCollection.Runs[0].PullRequestIdentitiesComplete,
+            "run observations and collections must snapshot caller-owned lists");
+
         var page = """
         {
           "total_count": 1,
