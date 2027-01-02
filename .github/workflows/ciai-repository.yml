@@ -242,17 +242,33 @@ jobs:
           http_status=""
           if [[ -n "$CIAI_REPORT_ENDPOINT" ]]; then
             if [[ "$CIAI_REPORT_ENDPOINT" != https://* || -z "$CIAI_REPORT_TOKEN" ]]; then
-              status="misconfigured"
+              status="rejected"
               echo "::error::A report endpoint requires HTTPS and its host-managed token."
             else
+              evidence_sha256="$(sha256sum artifacts/ciai-repository-build-evidence.json | awk '{print $1}')"
+              idempotency_key="$(printf '%s' "$GITHUB_REPOSITORY:$RUN_ID:$RUN_ATTEMPT:$evidence_sha256" | sha256sum | awk '{print $1}')"
+              artifact_name="ciai-repository-build-evidence-$RUN_ATTEMPT"
               jq -n \
                 --slurpfile evidence artifacts/ciai-repository-build-evidence.json \
                 --arg runUrl "$RUN_URL" \
                 --arg runId "$RUN_ID" \
                 --arg runAttempt "$RUN_ATTEMPT" \
+                --arg repository "$GITHUB_REPOSITORY" \
+                --arg evidenceSha256 "$evidence_sha256" \
+                --arg idempotencyKey "sha256:$idempotency_key" \
+                --arg artifactName "$artifact_name" \
                 '{
                   schema: "ciai.report-envelope.v1",
+                  idempotencyKey: $idempotencyKey,
+                  contentSha256: $evidenceSha256,
+                  source: {
+                    repository: $repository,
+                    event: $evidence[0].event,
+                    checkout: $evidence[0].checkout,
+                    workflow: $evidence[0].workflow
+                  },
                   run: { id: ($runId | tonumber), attempt: ($runAttempt | tonumber), url: $runUrl },
+                  evidenceReference: { artifactName: $artifactName, runUrl: $runUrl },
                   evidence: $evidence[0]
                 }' > artifacts/ciai-report-envelope.json
               set +e
@@ -261,13 +277,14 @@ jobs:
                 --write-out "%{http_code}" \
                 --request POST \
                 --header "Content-Type: application/json" \
+                --header "Idempotency-Key: sha256:$idempotency_key" \
                 --header "Authorization: Bearer $CIAI_REPORT_TOKEN" \
                 --data-binary @artifacts/ciai-report-envelope.json \
                 "$CIAI_REPORT_ENDPOINT")"
               curl_status=$?
               set -e
               if [[ "$curl_status" -ne 0 ]]; then
-                status="failed"
+                status="delivery-failed"
               elif [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then
                 status="delivered"
               else
