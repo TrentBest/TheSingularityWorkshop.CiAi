@@ -71,3 +71,16 @@ Extraction is complete only when all of the following are true:
 ## Current proof limits
 
 The latest CiAi development commit has deterministic repeat-serialization and compact-payload-digest assertions in `CiWorkflowEvidencePacketTests`. Those tests establish repeatability within the current process and implementation; they do not yet establish a cross-version golden byte fixture or an independently deployable contract assembly. No authenticated ServerApp receipt, FSM_Execution acceptance, HeadlessAi interpretation, or authorized self-repair is implied by this document.
+## Assembly-level dependency audit (2027-01-01)
+
+The current `TheSingularityWorkshop.CiAi.csproj` targets `.NET 10`, enables nullable analysis, and treats warnings as errors. It directly references the CommandAi, GrammarAi, and ProtocolAi projects plus `NuGet.Versioning` 7.9.0. Therefore, the current CiAi assembly is not itself a dependency-light consumer contract, even if selected packet files use framework APIs and local types only.
+
+The packet implementation also combines several seams that must be separated deliberately:
+
+- `FromCollections` selects an exact run/attempt from provider collections, reconciles provider workflow-ref observations, and assembles the packet. This is producer-side construction, not a wire DTO concern.
+- `FromValidatedProvenance` checks the exact observed run, event, workflow path, checkout, and PR identity before constructing the envelope. The host-issued trust decision overload is materially different from the legacy boolean overload; extraction must not accidentally make the boolean overload the consumer's trust API.
+- `ToJson` owns the V1 wire projection and compact/indented JSON options. `PayloadSha256` hashes the compact UTF-8 output. `FromJson` validates the packet digest and exact repository/run/attempt, reparses provenance, and recomputes required-check observations from host-supplied bindings.
+- `CiWorkflowProvenanceRecord.ParseAndValidate` is a framework JSON parser with explicit duplicate-property, schema, digest, identity, ref, and SHA checks. Its placement is a plausible contracts candidate, but its referenced value types must be audited before moving it.
+- `CiWorkflowDefinitionTrustPolicy.Evaluate` compares independently fetched workflow bytes and creates a trust decision. It belongs on the host/policy side and must not be pulled into a portable wire-only package merely because the packet factory currently accepts its decision type.
+
+The project-level reference list is evidence of current assembly coupling, not proof that each selected type depends on each referenced project. The next extraction gate is a type-by-type transitive reference audit (including enums, repository identity validation, candidate checkout, PR identity, job/step observations, and required-check values), followed by a buildable minimal project proof. Do not remove project references from CiAi or create a nominal contracts project until that audit identifies a real minimal dependency closure.
