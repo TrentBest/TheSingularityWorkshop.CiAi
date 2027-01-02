@@ -27,6 +27,16 @@ internal static class CiWorkflowEvidencePacketTests
             "V1 contract did not preserve independent workflow, event, and checkout identities");
 
         var serialized = trusted.ToJson();
+        var serializedAgain = trusted.ToJson();
+        var compactSerialized = trusted.ToJson(indented: false);
+        var compactSerializedAgain = trusted.ToJson(indented: false);
+        Assert(string.Equals(serialized, serializedAgain, StringComparison.Ordinal) &&
+            string.Equals(compactSerialized, compactSerializedAgain, StringComparison.Ordinal),
+            "V1 packet serialization is not deterministic for an unchanged observation");
+        var expectedPayloadDigest = Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes(compactSerialized))).ToLowerInvariant();
+        Assert(string.Equals(trusted.PayloadSha256, expectedPayloadDigest, StringComparison.Ordinal),
+            "V1 packet digest does not match the canonical compact UTF-8 serialization");
         using (var document = System.Text.Json.JsonDocument.Parse(serialized))
         {
             var observedRun = document.RootElement.GetProperty("observedRun");
