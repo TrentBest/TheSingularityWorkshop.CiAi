@@ -125,3 +125,32 @@ Additional boundaries established by this pass:
 - The run/job collection DTOs are framework-only candidates, but their constructors currently do not independently prove that a provider actually returned the represented facts. Provider parsing and exact identity checks must remain at the adapter boundary, and a consumer must treat deserialized observations as claims until its trusted retrieval/digest/provenance boundary validates them.
 
 This pass closes the previously open question about where job/step observations are defined and clarifies their file-level split. It is still not a complete repository-wide public API or transitive-reference proof: usages outside these inspected files, serializer compatibility, and a minimal independent build remain to be checked before extraction. No contracts project or package reference changes are made by this audit.
+
+
+## Framework value closure and immutability audit (2027-01-01)
+
+A further pass inspected the run/job value records and the types directly reachable from the evidence observation:
+
+- `CiRunStatus` and `CiRunConclusion` are local enums with no external dependencies. Their string JSON representation is selected by the packet serializer's `JsonStringEnumConverter`; preserve the enum names and converter behavior as part of V1 compatibility.
+- `CiRunSnapshot` is a provider-neutral run value, but its repository validation delegates to `RepositoryIdentity`. It uses framework primitives only; its exact GitHub run URL and status/conclusion invariants are constructor-enforced.
+- `CiWorkflowRunObservation` and `CiWorkflowRunCollection` are data records colocated with the run HTTP collector. The collector itself owns HTTP, authentication, pagination, provider JSON parsing, and exact repository/SHA checks. The records do not need that HTTP implementation to represent their fields.
+- `CiWorkflowStepObservation`, `CiWorkflowJobObservation`, and `CiWorkflowJobCollection` are likewise framework-only data shapes colocated with the job HTTP collector. The collector owns HTTP, token handling, pagination, parsing, exact run/attempt checks, URL validation, and duplicate-job rejection.
+- `CiWorkflowCandidateCheckoutEvidence`, `CiProviderPullRequestObservation`, and `CiPullRequestProviderIdentity` are framework-only immutable value classes. The latter carries independently observed merge/parent identities; its shape validation is not a substitute for the host retrieving those facts from the provider.
+- `CiWorkflowProvenanceRecord` and its nested `CiWorkflowPullRequestProvenance`, together with `RepositoryIdentity`, remain candidates for a small contracts layer because their inspected implementations use framework JSON, cryptography, URI, and string APIs only.
+
+### Newly identified extraction blocker: collection aliasing
+
+The record declarations are not uniformly immutable in the stronger snapshot sense required by a portable evidence contract. Several public positional records retain caller-supplied `IReadOnlyList<T>` instances rather than copying them:
+
+- `CiWorkflowRunCollection.Runs`;
+- `CiWorkflowRunObservation.PullRequestNumbers` and its init-settable `PullRequestIdentities`;
+- `CiWorkflowJobCollection.Jobs`;
+- `CiWorkflowJobObservation.Steps`.
+
+The current HTTP collectors generally pass `Array.AsReadOnly` wrappers, but the public record constructors and init properties do not enforce that for other callers. A caller can pass a mutable list through an `IReadOnlyList<T>` reference and mutate the evidence after construction. `CiWorkflowRunEvidenceObservation` does copy its top-level job list and sorts it, but the nested job step lists remain subject to the same aliasing issue.
+
+Before moving these records into a contract assembly, add tests that construct each record from mutable backing lists, mutate those lists afterward, and assert the record's contents remain unchanged. Then introduce defensive snapshots (or make construction internal and expose validated factories) without changing the JSON wire shape. Do not treat the current `Array.AsReadOnly` behavior of the collectors as a public-constructor guarantee.
+
+### Scope and remaining proof
+
+This pass narrows the likely framework-only type closure and identifies a concrete immutability gap. It does not establish the full transitive public API closure: repository-wide usage analysis, all packet/required-check nested types, a compile-only consumer project, and golden V1 fixture generation remain open. No project references were removed and no contracts project was created.
