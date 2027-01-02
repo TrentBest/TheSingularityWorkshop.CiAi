@@ -32,7 +32,7 @@ public sealed record CiWorkflowJobObservation(
     /// </summary>
     public bool HasTimestampOrderAnomaly { get; init; }
 
-    private IReadOnlyList<CiWorkflowStepObservation> _steps = Array.Empty<CiWorkflowStepObservation>();
+    private IReadOnlyList<CiWorkflowStepObservation> _steps = Array.AsReadOnly((Steps ?? throw new ArgumentNullException(nameof(Steps))).ToArray());
 
     public IReadOnlyList<CiWorkflowStepObservation> Steps
     {
@@ -52,7 +52,7 @@ public sealed record CiWorkflowJobCollection(
     int TotalCount,
     bool IsTruncated)
 {
-    private IReadOnlyList<CiWorkflowJobObservation> _jobs = Array.Empty<CiWorkflowJobObservation>();
+    private IReadOnlyList<CiWorkflowJobObservation> _jobs = Array.AsReadOnly((Jobs ?? throw new ArgumentNullException(nameof(Jobs))).ToArray());
 
     public IReadOnlyList<CiWorkflowJobObservation> Jobs
     {
