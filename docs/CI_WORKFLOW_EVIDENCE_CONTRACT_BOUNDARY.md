@@ -98,3 +98,30 @@ A focused source inspection of the candidate value types narrows the likely mini
 - `CiWorkflowEvidencePacket` itself currently refers to the trust-decision type, provenance, run observation, required-check values, JSON, and cryptography. The boolean trust compatibility overload is a particular extraction hazard: a portable consumer API should accept an explicit host-verification context/decision, not promote a caller-supplied boolean into a durable trust grant.
 
 The inspected value-type implementations do not themselves demonstrate a dependency on the three referenced sibling projects or NuGet.Versioning. This is not yet a complete transitive closure: job/step observations, run enums, provenance pull-request nested values, trust-decision visibility, and all public signatures/usages still need a repository-wide reference audit and compile proof. No project references have been removed and no contracts assembly has been created on the basis of this partial audit.
+
+## Provider collector and observation closure audit (2027-01-01)
+
+The job/step observation definitions are colocated with the HTTP collector in `GitHubActionsWorkflowJobCollector.cs`:
+
+- `CiWorkflowStepObservation` is a positional immutable record containing provider-reported step number, name, status, conclusion, and completion timestamp.
+- `CiWorkflowJobObservation` is a positional immutable record containing job/run/attempt identity, name, status/conclusion, evidence URL, and the step list; optional start/completion timestamps and a timestamp-order anomaly flag are additional observed facts.
+- `CiWorkflowJobCollection` carries repository, exact run/attempt, ordered jobs, page count, provider total, and truncation state.
+- `GitHubActionsWorkflowJobCollector` is the provider adapter: it owns `HttpClient`, optional bearer token, GitHub API request construction, bounded pagination, JSON parsing, provider identity checks, and duplicate-job rejection.
+
+The corresponding run-side types are colocated with `GitHubActionsWorkflowRunCollector` in `GitHubActionsWorkflowRunCollector.cs`:
+
+- `CiWorkflowRunObservation` and `CiWorkflowRunCollection` preserve provider run facts and collection completeness.
+- `GitHubActionsWorkflowRunCollector` owns the HTTP/API collection and parsing path.
+- These records are potential wire/value candidates; the collector classes are not. Do not move either collector into a consumer contracts assembly.
+
+The source inspection confirms that the job/step records themselves use framework value types and do not require the collector's `HttpClient` implementation to represent their data. Their current file placement is therefore a packaging seam, not a reason to couple consumers to the provider adapter. A safe split would move the records and collection value into a dedicated source file while leaving all HTTP, pagination, parsing, token, and cancellation behavior in CiAi. The run-side records require the same separation.
+
+Additional boundaries established by this pass:
+
+- `CiWorkflowRunEvidenceObservation` validates exact job-to-run/attempt association and safe evidence URLs in its constructor. Its `FromCollections` factory performs provider collection selection and belongs with producer assembly logic; the immutable observation shape can be considered separately.
+- `CiWorkflowProvenanceRecord` contains the nested `CiWorkflowPullRequestProvenance` value. Its parser uses framework JSON and cryptography APIs plus `RepositoryIdentity`; no sibling-project or NuGet dependency was observed in the inspected implementation.
+- `CiWorkflowDefinitionTrustDecision` has an internal constructor. Consumers cannot manufacture a decision through its public API; the decision is produced by `CiWorkflowDefinitionTrustPolicy.Evaluate`. Keep that construction restriction and the policy outside a portable wire-only contract.
+- `CiWorkflowEvidencePacket` has both trust-decision and legacy boolean factory overloads. The former binds the decision to the exact provenance; the latter remains a compatibility hazard and must not be used as the portable consumer acceptance API. JSON reload deliberately reconstructs packet state through host-supplied bindings and trust context; the serialized trust bit is not an authority.
+- The run/job collection DTOs are framework-only candidates, but their constructors currently do not independently prove that a provider actually returned the represented facts. Provider parsing and exact identity checks must remain at the adapter boundary, and a consumer must treat deserialized observations as claims until its trusted retrieval/digest/provenance boundary validates them.
+
+This pass closes the previously open question about where job/step observations are defined and clarifies their file-level split. It is still not a complete repository-wide public API or transitive-reference proof: usages outside these inspected files, serializer compatibility, and a minimal independent build remain to be checked before extraction. No contracts project or package reference changes are made by this audit.
