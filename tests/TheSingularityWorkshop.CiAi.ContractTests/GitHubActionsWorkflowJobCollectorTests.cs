@@ -6,6 +6,24 @@ internal static class GitHubActionsWorkflowJobCollectorTests
 {
     public static async Task RunAsync()
     {
+        var mutableSteps = new List<CiWorkflowStepObservation>
+        {
+            new(1, "Build", "completed", "success", "2026-10-24T04:00:00Z")
+        };
+        var job = new CiWorkflowJobObservation(
+            1201, 42, 2, "build-and-test", "completed", "success",
+            new Uri("https://github.com/TrentBest/SimpleDemos/actions/runs/42/job/1201"),
+            mutableSteps);
+        var mutableJobs = new List<CiWorkflowJobObservation> { job };
+        var immutableCollection = new CiWorkflowJobCollection(
+            "TrentBest/SimpleDemos", 42, 2, mutableJobs, 1, 1, false);
+        mutableSteps.Clear();
+        mutableJobs.Clear();
+        Assert(immutableCollection.Jobs.Count == 1 &&
+            immutableCollection.Jobs[0].Steps.Count == 1 &&
+            immutableCollection.Jobs[0].Steps[0].Name == "Build",
+            "job observations and collections must snapshot caller-owned lists");
+
         const string response = """
         {
           "total_count": 1,
