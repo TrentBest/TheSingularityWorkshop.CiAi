@@ -45,3 +45,6 @@ The current review interaction remains a clearly labeled synthetic UX prototype.
 ## Rollout
 
 Track participating repositories and their Pages entry points in CiAi #62. Coordinate each consumer's implementation through that repository's own issue/PR. Do not make silent cross-repository edits or assume a site is integrated because it links to CiAi.
+## Evidence contract engineering
+
+The V1 CI workflow evidence wire boundary, current producer/host responsibilities, trust invariants, and staged extraction criteria are documented in [CI workflow evidence V1: contract boundary and extraction plan](CI_WORKFLOW_EVIDENCE_CONTRACT_BOUNDARY.md). Treat it as an implementation plan and source-backed boundary audit, not as proof that a standalone consumer assembly or authenticated end-to-end flow already exists.
