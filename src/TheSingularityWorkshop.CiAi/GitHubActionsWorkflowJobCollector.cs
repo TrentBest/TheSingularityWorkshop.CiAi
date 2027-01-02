@@ -31,6 +31,15 @@ public sealed record CiWorkflowJobObservation(
     /// Job status/conclusion remain separate provider facts and are not inferred from these timestamps.
     /// </summary>
     public bool HasTimestampOrderAnomaly { get; init; }
+
+    private IReadOnlyList<CiWorkflowStepObservation> _steps = Array.Empty<CiWorkflowStepObservation>();
+
+    public IReadOnlyList<CiWorkflowStepObservation> Steps
+    {
+        get => _steps;
+        init => _steps = Array.AsReadOnly(
+            (value ?? throw new ArgumentNullException(nameof(value))).ToArray());
+    }
 }
 
 /// <summary>A bounded job collection for one explicit workflow run attempt.</summary>
@@ -41,7 +50,17 @@ public sealed record CiWorkflowJobCollection(
     IReadOnlyList<CiWorkflowJobObservation> Jobs,
     int PagesRead,
     int TotalCount,
-    bool IsTruncated);
+    bool IsTruncated)
+{
+    private IReadOnlyList<CiWorkflowJobObservation> _jobs = Array.Empty<CiWorkflowJobObservation>();
+
+    public IReadOnlyList<CiWorkflowJobObservation> Jobs
+    {
+        get => _jobs;
+        init => _jobs = Array.AsReadOnly(
+            (value ?? throw new ArgumentNullException(nameof(value))).ToArray());
+    }
+}
 
 /// <summary>
 /// Read-only GitHub Actions job/step collection. The attempt-specific endpoint prevents
