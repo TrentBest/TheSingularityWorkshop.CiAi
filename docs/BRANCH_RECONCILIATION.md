@@ -140,3 +140,41 @@ GitHub branch API reports **13 branches**: canonical `development` and `master`,
 **Exact-head validation for this development snapshot:** Contract Verification #1942, Cog Ecosystem Integration #1252, Exact Commit Evidence #519, Pages #736, and Sith Policy #2001 all completed successfully. The Cog workflow executed all 20 pinned ProtocolAi portable fixtures. Exact Commit Evidence successfully retrieved and validated the exact source workflow provenance archive. Pages build and deployment both succeeded. Sith's evaluation workflow succeeded; this is not a statement that the live inventory has been reduced to two branches.
 
 **Disposition:** no extra branch is certified **READY FOR OWNER DELETION**. All 11 remain divergent and have unique commits relative to development; open PRs remain open, closed PR donors remain unverified for full recovery, and user-controlled deletion is still required. No branch was deleted, merged, or force-updated in this refresh.
+
+
+## Live refresh — 2027-01-01 — development `c109e33bb6a86cd3199e896b785cf407a946c366`
+
+This refresh reads the live GitHub branch API and compares every noncanonical branch against the exact `development` head above. The inventory remains **13 branches: `master`, `development`, and 11 extras**. Every extra branch has a nonzero unique-commit count and every comparison is diverged. The table is a disposition register, not a deletion authorization.
+
+| Branch | Exact head | Ahead / behind development | PR / current disposition |
+|---|---|---:|---|
+| `docs/adp-operational-boundary-2026-12-15` | `e3ce46ca9b7cf24d39ada16b0dc9121fb686fb01` | 2 / 93 | #137 open; retain for review. |
+| `feature/adp-address-book-admission` | `0d491b209858021b200c5fdf4db52efd464a580a` | 161 / 215 | #123 open; preserve for selective recovery and current consumer review. |
+| `feature/ci-ai-atlas-freshness-diagnostics` | `cb08960005024b8279f28324a02d6a7d84c54531` | 89 / 93 | #136 open; keep isolated pending durable-audit consistency review. |
+| `feature/ci-ai-durable-source-audit` | `5a631e12e346b44a3d6a2583812673a81dd015cd` | 28 / 93 | #131 open; stacked donor, not deletion-certified. |
+| `feature/ci-ai-immutable-atlas-envelope` | `81f48044fbf49718a576e77be5bf82c34667c138` | 53 / 93 | #135 open; stacked donor, not deletion-certified. |
+| `feature/ci-ai-inventory-graph-coverage` | `425f1957939c44152311cbb5aab5f19bee7dcd4f` | 37 / 93 | #133 open; stacked donor, not deletion-certified. |
+| `feature/commercial-license-and-repository-entitlement` | `869783bbb004e670028d1e2239466da240f148be` | 20 / 393 | #94 open; retain for explicit legal/product review. |
+| `feature/dispatch-bound-http-artifact-publisher` | `6bd1d978434f1595552e0833f553d27cbe996a88` | 11 / 215 | #124 closed, unmerged; its PR body says its unique publisher work was ported to #123. Verify #123's exact integrated head before owner deletion. |
+| `feature/durable-ci-rerun-requests-development` | `9987df69bd3a254bf2dcc0e07808d4c3486ebda9` | 226 / 393 | #92 open; preserve for semantic recovery, not wholesale integration. |
+| `feature/human-interaction-pages` | `cdee05da3af197328b24891cea145062524332a8` | 26 / 215 | #125 open; preserve visual prototype for StoryBuilder review. |
+| `fix/exact-run-observer-evidence` | `cdba6aeb06a6c80f78caf2232c43e9f773dcc6b2` | 12 / 215 | #122 closed, unmerged; exact-run observer work requires explicit recovery verification before owner deletion. |
+
+The canonical `master` head remains `ac9f37b900c37d5455f2c72c5381292dd2682ccb`; compare status is diverged, 57 ahead / 1,134 behind `development`. The changed-file comparison includes CI, release-observation, Sith policy, README, policy badge assets, and repository tooling. Keep `master` unchanged; this audit does not establish a release-baseline migration.
+
+### Exact-head workflow checkpoint
+
+At `c109e33bb6a86cd3199e896b785cf407a946c366`, the following push-triggered workflows completed successfully:
+
+- [CiAi Exact Commit Evidence](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/52879392999)
+- [CiAi Contract Verification](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/52879393030)
+- [CiAi ADP — First Live Loop](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/52879393008)
+- [Cog Ecosystem Integration](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/52879393031)
+- [Deploy CiAi Pages](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/52879393018)
+- [Sith Policy](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/actions/runs/52879393036)
+
+The green Sith workflow is not proof of branch compliance: the live inventory still contains 11 extras. Treat that run as a successful evaluation workflow, not a compliant branch result or publication authorization. The exact-head evidence and contract workflows are green; package publication, merge, release, and deployment remain separate authorization gates.
+
+### Owner disposition
+
+No extra branch is certified **READY FOR OWNER DELETION** by this refresh. Open PRs remain open. Closed, unmerged PRs #122 and #124 do not imply their branches are safe to delete; #124's stated successor is #123, while #122's exact-run fix still needs an explicit recovery/consumer check. No branch was deleted, merged, force-updated, or rewritten.
