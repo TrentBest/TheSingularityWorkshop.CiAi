@@ -11,6 +11,16 @@ public sealed record CiWorkflowRunObservation(
     string Event,
     IReadOnlyList<int> PullRequestNumbers)
 {
+    private IReadOnlyList<int> _pullRequestNumbers = Array.Empty<int>();
+    private IReadOnlyList<CiProviderPullRequestObservation> _pullRequestIdentities = Array.Empty<CiProviderPullRequestObservation>();
+
+    public IReadOnlyList<int> PullRequestNumbers
+    {
+        get => _pullRequestNumbers;
+        init => _pullRequestNumbers = Array.AsReadOnly(
+            (value ?? throw new ArgumentNullException(nameof(value))).ToArray());
+    }
+
     /// <summary>The workflow-definition ref encoded in GitHub's workflow path, when supplied by the API.</summary>
     public string? WorkflowRef { get; init; }
 
@@ -21,8 +31,12 @@ public sealed record CiWorkflowRunObservation(
     public string ProviderStatus { get; init; } = string.Empty;
 
     /// <summary>Head/base identities independently returned by GitHub for each associated pull request.</summary>
-    public IReadOnlyList<CiProviderPullRequestObservation> PullRequestIdentities { get; init; }
-        = Array.Empty<CiProviderPullRequestObservation>();
+    public IReadOnlyList<CiProviderPullRequestObservation> PullRequestIdentities
+    {
+        get => _pullRequestIdentities;
+        init => _pullRequestIdentities = Array.AsReadOnly(
+            (value ?? throw new ArgumentNullException(nameof(value))).ToArray());
+    }
 
     public bool PullRequestIdentitiesComplete
         => Event != "pull_request" || PullRequestNumbers.Count > 0 &&
@@ -36,7 +50,17 @@ public sealed record CiWorkflowRunCollection(
     IReadOnlyList<CiWorkflowRunObservation> Runs,
     int PagesRead,
     int TotalCount,
-    bool IsTruncated);
+    bool IsTruncated)
+{
+    private IReadOnlyList<CiWorkflowRunObservation> _runs = Array.Empty<CiWorkflowRunObservation>();
+
+    public IReadOnlyList<CiWorkflowRunObservation> Runs
+    {
+        get => _runs;
+        init => _runs = Array.AsReadOnly(
+            (value ?? throw new ArgumentNullException(nameof(value))).ToArray());
+    }
+}
 
 /// <summary>
 /// Read-only, exact-SHA GitHub Actions run discovery. Every returned row is independently checked
