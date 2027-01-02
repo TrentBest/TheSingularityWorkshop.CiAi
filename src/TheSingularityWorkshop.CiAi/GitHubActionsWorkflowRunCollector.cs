@@ -11,7 +11,7 @@ public sealed record CiWorkflowRunObservation(
     string Event,
     IReadOnlyList<int> PullRequestNumbers)
 {
-    private IReadOnlyList<int> _pullRequestNumbers = Array.Empty<int>();
+    private IReadOnlyList<int> _pullRequestNumbers = Array.AsReadOnly((PullRequestNumbers ?? throw new ArgumentNullException(nameof(PullRequestNumbers))).ToArray());
     private IReadOnlyList<CiProviderPullRequestObservation> _pullRequestIdentities = Array.Empty<CiProviderPullRequestObservation>();
 
     public IReadOnlyList<int> PullRequestNumbers
@@ -52,7 +52,7 @@ public sealed record CiWorkflowRunCollection(
     int TotalCount,
     bool IsTruncated)
 {
-    private IReadOnlyList<CiWorkflowRunObservation> _runs = Array.Empty<CiWorkflowRunObservation>();
+    private IReadOnlyList<CiWorkflowRunObservation> _runs = Array.AsReadOnly((Runs ?? throw new ArgumentNullException(nameof(Runs))).ToArray());
 
     public IReadOnlyList<CiWorkflowRunObservation> Runs
     {
