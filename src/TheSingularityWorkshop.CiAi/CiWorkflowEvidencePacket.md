@@ -44,7 +44,7 @@ trusted required-check set.
 
 The same envelope carries `requiredChecks` when the receiving host registers them; there is no nested packet or parallel evidence schema.
 
-Schema: [ciai.workflow-evidence.v1.schema.json](../../schemas/ciai.workflow-evidence.schema.json).
+Schema: [ciai.workflow-evidence.v1.schema.json](../../schemas/ciai.workflow-evidence.v1.schema.json).
 
 ## Durable reload
 
